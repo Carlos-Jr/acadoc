@@ -32,7 +32,7 @@ export function defaultSettings(template: TemplateId, title = '', language: Docu
     language,
     articleLayout: 'abnt',
     info: {
-      title, subtitle: '', authors: [], authorDetails: [], advisor: '', coAdvisor: '',
+      title, subtitle: '', authors: [], authorDetails: [], advisor: '', coAdvisor: '', advisorInstitution: '', coAdvisorInstitution: '', logoImageId: null,
       institution: '', faculty: '', program: '', city: '', year: String(new Date().getFullYear()),
       preamble: '', abstractPt: '', keywordsPt: [], abstractEn: '', keywordsEn: [],
     },
@@ -43,6 +43,8 @@ export function defaultSettings(template: TemplateId, title = '', language: Docu
       toc: !isArticle,
       listOfFigures: !isArticle,
       listOfTables: !isArticle,
+      listOfCharts: !isArticle,
+      advisorsOnCover: false,
       listOfAcronyms: !isArticle,
       bibliography: true,
     },
@@ -70,9 +72,9 @@ export const DEFAULT_FIGURE_SOURCE = 'Elaborado pelo autor';
  * Fonte única: o compilador e o editor devem importar daqui.
  */
 export interface DocumentTerms {
-  figure: string; table: string; equation: string; section: string;
+  figure: string; table: string; chart: string; equation: string; section: string;
   appendix: string; annex: string; source: string; defaultSource: string;
-  contents: string; references: string; listOfFigures: string; listOfTables: string; listOfAcronyms: string;
+  contents: string; references: string; listOfFigures: string; listOfTables: string; listOfCharts: string; listOfAcronyms: string;
   abstract: string; keywords: string; abstractSecondary: string; keywordsSecondary: string;
   dedication: string; acknowledgments: string;
   /** Conjunção entre os dois últimos autores em citação narrativa */
@@ -84,19 +86,19 @@ export interface DocumentTerms {
 
 export const DOCUMENT_TERMS: Record<DocumentLanguage, DocumentTerms> = {
   'pt-BR': {
-    figure: 'Figura', table: 'Tabela', equation: 'Equação', section: 'Seção',
+    figure: 'Figura', table: 'Tabela', chart: 'Quadro', equation: 'Equação', section: 'Seção',
     appendix: 'Apêndice', annex: 'Anexo', source: 'Fonte', defaultSource: 'Elaborado pelo autor',
     contents: 'Sumário', references: 'Referências', listOfFigures: 'Lista de figuras',
-    listOfTables: 'Lista de tabelas', listOfAcronyms: 'Lista de abreviaturas e siglas',
+    listOfTables: 'Lista de tabelas', listOfCharts: 'Lista de quadros', listOfAcronyms: 'Lista de abreviaturas e siglas',
     abstract: 'Resumo', keywords: 'Palavras-chave', abstractSecondary: 'Abstract', keywordsSecondary: 'Keywords',
     dedication: 'Dedicatória', acknowledgments: 'Agradecimentos',
     and: 'e', etAl: 'et al.', page: 'p.',
   },
   en: {
-    figure: 'Figure', table: 'Table', equation: 'Equation', section: 'Section',
+    figure: 'Figure', table: 'Table', chart: 'Chart', equation: 'Equation', section: 'Section',
     appendix: 'Appendix', annex: 'Annex', source: 'Source', defaultSource: 'Prepared by the author',
     contents: 'Contents', references: 'References', listOfFigures: 'List of figures',
-    listOfTables: 'List of tables', listOfAcronyms: 'List of abbreviations and acronyms',
+    listOfTables: 'List of tables', listOfCharts: 'List of charts', listOfAcronyms: 'List of abbreviations and acronyms',
     abstract: 'Abstract', keywords: 'Keywords', abstractSecondary: 'Resumo', keywordsSecondary: 'Palavras-chave',
     dedication: 'Dedication', acknowledgments: 'Acknowledgments',
     and: 'and', etAl: 'et al.', page: 'p.',

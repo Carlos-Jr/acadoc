@@ -11,6 +11,8 @@ import {
   type LabelKind,
   type MarkdownContext,
   type NumberedItem,
+  type BibEntryInput,
+  type CitationStyle,
 } from '@acadoc/shared';
 
 export interface DocumentMarkdownOptions {
@@ -22,6 +24,9 @@ export interface DocumentMarkdownOptions {
   /** Template de artigo: usa \section* no lugar de \chapter*. */
   article?: boolean;
   target?: 'latex' | 'markdown';
+  /** Estilo de citação e bibliografia: nos estilos numéricos a citação narrativa escreve os autores. */
+  citationStyle?: CitationStyle;
+  bib?: BibEntryInput[];
 }
 
 export interface DocumentMarkdown {
@@ -81,6 +86,8 @@ export function buildDocumentMarkdown(
     acronymState,
     language,
     target,
+    citationStyle: options.citationStyle,
+    bibEntries: options.bib,
   };
 
   const render = (chapter: Chapter): string => renderChapter(chapter, context);
@@ -203,6 +210,8 @@ function hasCitation(node: ChapterContent): boolean {
 export interface ContentKinds {
   figures: number;
   tables: number;
+  /** Quadros (tabelas com variant 'chart'), com lista própria. */
+  charts: number;
 }
 
 /**
@@ -213,12 +222,13 @@ export interface ContentKinds {
  * o conteúdo de dicas de escrita (`hint`).
  */
 export function countContentKinds(chapters: Chapter[]): ContentKinds {
-  const kinds: ContentKinds = { figures: 0, tables: 0 };
+  const kinds: ContentKinds = { figures: 0, tables: 0, charts: 0 };
 
   const visit = (node: ChapterContent): void => {
     if (node.type === 'hint') return;
 
     if (node.type === 'figure') kinds.figures += 1;
+    else if (node.type === 'table' && node.attrs?.variant === 'chart') kinds.charts += 1;
     else if (node.type === 'table') kinds.tables += 1;
 
     for (const child of node.content ?? []) visit(child);

@@ -105,7 +105,10 @@ const academicInfoSchema = z.object({
   authorDetails: z.array(authorDetailSchema),
   advisor: z.string(),
   coAdvisor: z.string(),
+  advisorInstitution: z.string(),
+  coAdvisorInstitution: z.string(),
   institution: z.string(),
+  logoImageId: z.string().min(1).nullable(),
   faculty: z.string(),
   program: z.string(),
   city: z.string(),
@@ -124,6 +127,8 @@ const documentElementsSchema = z.object({
   toc: z.boolean(),
   listOfFigures: z.boolean(),
   listOfTables: z.boolean(),
+  listOfCharts: z.boolean(),
+  advisorsOnCover: z.boolean(),
   listOfAcronyms: z.boolean(),
   bibliography: z.boolean(),
 });
@@ -147,7 +152,7 @@ export const documentSettingsSchema = z.object({
   info: academicInfoSchema.partial().optional(),
   elements: documentElementsSchema.partial().optional(),
   pretextual: pretextualSchema.partial().optional(),
-  citationStyle: z.enum(['abnt', 'apa', 'ieee']).optional(),
+  citationStyle: z.enum(['abnt', 'abnt-numeric', 'apa', 'ieee']).optional(),
   fontSize: z.union([z.literal(10), z.literal(11), z.literal(12)]).optional(),
   lineSpacing: z.union([z.literal(1), z.literal(1.5), z.literal(2)]).optional(),
   paper: z.enum(['a4', 'letter']).optional(),
@@ -195,6 +200,10 @@ export const updateChapterSchema = z
       .trim()
       .min(1, 'A versão de origem do capítulo é inválida.')
       .max(64, 'A versão de origem do capítulo é inválida.')
+      .optional(),
+    baseContentHash: z
+      .string()
+      .regex(/^[0-9a-f]{6,32}$/, 'A versão de origem do capítulo é inválida.')
       .optional(),
   }) satisfies z.ZodType<UpdateChapterRequest>;
 

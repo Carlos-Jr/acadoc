@@ -68,8 +68,8 @@ const contents = new Map<string, ChapterContent>([
 ]);
 
 const offsets = new Map([
-  ['c1', { figure: 0, table: 0, equation: 0 }],
-  ['c2', { figure: 1, table: 0, equation: 2 }],
+  ['c1', { figure: 0, table: 0, chart: 0, equation: 0 }],
+  ['c2', { figure: 1, table: 0, chart: 0, equation: 2 }],
 ]);
 
 function setup(activeChapterId: string | null = 'c2') {

@@ -96,6 +96,32 @@ export function insertCrossRef(
 }
 
 /** Nota de rodapé (o NodeView abre o campo de texto quando a nota é nova). */
+/**
+ * Insere uma tabela (`variant: 'table'`) ou um quadro (`variant: 'chart'`) 3×3 com
+ * linha de cabeçalho. Quadro (ABNT): informação textual em grade com bordas,
+ * com numeração e lista próprias.
+ */
+export function insertTableBlock(editor: Editor, variant: 'table' | 'chart' = 'table'): void {
+  ensureTextCursor(editor);
+  editor
+    .chain()
+    .focus()
+    .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+    .command(({ tr }) => {
+      if (variant === 'table') return true;
+      const { $from } = tr.selection;
+      for (let depth = $from.depth; depth > 0; depth -= 1) {
+        const node = $from.node(depth);
+        if (node.type.name === 'table') {
+          tr.setNodeMarkup($from.before(depth), undefined, { ...node.attrs, variant });
+          return true;
+        }
+      }
+      return true;
+    })
+    .run();
+}
+
 export function insertFootnote(editor: Editor, text = ''): void {
   ensureTextCursor(editor);
   editor

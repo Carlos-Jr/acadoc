@@ -15,16 +15,11 @@ import { prepareImages } from './images.js';
 import { exists, runProcess } from './process.js';
 import { createZip, type ZipEntry } from './zip.js';
 import type { CompileInput } from './types.js';
+import { CSL_FILES } from './csl.js';
 
 export type ExportResult =
   | { ok: true; filePath: string; filename: string }
   | { ok: false; message: string };
-
-const CSL_FILES = {
-  abnt: 'associacao-brasileira-de-normas-tecnicas.csl',
-  apa: 'apa.csl',
-  ieee: 'ieee.csl',
-} as const;
 
 /**
  * Exporta o projeto em .docx via Pandoc (com citeproc e as imagens embutidas).
@@ -48,6 +43,8 @@ export async function exportDocx(input: CompileInput): Promise<ExportResult> {
   const isArticle = project.settings.template === 'artigo';
 
   const document = buildDocumentMarkdown(chapters, prepared.images, {
+    citationStyle: project.settings.citationStyle,
+    bib,
     acronyms: input.acronyms ?? [],
     language,
     bibliography: false,

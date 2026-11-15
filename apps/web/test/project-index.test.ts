@@ -108,9 +108,9 @@ describe('índice global do projeto', () => {
   });
 
   it('registra o deslocamento de cada capítulo incluído', () => {
-    expect(chapterOffset(index.offsets, 'cap-1')).toEqual({ figure: 0, table: 0, equation: 0 });
-    expect(chapterOffset(index.offsets, 'cap-3')).toEqual({ figure: 1, table: 1, equation: 1 });
-    expect(chapterOffset(index.offsets, null)).toEqual({ figure: 0, table: 0, equation: 0 });
+    expect(chapterOffset(index.offsets, 'cap-1')).toEqual({ figure: 0, table: 0, chart: 0, equation: 0 });
+    expect(chapterOffset(index.offsets, 'cap-3')).toEqual({ figure: 1, table: 1, chart: 0, equation: 1 });
+    expect(chapterOffset(index.offsets, null)).toEqual({ figure: 0, table: 0, chart: 0, equation: 0 });
     expect(globalNumber(index.offsets, 'cap-3', 'figure', 1)).toBe(2);
     expect(globalNumber(index.offsets, 'cap-3', 'figure', 2)).toBe(3);
     expect(globalNumber(index.offsets, 'cap-3', 'figure', null)).toBeNull();

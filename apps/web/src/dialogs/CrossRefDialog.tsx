@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Images, Sigma, Table2, Trash2 } from 'lucide-react';
+import { Images, LayoutList, Sigma, Table2, Trash2 } from 'lucide-react';
 import { Button, Dialog } from '../ui';
 import {
   kindLabel,
@@ -25,11 +25,12 @@ export interface CrossRefDialogProps {
   onDelete?: () => void;
 }
 
-const KIND_ORDER: ReferenceKind[] = ['figure', 'table', 'equation'];
+const KIND_ORDER: ReferenceKind[] = ['figure', 'table', 'chart', 'equation'];
 
 function KindIcon({ kind }: { kind: ReferenceKind }) {
   if (kind === 'figure') return <Images size={16} aria-hidden="true" />;
   if (kind === 'table') return <Table2 size={16} aria-hidden="true" />;
+  if (kind === 'chart') return <LayoutList size={16} aria-hidden="true" />;
   return <Sigma size={16} aria-hidden="true" />;
 }
 

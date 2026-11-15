@@ -13,6 +13,14 @@ export const AcademicTable = Table.extend({
       caption: { default: '' },
       label: { default: null },
       source: { default: '' },
+      /** 'table' (tabela, dados numéricos) ou 'chart' (quadro ABNT, informação textual). */
+      variant: {
+        default: 'table',
+        parseHTML: (element: HTMLElement) =>
+          element.getAttribute('data-variant') === 'chart' ? 'chart' : 'table',
+        renderHTML: (attributes: Record<string, unknown>) =>
+          attributes.variant === 'chart' ? { 'data-variant': 'chart' } : {},
+      },
     };
   },
 

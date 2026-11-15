@@ -152,7 +152,7 @@ function applyContainer(
     return;
   }
 
-  if (type === 'inproceedings' && citationStyle === 'abnt') {
+  if (type === 'inproceedings' && (citationStyle === 'abnt' || citationStyle === 'abnt-numeric')) {
     // No CSL da ABNT o nome do evento sai uma vez em caixa alta ("In: NOME DO
     // EVENTO, ano. Anais [...]"). Quando não há um evento explícito, o próprio
     // `booktitle` é o nome do evento: repetir em `container-title` duplicaria o

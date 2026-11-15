@@ -77,6 +77,7 @@ describe('barra de ferramentas enxuta', () => {
     expect(items).toEqual([
       'Inserir figura',
       'Inserir tabela',
+      'Inserir quadro',
       'Inserir equação',
       'Inserir equação em linha',
       'Inserir citação',

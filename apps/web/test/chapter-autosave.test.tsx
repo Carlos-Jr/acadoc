@@ -1,3 +1,4 @@
+import { contentHash } from '@acadoc/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -50,11 +51,13 @@ interface PatchRecord {
   body: {
     content?: { type: string };
     title?: string;
-    baseUpdatedAt?: string;
+    baseContentHash?: string;
   };
 }
 
 interface FetchOptions {
+  /** Atraso da resposta do PATCH, para simular salvamento ainda em andamento. */
+  patchDelayMs?: number;
   patchStatus?: number;
   serverChapter?: Chapter;
 }
@@ -91,6 +94,7 @@ function setupFetch(chapter: Chapter, options: FetchOptions = {}) {
       if (method === 'PATCH' && url.includes('/chapters/')) {
         const body = JSON.parse(String(init?.body ?? '{}')) as PatchRecord['body'];
         patches.push({ body });
+        if (options.patchDelayMs) await new Promise((resolve) => setTimeout(resolve, options.patchDelayMs));
         if (options.patchStatus && options.patchStatus >= 400) {
           return jsonResponse({ error: 'conflict', message: 'Versão mais nova no servidor.' }, options.patchStatus);
         }
@@ -161,7 +165,7 @@ describe('salvamento automático do capítulo', () => {
     expect(patches).toHaveLength(0);
   });
 
-  it('envia o conteúdo alterado com baseUpdatedAt do último conteúdo carregado', async () => {
+  it('envia o conteúdo alterado com o hash do texto em que se baseou', async () => {
     const chapter = makeChapter();
     const { patches } = setupFetch(chapter);
     let editor: Editor | null = null;
@@ -180,8 +184,37 @@ describe('salvamento automático do capítulo', () => {
 
     await waitFor(() => expect(patches).toHaveLength(1), { timeout: 3_000 });
     expect(patches[0]?.body.title).toBe('Introdução');
-    expect(patches[0]?.body.baseUpdatedAt).toBe('2026-03-01T10:00:00.000Z');
+    expect(patches[0]?.body.baseContentHash).toBe(contentHash(chapter.content));
     expect(JSON.stringify(patches[0]?.body.content)).toContain('Nova frase.');
+  });
+
+  it('digitar durante um salvamento em andamento espera a resposta e usa a nova base (sem falso conflito)', async () => {
+    const chapter = makeChapter();
+    const { patches } = setupFetch(chapter, { patchDelayMs: 1_500 });
+    let editor: Editor | null = null;
+    renderChapter(chapter, (instance) => {
+      editor = instance;
+    });
+    await waitFor(() => expect(editor).not.toBeNull());
+
+    act(() => {
+      editor!.commands.insertContentAt(editor!.state.doc.content.size, { type: 'text', text: ' Primeira.' });
+    });
+    await waitFor(() => expect(patches).toHaveLength(1), { timeout: 3_000 });
+
+    // o primeiro PATCH ainda não voltou: o usuário continua escrevendo
+    act(() => {
+      editor!.commands.insertContentAt(editor!.state.doc.content.size, { type: 'text', text: ' Segunda.' });
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4_000);
+    });
+
+    await waitFor(() => expect(patches).toHaveLength(2), { timeout: 5_000 });
+    // a base do segundo envio é o texto confirmado pelo primeiro, não o original
+    expect(patches[1]?.body.baseContentHash).toBe(contentHash(patches[0]!.body.content as never));
+    expect(patches[1]?.body.baseContentHash).not.toBe(contentHash(chapter.content));
+    expect(JSON.stringify(patches[1]?.body.content)).toContain('Segunda.');
   });
 
   it('em conflito, guarda a versão local, mostra o aviso e carrega a versão do servidor', async () => {

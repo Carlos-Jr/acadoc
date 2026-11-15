@@ -47,11 +47,21 @@ const TAB_IDS = new Set<string>(TABS.map((tab) => tab.id));
 
 const ELEMENT_LABELS: Array<{ key: keyof DocumentElements; label: string; description: string }> = [
   { key: 'cover', label: 'Capa', description: 'Página de capa com título, autor, instituição e ano.' },
+  {
+    key: 'advisorsOnCover',
+    label: 'Orientador e coorientador na capa',
+    description: 'Além da folha de rosto, imprime orientação e instituições na capa.',
+  },
   { key: 'titlePage', label: 'Folha de rosto', description: 'Página com a natureza do trabalho e orientação.' },
   { key: 'abstract', label: 'Resumo e abstract', description: 'Resumo em português e abstract em inglês.' },
   { key: 'toc', label: 'Sumário', description: 'Sumário automático com a página de cada seção.' },
   { key: 'listOfFigures', label: 'Lista de figuras', description: 'Relação das figuras com seus números e páginas.' },
   { key: 'listOfTables', label: 'Lista de tabelas', description: 'Relação das tabelas com seus números e páginas.' },
+  {
+    key: 'listOfCharts',
+    label: 'Lista de quadros',
+    description: 'Lista própria para quadros; a ABNT separa quadro de tabela. Só aparece se houver quadros.',
+  },
   {
     key: 'listOfAcronyms',
     label: 'Lista de abreviaturas e siglas',
@@ -240,6 +250,7 @@ export function SettingsDialog({
       {tab === 'informacoes' ? (
         <div {...panelProps('informacoes')}>
           <AcademicInfoPanel
+            projectId={project.id}
             draft={draft}
             onInfoChange={updateInfo}
             onAuthorsChange={updateAuthors}
@@ -256,7 +267,7 @@ export function SettingsDialog({
                 key={element.key}
                 label={element.label}
                 description={element.description}
-                checked={draft.elements[element.key]}
+                checked={Boolean(draft.elements[element.key])}
                 onChange={(value) => toggleElement(element.key, value)}
               />
             ))}

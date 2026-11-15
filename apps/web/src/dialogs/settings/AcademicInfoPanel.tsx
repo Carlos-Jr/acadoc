@@ -6,6 +6,7 @@ import { AbstractField } from './AbstractField';
 import { ArticleLayoutPicker } from './ArticleLayoutPicker';
 import { AuthorsEditor } from './AuthorsEditor';
 import { KeywordsInput } from './KeywordsInput';
+import { LogoPicker } from './LogoPicker';
 import {
   abstractLabels,
   keywordLabels,
@@ -18,6 +19,8 @@ import {
 } from './validation';
 
 export interface AcademicInfoPanelProps {
+  /** Projeto dono das imagens (logotipo da instituição). */
+  projectId: string;
   draft: DocumentSettings;
   onInfoChange: (patch: Partial<AcademicInfo>) => void;
   onAuthorsChange: (details: AuthorDetail[]) => void;
@@ -29,6 +32,7 @@ export interface AcademicInfoPanelProps {
  * institucionais, resumo/abstract com contador e palavras-chave em chips.
  */
 export function AcademicInfoPanel({
+  projectId,
   draft,
   onInfoChange,
   onAuthorsChange,
@@ -109,10 +113,22 @@ export function AcademicInfoPanel({
           onChange={(event) => onInfoChange({ advisor: event.target.value })}
         />
         <TextField
+          label="Instituição do orientador"
+          hint="Opcional. Impressa abaixo do nome."
+          value={info.advisorInstitution ?? ''}
+          onChange={(event) => onInfoChange({ advisorInstitution: event.target.value })}
+        />
+        <TextField
           label="Coorientador"
           hint="Opcional."
           value={info.coAdvisor}
           onChange={(event) => onInfoChange({ coAdvisor: event.target.value })}
+        />
+        <TextField
+          label="Instituição do coorientador"
+          hint="Opcional."
+          value={info.coAdvisorInstitution ?? ''}
+          onChange={(event) => onInfoChange({ coAdvisorInstitution: event.target.value })}
         />
         <TextField
           label="Instituição"
@@ -145,6 +161,14 @@ export function AcademicInfoPanel({
           onChange={(event) => onInfoChange({ year: event.target.value })}
         />
       </div>
+
+      {template !== 'artigo' ? (
+        <LogoPicker
+          projectId={projectId}
+          value={info.logoImageId ?? null}
+          onChange={(logoImageId) => onInfoChange({ logoImageId })}
+        />
+      ) : null}
 
       <TextArea
         label="Texto da folha de rosto (opcional)"

@@ -181,7 +181,7 @@ describe('SettingsDialog: elementos pré-textuais e validação', () => {
 });
 
 describe('SettingsDialog: artigo, citação e arquivos', () => {
-  it('oferece apenas ABNT e IEEE como estilo de citação', async () => {
+  it('oferece ABNT autor-data, ABNT numérico e IEEE, com exemplo no texto', async () => {
     const user = userEvent.setup();
     renderDialog(() => undefined, 'formatacao', buildProject(defaultSettings('artigo', 'Artigo')));
 
@@ -190,8 +190,14 @@ describe('SettingsDialog: artigo, citação e arquivos', () => {
       within(select)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['ABNT (padrão, recomendado)', 'IEEE (artigos internacionais)']);
+    ).toEqual(['ABNT autor-data — (Silva, 2024)', 'ABNT numérico — (1)', 'IEEE — [1]']);
     expect(screen.queryByText(/APA/)).not.toBeInTheDocument();
+    expect(screen.getByText(/todas as citações do projeto, no editor e no PDF/)).toBeInTheDocument();
+    expect(screen.getByText('Segundo Silva (2024)')).toBeInTheDocument();
+
+    await user.selectOptions(select, 'abnt-numeric');
+    expect(screen.getByText('Segundo Silva (1)')).toBeInTheDocument();
+    expect(screen.getByText('(1, p. 10)')).toBeInTheDocument();
   });
 
   it('sugere o estilo IEEE no layout IEEE sem trocar sozinho', async () => {

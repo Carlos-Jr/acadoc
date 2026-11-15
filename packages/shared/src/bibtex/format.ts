@@ -50,8 +50,8 @@ export function formatCitation(
 
   const locator = options.locator?.trim() ?? '';
 
-  if (options.style === 'ieee') {
-    return formatIeee(entries, locator, options.numbers);
+  if (options.style === 'ieee' || options.style === 'abnt-numeric') {
+    return formatNumeric(entries, options.style, options.mode, locator, options.numbers);
   }
 
   const lastIndex = entries.length - 1;
@@ -69,20 +69,39 @@ export function formatCitation(
   return `(${items.join('; ')})`;
 }
 
-function formatIeee(
+/**
+ * Sistemas numéricos, pela ordem da primeira citação no documento.
+ * - ABNT numérico (NBR 10520): "(1)", "(1, 3)", "(1, p. 10)"; narrativa "Silva (1)".
+ * - IEEE: "[1]", "[1], [3]", "[1, p. 10]"; narrativa "Silva [1]".
+ */
+function formatNumeric(
   entries: BibEntryInput[],
+  style: 'ieee' | 'abnt-numeric',
+  mode: CitationMode,
   locator: string,
   numbers: Map<string, number> | undefined,
 ): string {
   const values = entries.map((entry, index) => numbers?.get(entry.key) ?? index + 1);
-  const labels = values.map((value) => `[${value}]`);
+  const wrap = (inner: string) => (style === 'ieee' ? `[${inner}]` : `(${inner})`);
+  const last = values.length - 1;
 
-  if (locator) {
-    const last = labels.length - 1;
-    labels[last] = `[${values[last]}, ${locator}]`;
+  if (mode === 'narrative') {
+    return entries
+      .map((entry, index) => {
+        const names = formatAuthorList(authorNames(entry.fields), 'abnt', 'narrative');
+        const location = index === last && locator ? `, ${locator}` : '';
+        return `${names} ${wrap(`${values[index]}${location}`)}`;
+      })
+      .join('; ');
   }
 
-  return labels.join(', ');
+  if (style === 'ieee') {
+    const labels = values.map((value) => `[${value}]`);
+    if (locator) labels[last] = `[${values[last]}, ${locator}]`;
+    return labels.join(', ');
+  }
+
+  return wrap(values.join(', ') + (locator ? `, ${locator}` : ''));
 }
 
 /**
@@ -195,3 +214,14 @@ function entryYear(fields: Record<string, string>): string {
 
   return 's.d.';
 }
+
+/**
+ * Sobrenomes para a citação narrativa (regras da ABNT: até três autores, "et al."
+ * a partir de quatro; "e" antes do último). Usado no PDF quando o estilo é numérico,
+ * em que o CSL só imprime o número: "Segundo Silva e Souza (1)".
+ */
+export function narrativeAuthorNames(entry: BibEntryInput, conjunction = 'e'): string {
+  const names = formatAuthorList(authorNames(entry.fields), 'abnt', 'narrative');
+  return conjunction === 'e' ? names : names.replace(/ e (?=[^ ]+$)/, ` ${conjunction} `);
+}
+

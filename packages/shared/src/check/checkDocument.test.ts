@@ -124,6 +124,7 @@ interface TableAttrs {
   label?: string | null;
   caption?: string;
   source?: string;
+  variant?: 'table' | 'chart';
 }
 
 function table(attrs: TableAttrs = {}): DocNode {
@@ -1154,5 +1155,46 @@ describe('summarizeIssues', () => {
     expect(summary.infos).toBe(1);
     expect(summaryLabel(summary)).toBe('1 erro · 1 aviso · 1 sugestão');
     expect(summaryLabel(summarizeIssues([]))).toBe('Nenhum problema encontrado');
+  });
+});
+
+describe('checkDocument — quadros (ABNT separa quadro de tabela)', () => {
+  it('aplica as regras de tabela ao quadro, com o nome "Quadro"', () => {
+    const issues = run({
+      chapters: [
+        chapter(
+          'c1',
+          doc(
+            heading(1, 'Introdução', 'sec-introducao'),
+            paragraph(text('Texto.')),
+            table({ label: 'qua-comparativo', caption: '', source: '', variant: 'chart' }),
+          ),
+        ),
+      ],
+    });
+    const caption = find(issues, 'table_without_caption')[0];
+    expect(caption?.message).toBe('Quadro "qua-comparativo" está sem legenda.');
+    const notReferenced = find(issues, 'table_not_referenced')[0];
+    expect(notReferenced?.message).toContain('não é citado no texto');
+    expect(find(issues, 'table_without_source')[0]?.message).toContain('Quadro "qua-comparativo"');
+  });
+
+  it('referência a quadro existente não é quebrada; rótulo qua- duplicado é erro', () => {
+    const issues = run({
+      chapters: [
+        chapter(
+          'c1',
+          doc(
+            heading(1, 'Introdução', 'sec-introducao'),
+            paragraph(text('Ver '), crossRef('qua-comparativo')),
+            table({ label: 'qua-comparativo', variant: 'chart' }),
+            table({ label: 'qua-comparativo', variant: 'chart' }),
+          ),
+        ),
+      ],
+    });
+    expect(codes(issues)).not.toContain('broken_crossref');
+    expect(codes(issues)).toContain('duplicate_label');
+    expect(codes(issues)).not.toContain('table_not_referenced');
   });
 });

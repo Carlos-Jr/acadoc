@@ -52,7 +52,9 @@ export interface DocNode {
  * - `footnote`      (inline) { text: string }   // nota de rodapé (texto simples)
  * - `hint`          (bloco)  { text: string }   // dica de escrita da estrutura guiada; NUNCA vai para o PDF/exportação
  * - `acronym`       (inline) { key: string }    // sigla do projeto (Acronym.key); 1ª ocorrência no documento expande "Forma longa (SIGLA)"
- * - `table`         (bloco)  nó padrão do TipTap; atributos extras { caption: string; label: string | null; source: string }
+ * - `table`         (bloco)  nó padrão do TipTap; atributos extras { caption: string; label: string | null; source: string;
+ *                     variant: 'table' | 'chart' } — 'chart' é um QUADRO (ABNT): numeração e lista próprias, bordas fechadas;
+ *                     labels de quadro usam o prefixo "qua-"
  *
  * Nós padrão: doc, paragraph, heading{level 1-4}, text, bulletList, orderedList,
  * listItem, blockquote, codeBlock, hardBreak, horizontalRule, tableRow,
@@ -171,7 +173,12 @@ export interface AcademicInfo {
   authorDetails: AuthorDetail[];
   advisor: string;
   coAdvisor: string;
+  /** Instituição do orientador e do coorientador (impressas junto do nome, quando preenchidas) */
+  advisorInstitution: string;
+  coAdvisorInstitution: string;
   institution: string;
+  /** Imagem do projeto usada como logotipo da instituição no topo da capa (null = sem logotipo) */
+  logoImageId: string | null;
   faculty: string;
   program: string; // curso / programa de pós-graduação
   city: string;
@@ -191,6 +198,8 @@ export interface DocumentElements {
   toc: boolean;            // sumário
   listOfFigures: boolean;  // lista de figuras
   listOfTables: boolean;   // lista de tabelas
+  listOfCharts: boolean;   // lista de quadros (ABNT separa quadro de tabela)
+  advisorsOnCover: boolean; // orientador e coorientador também na capa
   listOfAcronyms: boolean; // lista de abreviaturas e siglas
   bibliography: boolean;   // referências
 }
@@ -203,7 +212,8 @@ export interface PretextualElements {
   epigraphAuthor: string;
 }
 
-export type CitationStyle = 'abnt' | 'apa' | 'ieee';
+/** abnt: autor-data (Silva, 2024); abnt-numeric: sistema numérico da NBR 10520 [1]; ieee: [1] em inglês. */
+export type CitationStyle = 'abnt' | 'abnt-numeric' | 'apa' | 'ieee';
 
 /** Layout do artigo (só vale para template 'artigo') */
 export type ArticleLayout = 'abnt' | 'sbc' | 'ieee';

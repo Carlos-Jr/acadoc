@@ -56,7 +56,7 @@ export function ContextualPicker({ editor, projectId }: ContextualPickerProps) {
           searchable
           onClose={closePicker}
           onSelect={(choice) => {
-            insertCitation(editor, { ...choice, locator: null });
+            insertCitation(editor, { ...choice, locator: choice.locator ?? null });
             closePicker();
           }}
         />

@@ -250,10 +250,21 @@ $if(languageEnglish)$\selectlanguage{english}$endif$
 \counterwithout{table}{chapter}
 \counterwithout{equation}{chapter}
 
+% Quadro (ABNT separa quadro de tabela): float próprio, numeração contínua e lista.
+\providecommand{\quadroname}{$chartName$}
+\providecommand{\listofquadrosname}{$listOfChartsTitle$}
+\newfloat[chapter]{quadro}{loq}{\quadroname}
+\newlistof{listofquadros}{loq}{\listofquadrosname}
+\newlistentry{quadro}{loq}{0}
+\counterwithout{quadro}{chapter}
+\renewcommand{\cftquadroname}{\quadroname\space}
+\renewcommand*{\cftquadroaftersnum}{\hfill\textendash\hfill}
+
 $if(cover)$
 \begin{titlingpage}
 \thispagestyle{empty}
 \begin{center}
+$if(logo)$\includegraphics[height=2.2cm,keepaspectratio]{$logo$}\\[1em]$endif$
 $if(institution)${\large $institution$}\\[0.5em]$endif$
 $if(faculty)${\large $faculty$}\\[0.5em]$endif$
 $if(program)${\large $program$ \par}$endif$
@@ -262,6 +273,17 @@ $if(title)${\Large\bfseries $title$ \par}$endif$
 $if(subtitle)$\vspace{0.5em}{\large $subtitle$ \par}$endif$
 \vspace*{\fill}
 $for(authors)${\large $authors$ \par}$endfor$
+$if(advisorsOnCover)$
+\vspace*{\fill}
+{\small
+$if(advisor)$\orientadorname~$advisor$\par
+$if(advisorInstitution)$$advisorInstitution$\par$endif$
+$endif$
+$if(coAdvisor)$\vspace{0.6em}\coorientadorname~$coAdvisor$\par
+$if(coAdvisorInstitution)$$coAdvisorInstitution$\par$endif$
+$endif$
+}
+$endif$
 \vspace*{\fill}
 $if(city)$$city$ \par$endif$
 $if(year)$$year$ \par$endif$
@@ -283,8 +305,12 @@ $if(subtitle)$\vspace{0.5em}{\large $subtitle$ \par}$endif$
 \begin{minipage}{0.55\textwidth}
 \small
 $if(preamble)$$preamble$\par$endif$
-$if(advisor)$\vspace{1em}\textbf{\orientadorname} $advisor$\par$endif$
-$if(coAdvisor)$\textbf{\coorientadorname} $coAdvisor$\par$endif$
+$if(advisor)$\vspace{1em}\textbf{\orientadorname} $advisor$\par
+$if(advisorInstitution)$$advisorInstitution$\par$endif$
+$endif$
+$if(coAdvisor)$\vspace{0.4em}\textbf{\coorientadorname} $coAdvisor$\par
+$if(coAdvisorInstitution)$$coAdvisorInstitution$\par$endif$
+$endif$
 \end{minipage}
 \end{flushright}
 \vspace*{\fill}
@@ -365,6 +391,10 @@ $if(lof)$
 $endif$
 $if(lot)$
 \listoftables*
+\cleardoublepage
+$endif$
+$if(loq)$
+\listofquadros*
 \cleardoublepage
 $endif$
 

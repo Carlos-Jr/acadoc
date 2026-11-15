@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ChapterContent, ChapterSummary } from '@acadoc/shared';
-import { Check, Copy, Image as ImageIcon, Sigma, Table2 } from 'lucide-react';
+import { Check, Copy, Image as ImageIcon, LayoutList, Sigma, Table2 } from 'lucide-react';
 import { useToast } from '../ui';
 import type { ChapterCounts } from '../editor/numbering';
 import { REFERENCE_DRAG_TYPE, requestScrollTo } from './events';
@@ -24,15 +24,17 @@ export interface OutlinePanelProps {
 const ELEMENT_LABELS: Record<OutlineElement['kind'], string> = {
   figure: 'Figura',
   table: 'Tabela',
+  chart: 'Quadro',
   equation: 'Equação',
 };
 
-const ZERO: ChapterCounts = { figure: 0, table: 0, equation: 0 };
+const ZERO: ChapterCounts = { figure: 0, table: 0, chart: 0, equation: 0 };
 
 const KIND_ORDER: Record<ChapterSummary['kind'], number> = { chapter: 0, appendix: 1, annex: 2 };
 
 function elementIcon(kind: OutlineElement['kind']) {
   if (kind === 'table') return <Table2 size={15} aria-hidden="true" />;
+  if (kind === 'chart') return <LayoutList size={15} aria-hidden="true" />;
   if (kind === 'equation') return <Sigma size={15} aria-hidden="true" />;
   return <ImageIcon size={15} aria-hidden="true" />;
 }

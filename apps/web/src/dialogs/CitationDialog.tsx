@@ -92,6 +92,13 @@ export function CitationDialog({
     citationNumbers,
   );
   const hasSelection = keys.length > 0;
+  // Exemplo de cada forma com as referências escolhidas (ou um exemplo genérico).
+  const example = (form: 'parenthetical' | 'narrative') =>
+    hasSelection
+      ? citationDisplay(keys, entries, form, locator, citationStyle, citationNumbers).text
+      : form === 'parenthetical'
+        ? '(Autor, ano)'
+        : 'Autor (ano)';
 
   const submit = () => {
     if (!hasSelection) {
@@ -184,8 +191,9 @@ export function CitationDialog({
               aria-checked={citationMode === 'parenthetical'}
               className={citationMode === 'parenthetical' ? 'segmented__item--active' : undefined}
               onClick={() => setCitationMode('parenthetical')}
+              aria-label="Entre parênteses"
             >
-              Entre parênteses
+              Entre parênteses: <span className="citation-dialog__example">{example('parenthetical')}</span>
             </button>
             <button
               type="button"
@@ -193,8 +201,10 @@ export function CitationDialog({
               aria-checked={citationMode === 'narrative'}
               className={citationMode === 'narrative' ? 'segmented__item--active' : undefined}
               onClick={() => setCitationMode('narrative')}
+              aria-label="No texto"
+              title="Citação direta no texto, ex.: “Segundo Silva (2024)”"
             >
-              No texto
+              No texto: <span className="citation-dialog__example">{example('narrative')}</span>
             </button>
           </div>
         </div>

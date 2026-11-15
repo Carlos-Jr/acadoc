@@ -7,8 +7,11 @@
  */
 import { DOCUMENT_TERMS, type DocumentTerms } from '../defaults.js';
 import { formattedReference, type NumberedItem } from '../numbering.js';
+import { narrativeAuthorNames } from '../bibtex/format.js';
 import type {
   Acronym,
+  BibEntryInput,
+  CitationStyle,
   ChapterContent,
   DocMark,
   DocNode,
@@ -16,7 +19,7 @@ import type {
   ImageAsset,
 } from '../types.js';
 
-export type LabelKind = 'figure' | 'table' | 'equation' | 'section' | 'appendix' | 'annex';
+export type LabelKind = 'figure' | 'table' | 'chart' | 'equation' | 'section' | 'appendix' | 'annex';
 
 /**
  * Estado compartilhado da expansão de siglas.
@@ -47,6 +50,10 @@ export interface MarkdownContext {
   acronymState?: AcronymState;
   /** Idioma do documento; padrão pt-BR. */
   language?: DocumentLanguage;
+  /** Estilo de citação; nos numéricos a forma narrativa escreve os autores antes do número. */
+  citationStyle?: CitationStyle;
+  /** Bibliografia do projeto (necessária para os nomes na citação narrativa numérica). */
+  bibEntries?: BibEntryInput[];
   /**
    * `latex` gera atributos de fonte e comandos que o template do PDF entende;
    * `markdown` gera Markdown neutro para docx/zip.
@@ -106,7 +113,7 @@ export function collectLabels(chapters: ChapterContent[]): Map<string, LabelKind
       const label = rawLabel.trim();
       if (label && !labels.has(label)) {
         if (node.type === 'figure') labels.set(label, 'figure');
-        else if (node.type === 'table') labels.set(label, 'table');
+        else if (node.type === 'table') labels.set(label, node.attrs?.variant === 'chart' ? 'chart' : 'table');
         else if (node.type === 'mathBlock') labels.set(label, 'equation');
         else if (node.type === 'heading') labels.set(label, 'section');
       }
@@ -329,8 +336,10 @@ function renderTable(node: DocNode, ctx: MarkdownContext): string {
 
   if (ctx.target === 'latex') {
     // O atributo de fonte é lido pelo filtro Lua da compilação, que insere o
-    // comando de fonte logo abaixo da tabela (dentro do float no IEEE).
-    return `::: {source="${attributeValue(source)}"}\n\n${table}\n\n:::`;
+    // comando de fonte logo abaixo da tabela (dentro do float no IEEE). A classe
+    // .quadro faz o filtro gerar o ambiente de quadro (bordas fechadas, lista própria).
+    const chart = node.attrs?.variant === 'chart' ? '.quadro ' : '';
+    return `::: {${chart}source="${attributeValue(source)}"}\n\n${table}\n\n:::`;
   }
 
   return `${table}\n\n${termsFor(ctx).source}: ${escapeMarkdownText(source)}`;
@@ -423,7 +432,7 @@ function renderMathBlock(node: DocNode, ctx: MarkdownContext): string {
   return latex.includes('\n') ? `$$\n${latex}\n$$` : `$$${latex}$$`;
 }
 
-function renderCitation(node: DocNode): string {
+function renderCitation(node: DocNode, ctx: MarkdownContext): string {
   const attrs = node.attrs ?? {};
   const keys = Array.isArray(attrs.keys)
     ? attrs.keys.filter((key): key is string => typeof key === 'string' && key.trim().length > 0)
@@ -433,6 +442,18 @@ function renderCitation(node: DocNode): string {
 
   const locator = typeof attrs.locator === 'string' ? attrs.locator.trim() : '';
   const mode = attrs.mode === 'narrative' ? 'narrative' : 'parenthetical';
+
+  const numeric = ctx.citationStyle === 'abnt-numeric' || ctx.citationStyle === 'ieee';
+  if (mode === 'narrative' && numeric) {
+    // O CSL numérico imprime só o número; a ABNT pede "Segundo Silva (1)".
+    const conjunction = (ctx.language ?? 'pt-BR') === 'en' ? 'and' : 'e';
+    const names = keys
+      .map((key) => ctx.bibEntries?.find((entry) => entry.key === key))
+      .map((entry, index) => (entry ? narrativeAuthorNames(entry, conjunction) : keys[index]!))
+      .join('; ');
+    const base = keys.map((key) => `@${key}`).join('; ');
+    return `${escapeMarkdownText(names)} [${base}${locator ? `, ${locator}` : ''}]`;
+  }
 
   if (mode === 'narrative') {
     const first = keys[0]!;
@@ -469,6 +490,7 @@ function renderCrossRef(node: DocNode, ctx: MarkdownContext): string {
 
   if (kind === 'figure') return `${terms.figure} ${reference}`;
   if (kind === 'table') return `${terms.table} ${reference}`;
+  if (kind === 'chart') return `${terms.chart} ${reference}`;
   if (kind === 'equation') return `${terms.equation} (${reference})`;
 
   const prefix = kind === 'appendix'
@@ -545,7 +567,7 @@ function renderInline(node: DocNode, ctx: MarkdownContext, options: RenderOption
     }
 
     case 'citation':
-      return renderCitation(node);
+      return renderCitation(node, ctx);
 
     case 'crossRef':
       return renderCrossRef(node, ctx);

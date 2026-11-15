@@ -470,6 +470,71 @@ body.focus-mode .toolbar:focus-within,
   object-fit: contain;
 }
 
+/* Citação: as duas formas (entre parênteses / no texto) em cada referência */
+.selector__item--citation {
+  cursor: pointer;
+}
+
+.selector__item-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+}
+
+.selector__citation-forms {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.selector__citation-form {
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #e9e5ff;
+  color: var(--accent-ink);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.selector__citation-form--narrative {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.selector__citation-form:hover {
+  border-color: var(--accent);
+}
+
+.selector__locator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.selector__locator input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font: inherit;
+  color: var(--text);
+}
+
+.selector__locator input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
 .selector__preview {
   display: flex;
   align-items: center;

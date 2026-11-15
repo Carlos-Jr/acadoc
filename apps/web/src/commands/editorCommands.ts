@@ -33,11 +33,12 @@ import {
   Strikethrough,
   Table2,
   Underline,
+  LayoutList,
 } from 'lucide-react';
 import type { Command, CommandContext } from './types';
 import { selectionAnchor } from '../editor/menus/anchor';
 import { useEditorMenu, type PickerKind } from '../editor/menus/editorMenuStore';
-import { insertFootnote } from '../editor/insert';
+import { insertFootnote, insertTableBlock } from '../editor/insert';
 
 function hasEditableEditor(context: CommandContext): boolean {
   const editor = context.editor;
@@ -85,7 +86,20 @@ const INSERT_COMMANDS: Command[] = [
     slash: true,
     isAvailable: needsEditor,
     run: format((context) => {
-      context.editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+      if (context.editor) insertTableBlock(context.editor, 'table');
+    }),
+  },
+  {
+    id: 'chart',
+    title: 'Quadro',
+    description: 'Informações textuais em grade com bordas (ABNT)',
+    group: 'Inserir',
+    keywords: ['quadro', 'grade', 'texto', 'comparativo', 'chart', 'frame', 'board'],
+    icon: LayoutList,
+    slash: true,
+    isAvailable: needsEditor,
+    run: format((context) => {
+      if (context.editor) insertTableBlock(context.editor, 'chart');
     }),
   },
   {

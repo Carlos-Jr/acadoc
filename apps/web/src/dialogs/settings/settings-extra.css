@@ -1,0 +1,120 @@
+/* Logotipo da instituição (aba Informações acadêmicas) */
+.logo-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.logo-picker__current {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-picker__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 64px;
+  padding: 6px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.logo-picker__preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.logo-picker__empty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.logo-picker__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.logo-picker__chooser {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.logo-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.logo-picker__option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.logo-picker__option img {
+  width: 100%;
+  height: 56px;
+  object-fit: contain;
+  background: var(--surface-soft);
+  border-radius: var(--radius-xs);
+}
+
+.logo-picker__option span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logo-picker__option:hover,
+.logo-picker__option:focus-visible {
+  border-color: var(--border-focus);
+}
+
+.logo-picker__option--selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Estilo de citação (aba Formatação) */
+.settings-citation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-citation__example {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.settings-citation__example span {
+  color: var(--text);
+  font-weight: 500;
+}

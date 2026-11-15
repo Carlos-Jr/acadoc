@@ -34,3 +34,7 @@ article: true
 toc: true
 lof: true
 lot: true
+
+# Quadro e capa (opções institucionais)
+chartName: Quadro
+listOfChartsTitle: Lista de quadros

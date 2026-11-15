@@ -235,6 +235,7 @@ describe('seções da paleta', () => {
     expect(insert.map((item) => item.id)).toEqual([
       'figure',
       'table',
+      'chart',
       'equation',
       'inlineEquation',
       'citation',

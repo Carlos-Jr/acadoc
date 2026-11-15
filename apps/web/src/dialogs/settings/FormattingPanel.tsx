@@ -1,12 +1,21 @@
 import type { CitationStyle, DocumentSettings } from '@acadoc/shared';
+import './settings-extra.css';
 import { Info } from 'lucide-react';
 import { Button, Select } from '../../ui';
 
-/** Estilos oferecidos na interface. O APA não é mais oferecido. */
+/** Estilos oferecidos na interface (o APA não é mais oferecido), com o exemplo no texto. */
 export const CITATION_STYLE_OPTIONS: Array<{ value: CitationStyle; label: string }> = [
-  { value: 'abnt', label: 'ABNT (padrão, recomendado)' },
-  { value: 'ieee', label: 'IEEE (artigos internacionais)' },
+  { value: 'abnt', label: 'ABNT autor-data — (Silva, 2024)' },
+  { value: 'abnt-numeric', label: 'ABNT numérico — (1)' },
+  { value: 'ieee', label: 'IEEE — [1]' },
 ];
+
+/** Como a citação aparece no texto, nas duas formas, para o estilo escolhido. */
+const CITATION_EXAMPLES: Partial<Record<CitationStyle, { parenthetical: string; narrative: string }>> = {
+  abnt: { parenthetical: '(Silva, 2024, p. 10)', narrative: 'Segundo Silva (2024)' },
+  'abnt-numeric': { parenthetical: '(1, p. 10)', narrative: 'Segundo Silva (1)' },
+  ieee: { parenthetical: '[1, p. 10]', narrative: 'Segundo Silva [1]' },
+};
 
 export interface FormattingPanelProps {
   draft: DocumentSettings;
@@ -21,16 +30,23 @@ export interface FormattingPanelProps {
  */
 export function FormattingPanel({ draft, legacyApa, onChange }: FormattingPanelProps) {
   const suggestIeee = draft.template === 'artigo' && draft.articleLayout === 'ieee';
+  const example = CITATION_EXAMPLES[draft.citationStyle] ?? CITATION_EXAMPLES.abnt!;
 
   return (
     <div className="settings-stack">
       <div className="settings-grid">
-        <Select
-          label="Estilo de citação"
-          value={draft.citationStyle}
-          onChange={(event) => onChange({ citationStyle: event.target.value as CitationStyle })}
-          options={CITATION_STYLE_OPTIONS}
-        />
+        <div className="settings-citation">
+          <Select
+            label="Estilo de citação"
+            hint="A troca vale para todas as citações do projeto, no editor e no PDF."
+            value={draft.citationStyle}
+            onChange={(event) => onChange({ citationStyle: event.target.value as CitationStyle })}
+            options={CITATION_STYLE_OPTIONS}
+          />
+          <p className="settings-citation__example" aria-live="polite">
+            No texto: <span>{example.parenthetical}</span> ou <span>{example.narrative}</span>
+          </p>
+        </div>
         <Select
           label="Tamanho da fonte"
           value={String(draft.fontSize)}

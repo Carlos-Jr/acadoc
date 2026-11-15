@@ -133,6 +133,11 @@
 % ---------------------------------------------------------------------------
 \providecommand{\fonte}[1]{\par\vspace{0.35em}{\footnotesize \textbf{$sourceLabel$:} #1\par}}
 
+% Quadro (ABNT separa quadro de tabela): float próprio com numeração independente.
+\usepackage{float}
+\newfloat{quadro}{tbp}{loq}
+\floatname{quadro}{$chartName$}
+
 % ---------------------------------------------------------------------------
 % Imagens: limita ao espaço disponível
 % ---------------------------------------------------------------------------

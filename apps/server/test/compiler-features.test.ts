@@ -847,3 +847,95 @@ function binaryAvailable(binary: string): boolean {
   if (path.isAbsolute(binary)) return existsSync(binary);
   return spawnSync(binary, ['--version']).error === undefined;
 }
+
+describe('compilação — opções institucionais (capa, logotipo, quadro, ABNT numérico)', () => {
+  it.skipIf(!hasTools || !hasPdftotext)(
+    'imprime orientação e logotipo na capa, separa quadro de tabela e usa ABNT numérico',
+    async () => {
+      const project = makeProject('dissertacao', {
+        citationStyle: 'abnt-numeric',
+        info: {
+          title: 'Estudo de flotação',
+          authors: ['Ana Silva'],
+          advisor: 'Prof. Dr. Carlos Lima',
+          advisorInstitution: 'CEFET-MG',
+          coAdvisor: 'Profa. Dra. Maria Souza',
+          coAdvisorInstitution: 'UFMG',
+          institution: 'Centro Federal de Educação Tecnológica de Minas Gerais',
+          city: 'Belo Horizonte',
+          year: '2026',
+          logoImageId: 'logo-1',
+        },
+        elements: { advisorsOnCover: true, listOfCharts: true, listOfTables: true, listOfFigures: false },
+      });
+
+      const chart: DocNode = {
+        type: 'table',
+        attrs: { caption: 'Comparativo entre métodos', label: 'qua-metodos', source: 'Elaborado pela autora', variant: 'chart' },
+        content: [
+          { type: 'tableRow', content: [
+            { type: 'tableHeader', content: [paragraph(text('Método'))] },
+            { type: 'tableHeader', content: [paragraph(text('Característica'))] },
+          ] },
+          { type: 'tableRow', content: [
+            { type: 'tableCell', content: [paragraph(text('Flotação'))] },
+            { type: 'tableCell', content: [paragraph(text('Separação por hidrofobicidade'))] },
+          ] },
+        ],
+      };
+
+      const chapter = makeChapter('Introdução', {
+        type: 'doc',
+        content: [
+          headingNode(1, 'Introdução', 'sec-introducao'),
+          paragraph(
+            text('Conforme a literatura '),
+            { type: 'citation', attrs: { keys: ['vaswani2017'], mode: 'parenthetical', locator: null } },
+            text(', e segundo '),
+            { type: 'citation', attrs: { keys: ['vaswani2017'], mode: 'narrative', locator: 'p. 10' } },
+            text(', ver o '),
+            { type: 'crossRef', attrs: { target: 'qua-metodos', format: 'number' } },
+            text(' e a '),
+            { type: 'crossRef', attrs: { target: 'tab-dados', format: 'number' } },
+            text('.'),
+          ),
+          chart,
+          tableNode('Dados coletados', 'tab-dados', 'IBGE', '42'),
+        ],
+      });
+
+      const { pdfPath, workDir } = await compile(
+        project,
+        [chapter],
+        [makeImage('logo-1', 'logo-cefet.png')],
+        [makeBibEntry()],
+        'opcoes-institucionais',
+      );
+      const raw = await extractText(pdfPath);
+      const flat = normalizeSpace(raw ?? '');
+
+      // Capa com orientação e instituições
+      const cover = flat.slice(0, flat.indexOf('Estudo de flotação', flat.indexOf('Ana Silva')));
+      expect(flat).toContain('Prof. Dr. Carlos Lima');
+      expect(flat).toContain('UFMG');
+      expect(cover.length).toBeGreaterThan(0);
+      // logotipo incluído na capa
+      const tex = await readFile(path.join(workDir, 'build.tex'), 'utf8');
+      expect(tex).toMatch(/\\includegraphics\[height=2\.2cm,keepaspectratio\]\{images\/logo-cefet\.png\}/);
+
+      // Quadro com numeração e lista próprias, separado da tabela
+      expect(flat).toContain('Lista de quadros');
+      expect(flat).toMatch(/Quadro 1 – Comparativo entre métodos/);
+      expect(flat).toMatch(/Tabela 1 – Dados coletados/);
+      expect(flat).toContain('ver o Quadro 1 e a Tabela 1');
+      expect(tex).toContain('\\begin{quadro}');
+      expect(tex).toMatch(/\\begin\{tabular\}\{\|/);
+
+      // ABNT numérico: (1) no texto, narrativa com página e lista numerada
+      expect(flat).toContain('Conforme a literatura (1)');
+      expect(flat).toMatch(/segundo Vaswani[^()]{0,40}\(1, p\. 10\)/);
+      expect(flat).toMatch(/\[1\]\s*VASWANI/);
+    },
+    genericTimeout,
+  );
+});

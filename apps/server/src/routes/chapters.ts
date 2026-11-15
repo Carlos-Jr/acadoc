@@ -1,3 +1,4 @@
+import { contentHash } from '@acadoc/shared';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import type { ChapterContent } from '@acadoc/shared';
@@ -104,9 +105,16 @@ export function registerChaptersRoutes(
     const existing = findChapter(db, project.id, cid);
     if (!existing) throw notFoundError('Capítulo não encontrado.');
 
-    // Controle otimista: se o cliente salvou a partir de uma versão antiga, o
-    // texto mais novo de outra fonte nunca é sobrescrito em silêncio.
-    if (body.baseUpdatedAt && !sameVersion(body.baseUpdatedAt, existing.updatedAt)) {
+    // Controle otimista: um texto mais novo de outra fonte nunca é sobrescrito em
+    // silêncio. Só o TEXTO conta: alterar título, notas, meta ou inclusão no PDF
+    // não gera conflito. O cliente envia o hash do texto em que se baseou; a data
+    // (baseUpdatedAt) fica como reserva para clientes antigos.
+    const textConflict =
+      body.content !== undefined &&
+      (body.baseContentHash
+        ? body.baseContentHash !== contentHash(existing.content)
+        : Boolean(body.baseUpdatedAt) && !sameVersion(body.baseUpdatedAt!, existing.updatedAt));
+    if (textConflict) {
       return reply.status(409).send({
         error: 'conflict',
         message:

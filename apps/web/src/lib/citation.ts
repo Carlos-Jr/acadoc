@@ -59,7 +59,7 @@ export function citationDisplay(
     return formatSharedCitation([entry], { mode, style, locator: null, numbers });
   });
 
-  if (style === 'ieee') {
+  if (style === 'ieee' || style === 'abnt-numeric') {
     return { text: labels.join(', '), missingKeys };
   }
 

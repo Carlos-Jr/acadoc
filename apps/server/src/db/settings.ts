@@ -1,5 +1,6 @@
 import {
   defaultSettings,
+  type CitationStyle,
   type DocumentLanguage,
   type DocumentSettings,
   type TemplateId,
@@ -36,7 +37,15 @@ function mergeDeep<T>(base: T, patch: unknown): T {
 
 const LANGUAGES: DocumentLanguage[] = ['pt-BR', 'en'];
 const ARTICLE_LAYOUTS = ['abnt', 'sbc', 'ieee'] as const;
-const CITATION_STYLES = ['abnt', 'apa', 'ieee'] as const;
+// Derivado do tipo: um estilo novo no contrato sem entrada aqui é erro de compilação
+// (antes, um estilo válido era trocado pelo padrão em silêncio ao salvar).
+const CITATION_STYLE_SET: Record<CitationStyle, true> = {
+  abnt: true,
+  'abnt-numeric': true,
+  apa: true,
+  ieee: true,
+};
+const CITATION_STYLES = Object.keys(CITATION_STYLE_SET) as CitationStyle[];
 const FONT_SIZES = [10, 11, 12] as const;
 const LINE_SPACINGS = [1, 1.5, 2] as const;
 const PAPERS = ['a4', 'letter'] as const;

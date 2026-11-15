@@ -98,6 +98,12 @@ export interface UpdateChapterRequest {
    * traz o capítulo atual.
    */
   baseUpdatedAt?: string;
+  /**
+   * Hash (contentHash) do texto em que o editor se baseou. Se o texto guardado no
+   * servidor for outro, o salvamento é recusado com 409 — alterações só de título,
+   * notas, meta ou inclusão no PDF nunca causam conflito.
+   */
+  baseContentHash?: string;
 }
 
 // --- Histórico do projeto (controle de versão automático) -----------------------

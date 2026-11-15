@@ -20,6 +20,7 @@ import { Menu, Popover } from '../ui';
 const ACCESSIBLE_NAMES: Record<string, string> = {
   figure: 'Inserir figura',
   table: 'Inserir tabela',
+  chart: 'Inserir quadro',
   equation: 'Inserir equação',
   inlineEquation: 'Inserir equação em linha',
   citation: 'Inserir citação',

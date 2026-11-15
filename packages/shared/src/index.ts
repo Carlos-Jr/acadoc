@@ -8,3 +8,4 @@ export * from './bibtex/index.js';
 export * from './writing/outlines.js';
 export * from './style/index.js';
 export * from './check/checkDocument.js';
+export * from './contentSignature.js';

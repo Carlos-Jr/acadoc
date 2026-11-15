@@ -417,7 +417,7 @@ describe('compileProject', () => {
       const documentText = normalizeSpace(extracted);
 
       for (const fixture of fixtures) {
-        for (const fragment of fixture.expected[style]) {
+        for (const fragment of fixture.expected[style] ?? []) {
           expect(
             documentText,
             `referência ${fixture.type} em ${style}: trecho "${fragment}"`,
@@ -794,7 +794,7 @@ interface ReferenceFixture {
   key: string;
   type: BibEntryType;
   fields: Record<string, string>;
-  expected: Record<CitationStyle, string[]>;
+  expected: Partial<Record<CitationStyle, string[]>>;
 }
 
 /** Uma referência de cada tipo aceito, com os trechos que devem aparecer no PDF. */

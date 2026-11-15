@@ -96,5 +96,7 @@ compilar artigo-ieee artigo-ieee.latex termos-pt.yaml artigo-ieee.yaml conteudo.
   section 1 ieee.csl
 compilar ingles academic.latex termos-en.yaml ingles.yaml conteudo-en.md \
   section 0 apa.csl
+compilar dissertacao-numerico academic.latex termos-pt.yaml dissertacao.yaml conteudo.md \
+  chapter 0 associacao-brasileira-de-normas-tecnicas-numerico.csl
 
-echo "Verificação concluída: 4 PDFs gerados com $MOTOR."
+echo "Verificação concluída: 5 PDFs gerados com $MOTOR."

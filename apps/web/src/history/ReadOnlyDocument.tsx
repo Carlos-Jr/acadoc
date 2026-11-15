@@ -44,6 +44,23 @@ interface RenderContext {
   terms: DocumentTerms;
   footnotes: FootnoteItem[];
   seenAcronyms: Set<string>;
+  /** Ordem da primeira citação (estilos numéricos: ABNT numérico e IEEE). */
+  citationNumbers: Map<string, number>;
+}
+
+/** Numera as chaves pela ordem da primeira citação no conteúdo exibido. */
+function firstCitationOrder(content: DocNode): Map<string, number> {
+  const numbers = new Map<string, number>();
+  const visit = (node: DocNode) => {
+    if (node.type === 'citation' && Array.isArray(node.attrs?.keys)) {
+      for (const key of node.attrs.keys as unknown[]) {
+        if (typeof key === 'string' && key && !numbers.has(key)) numbers.set(key, numbers.size + 1);
+      }
+    }
+    node.content?.forEach(visit);
+  };
+  visit(content);
+  return numbers;
 }
 
 function applyMark(element: ReactNode, mark: DocMark, key: number): ReactNode {
@@ -124,7 +141,12 @@ function citationNode(node: DocNode, context: RenderContext, key: number): React
     );
   }
 
-  const text = formatCitation(entries, { mode, style: context.style, locator });
+  const text = formatCitation(entries, {
+    mode,
+    style: context.style,
+    locator,
+    numbers: context.citationNumbers,
+  });
   return (
     <span
       key={key}
@@ -290,7 +312,10 @@ function renderBlock(node: DocNode, context: RenderContext, key: number): ReactN
             </tbody>
           </table>
           <p className="history-table__caption">
-            <span className="history-figure__prefix">{context.terms.table}.</span> {caption}
+            <span className="history-figure__prefix">
+              {node.attrs?.variant === 'chart' ? context.terms.chart : context.terms.table}.
+            </span>{' '}
+            {caption}
             <span className="history-figure__source">
               {context.terms.source}: {source}
             </span>
@@ -339,6 +364,7 @@ export function ReadOnlyDocument({
     terms,
     footnotes: [],
     seenAcronyms: new Set<string>(),
+    citationNumbers: firstCitationOrder(content),
   };
 
   const nodes = content.content ?? [];

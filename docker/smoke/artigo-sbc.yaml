@@ -29,3 +29,7 @@ keywordsSecondary:
   - LaTeX
 article: true
 toc: false
+
+# Quadro e capa (opções institucionais)
+chartName: Quadro
+listOfChartsTitle: Lista de quadros

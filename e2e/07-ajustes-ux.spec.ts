@@ -107,3 +107,61 @@ test.describe('Ajustes de UX', () => {
     await expect(page.locator('canvas')).toHaveCount(1);
   });
 });
+
+test.describe('Salvamento e estilos de citação', () => {
+  test.beforeEach(async ({ page, request }) => {
+    const user = await createUserViaApi(request);
+    await login(page, user.username, user.password);
+  });
+
+  test('escrever no texto enquanto as notas do capítulo salvam não gera conflito', async ({ page }) => {
+    const { project, chapters } = await seedProject(page);
+    await page.goto(`/projeto/${project.id}`);
+    await page.getByRole('tab', { name: /escrita/i }).or(page.getByRole('button', { name: /^escrita/i })).first().click();
+    await page.getByRole('tab', { name: /notas/i }).first().click().catch(() => undefined);
+    const notes = page.getByRole('textbox', { name: /notas/i }).first();
+    const para = editorContent(page).locator('p', { hasText: 'Um texto curto' });
+    for (let i = 0; i < 4; i++) {
+      await notes.click();
+      await page.keyboard.type(` nota ${i}`);
+      await para.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(` frase ${i}.`);
+      await page.waitForTimeout(1200);
+    }
+    await page.waitForTimeout(2500);
+    await expect(page.getByText(/alterado em outro lugar/i)).toHaveCount(0);
+    const { chapter } = await api(page).chapter(project.id, chapters[0].id);
+    expect(JSON.stringify(chapter.content)).toContain('frase 3.');
+    expect(chapter.notes).toContain('nota 3');
+  });
+
+  test('trocar para ABNT numérico muda as citações no editor e no PDF', async ({ page }) => {
+    const a = api(page);
+    const { project, chapters } = await seedProject(page);
+    await a.importBib(project.id);
+    await a.patchChapter(project.id, chapters[0].id, {
+      content: doc(
+        h(1, 'Introdução', 'sec-introducao'),
+        p(t('Conforme '), { type: 'citation', attrs: { keys: ['silva2024'], mode: 'parenthetical', locator: null } },
+          t(' e segundo '), { type: 'citation', attrs: { keys: ['silva2024'], mode: 'narrative', locator: 'p. 10' } }, t('.')),
+      ),
+    });
+    await page.goto(`/projeto/${project.id}`);
+    await expect(editorContent(page).getByText('(Silva; Souza, 2024)')).toBeVisible();
+    await expect(editorContent(page).getByText('Silva e Souza (2024, p. 10)')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Configurações do documento' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Configurações do documento' });
+    await dialog.getByRole('tab', { name: /formatação/i }).click();
+    await dialog.getByLabel('Estilo de citação').selectOption('abnt-numeric');
+    await dialog.getByRole('button', { name: 'Salvar configurações' }).click();
+    await expect(dialog).toBeHidden();
+
+    await expect(editorContent(page).getByText('(1)', { exact: true })).toBeVisible();
+    await expect(editorContent(page).getByText('Silva e Souza (1, p. 10)')).toBeVisible();
+    const pdf = (await import('./support/helpers')).pdfText(await a.compileAndWait(project.id));
+    expect(pdf).toContain('Conforme (1)');
+    expect(pdf).toContain('segundo Silva e Souza (1, p. 10)');
+  });
+});

@@ -48,3 +48,12 @@ article: false
 fontsize: 12
 paper: a4
 linespacing: '1.5'
+
+# Quadro e capa (opções institucionais)
+chartName: Quadro
+listOfChartsTitle: Lista de quadros
+loq: true
+advisorsOnCover: true
+advisor: Prof. Dr. Carlos Lima
+advisorInstitution: CEFET-MG
+logo: images/figura.png

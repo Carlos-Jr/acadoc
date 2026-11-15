@@ -16,14 +16,9 @@ import {
   runProcess,
 } from './process.js';
 import type { CompileInput, CompileResult } from './types.js';
+import { CSL_FILES } from './csl.js';
 
 export type * from './types.js';
-
-const CSL_FILES = {
-  abnt: 'associacao-brasileira-de-normas-tecnicas.csl',
-  apa: 'apa.csl',
-  ieee: 'ieee.csl',
-} as const;
 
 /** Template do PDF conforme o modelo e o leiaute do artigo. */
 function templateFile(settings: DocumentSettings): string {
@@ -109,6 +104,8 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     const processEnv = { ...process.env, ACADOC_TWO_COLUMN: twoColumn ? '1' : '0' };
 
     const document = buildDocumentMarkdown(chapters, prepared.images, {
+      citationStyle: project.settings.citationStyle,
+      bib,
       acronyms: input.acronyms ?? [],
       language,
       bibliography: project.settings.elements.bibliography,
@@ -117,7 +114,10 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     });
     const bibliography = bibToCslJson(bib, project.settings.citationStyle);
     const metadataYaml = metadataToYaml(
-      buildMetadata(project, countContentKinds(chapters), { acronyms: document.usedAcronyms }),
+      buildMetadata(project, countContentKinds(chapters), {
+        acronyms: document.usedAcronyms,
+        logoPath: logoPathFor(project.settings.info.logoImageId, prepared.images),
+      }),
     );
 
     await Promise.all([
@@ -261,4 +261,11 @@ function findFigureInContent(content: ChapterContent, ids: Set<string>): string 
   }
 
   return null;
+}
+
+/** Caminho do logotipo da instituição entre as imagens copiadas para o build. */
+function logoPathFor(logoImageId: string | null | undefined, images: { id: string; filename: string }[]): string | null {
+  if (!logoImageId) return null;
+  const image = images.find((candidate) => candidate.id === logoImageId);
+  return image ? `images/${image.filename}` : null;
 }

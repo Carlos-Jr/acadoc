@@ -40,6 +40,21 @@ A Equação `\ref{eq-verificacao}`{=latex} é numerada automaticamente.
 
 : Tabela de verificação {#tab-verificacao source="Dados da pesquisa."}
 
+## Quadro
+
+Ver o Quadro `\ref{qua-verificacao}`{=latex}, separado da Tabela `\ref{tab-verificacao}`{=latex}.
+
+::: {.quadro source="Elaborado pelo autor."}
+
+| Método | Característica |
+|--------|----------------|
+| Flotação | Separação por hidrofobicidade |
+| Peneiramento | Separação por tamanho |
+
+: Quadro de verificação {#qua-verificacao}
+
+:::
+
 ## Conclusão
 
 Texto final com acentuação: ação, coração, análise, jurídico, órgão, sequência.

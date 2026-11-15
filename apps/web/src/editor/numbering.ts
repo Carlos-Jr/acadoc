@@ -9,6 +9,7 @@
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import {
   computeNumbering,
+  type NumberedItem,
   type Numbering,
   type NumberingEntry,
 } from '@acadoc/shared';
@@ -29,8 +30,6 @@ export {
   numberingFromEntries,
   projectNumbering,
   referenceSnippet,
-  referenceTargets,
-  referenceTargetsWithSections,
   referenceText,
   walkDoc,
   withSections,
@@ -50,6 +49,26 @@ export type {
   SectionKind,
 } from '@acadoc/shared';
 
+/** Alvos de referência numerados: figuras, tabelas, quadros e equações. */
+export function referenceTargets(numbering: Numbering): NumberedItem[] {
+  return [
+    ...numbering.figures,
+    ...numbering.tables,
+    ...(numbering.charts ?? []),
+    ...numbering.equations,
+  ];
+}
+
+/** Alvos de referência incluindo seções (usado pelo seletor do editor). */
+export function referenceTargetsWithSections(numbering: Numbering): NumberedItem[] {
+  return [...referenceTargets(numbering), ...numbering.sections.filter((item) => item.label)];
+}
+
+/** Tabelas com `variant: 'chart'` são quadros (ABNT): numeração e lista próprias. */
+export function isChartAttrs(attrs: Record<string, unknown> | null | undefined): boolean {
+  return attrs?.variant === 'chart';
+}
+
 /** Versão para o documento ProseMirror vivo (sem converter para JSON). */
 export function computeNumberingFromEditorDoc(doc: ProseMirrorNode): Numbering {
   const entries: NumberingEntry[] = [];
@@ -65,16 +84,24 @@ function labelOf(attrs: Record<string, unknown> | null | undefined): string {
   return typeof label === 'string' ? label.trim() : '';
 }
 
-/** Número do nó na posição informada (figuras e tabelas sempre; equações com rótulo). */
+/**
+ * Número do nó na posição informada (figuras, tabelas e quadros sempre; equações
+ * com rótulo). Tabelas e quadros têm contadores separados ('table' × 'chart').
+ */
 export function nodeNumberAtPosition(
   doc: ProseMirrorNode,
   position: number,
-  type: 'figure' | 'table' | 'mathBlock',
+  type: 'figure' | 'table' | 'chart' | 'mathBlock',
 ): number | null {
   let count = 0;
   let found: number | null = null;
+  const nodeType = type === 'chart' ? 'table' : type;
   doc.descendants((node, pos) => {
-    if (node.type.name !== type) return true;
+    if (node.type.name !== nodeType) return true;
+    if (nodeType === 'table') {
+      const chart = isChartAttrs(node.attrs as Record<string, unknown>);
+      if ((type === 'chart') !== chart) return true;
+    }
     if (type === 'mathBlock' && !labelOf(node.attrs as Record<string, unknown>)) return false;
     count += 1;
     if (pos === position) found = count;

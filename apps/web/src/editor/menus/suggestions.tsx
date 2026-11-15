@@ -79,7 +79,7 @@ export const CitationSuggestions = Extension.create({
           insertCitation(editor, {
             keys: props.keys,
             mode: props.mode,
-            locator: null,
+            locator: props.locator ?? null,
           });
         },
         render: suggestionRenderer<unknown, CitationChoice>(CitationMenu as ComponentType<never>),

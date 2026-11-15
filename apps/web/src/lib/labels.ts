@@ -7,21 +7,24 @@
 import {
   isValidLabel as sharedIsValidLabel,
   slugLabel as sharedSlugLabel,
-  type LabelPrefix,
+  type LabelPrefix as SharedLabelPrefix,
 } from '@acadoc/shared';
 
-export type { LabelPrefix };
-export type ReferenceKind = 'figure' | 'table' | 'equation';
+/** Prefixos de rótulo; `qua` identifica quadros (ABNT separa quadro de tabela). */
+export type LabelPrefix = SharedLabelPrefix | 'qua';
+export type ReferenceKind = 'figure' | 'table' | 'chart' | 'equation';
 
 export const LABEL_PREFIXES: Record<ReferenceKind, LabelPrefix> = {
   figure: 'fig',
   table: 'tab',
+  chart: 'qua',
   equation: 'eq',
 };
 
 const PREFIX_TO_KIND: Record<LabelPrefix, ReferenceKind> = {
   fig: 'figure',
   tab: 'table',
+  qua: 'chart',
   eq: 'equation',
 };
 
@@ -38,6 +41,7 @@ export function slugify(value: string): string {
 
 /** Gera um rótulo com o prefixo do tipo usando a regra do pacote compartilhado. */
 export function slugLabel(prefix: LabelPrefix, value: string): string {
+  if (prefix === 'qua') return `qua-${slugify(value) || 'sem-titulo'}`;
   return sharedSlugLabel(prefix, value);
 }
 
@@ -55,14 +59,20 @@ export function normalizeLabel(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, '-');
 }
 
-/** `true` quando o rótulo segue o formato `fig-…`, `tab-…` ou `eq-…`. */
+/** `true` quando o rótulo segue o formato `fig-…`, `tab-…`, `qua-…` ou `eq-…`. */
 export function isValidLabel(value: string): boolean {
-  return sharedIsValidLabel(value);
+  return sharedIsValidLabel(value) || /^qua-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+}
+
+/** Troca o prefixo de um rótulo de tabela/quadro (`tab-x` ↔ `qua-x`). */
+export function swapTablePrefix(label: string, to: 'tab' | 'qua'): string {
+  const match = /^(tab|qua)-(.+)$/.exec(label.trim());
+  return match ? `${to}-${match[2]}` : ensureLabelPrefix(label, to);
 }
 
 /** Tipo de referência indicado pelo prefixo do rótulo. */
 export function labelKind(label: string): ReferenceKind | null {
-  const match = /^(fig|tab|eq)-/.exec(label.trim().toLowerCase());
+  const match = /^(fig|tab|qua|eq)-/.exec(label.trim().toLowerCase());
   if (!match) return null;
   const prefix = match[1] as LabelPrefix | undefined;
   return prefix ? PREFIX_TO_KIND[prefix] : null;

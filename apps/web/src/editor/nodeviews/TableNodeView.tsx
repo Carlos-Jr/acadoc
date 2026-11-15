@@ -3,6 +3,7 @@ import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewContent, NodeViewWrapper, useEditorState } from '@tiptap/react';
 import {
   Columns3,
+  LayoutList,
   MoreHorizontal,
   Pencil,
   Rows3,
@@ -16,6 +17,7 @@ import { TableCaptionDialog, type TableCaptionValue } from '../../dialogs/TableC
 import { IconButton, Menu, MenuItem, Popover } from '../../ui';
 import { AutoResizeTextArea } from '../components/AutoResizeTextArea';
 import { globalNumber, nodeNumberAtPosition } from '../numbering';
+import { swapTablePrefix } from '../../lib/labels';
 import { useProjectData } from '../projectStore';
 
 export function TableNodeView({ node, updateAttributes, deleteNode, editor, getPos }: NodeViewProps) {
@@ -27,13 +29,39 @@ export function TableNodeView({ node, updateAttributes, deleteNode, editor, getP
   const offsets = useProjectData((state) => state.chapterOffsets);
   const language = useProjectData((state) => state.language);
   const terms = DOCUMENT_TERMS[language];
+  // Quadro (ABNT): mesma edição de tabela, mas numeração, nome e lista próprios.
+  const isChart = node.attrs.variant === 'chart';
+  const kind = isChart ? 'chart' : 'table';
+  const kindName = isChart ? terms.chart : terms.table;
 
   const localNumber = useEditorState({
     editor,
     selector: ({ editor: current }) =>
-      nodeNumberAtPosition(current.state.doc, getPos() ?? 0, 'table'),
+      nodeNumberAtPosition(current.state.doc, getPos() ?? 0, kind),
   });
-  const number = globalNumber(offsets, chapterId, 'table', localNumber);
+  const number = globalNumber(offsets, chapterId, kind, localNumber);
+
+  /**
+   * Converte entre tabela e quadro: troca o prefixo do rótulo (tab- ↔ qua-) e
+   * atualiza as referências cruzadas do capítulo que apontavam para o antigo.
+   */
+  const convert = () => {
+    const pos = getPos();
+    if (typeof pos !== 'number') return;
+    const nextVariant = isChart ? 'table' : 'chart';
+    const nextLabel = label ? swapTablePrefix(label, nextVariant === 'chart' ? 'qua' : 'tab') : null;
+    const { tr } = editor.state;
+    tr.setNodeMarkup(pos, undefined, { ...node.attrs, variant: nextVariant, label: nextLabel });
+    if (label && nextLabel && nextLabel !== label) {
+      tr.doc.descendants((child, childPos) => {
+        if (child.type.name === 'crossRef' && child.attrs.target === label) {
+          tr.setNodeMarkup(childPos, undefined, { ...child.attrs, target: nextLabel });
+        }
+        return true;
+      });
+    }
+    editor.view.dispatch(tr);
+  };
 
   /**
    * Executa um comando de linha/coluna nesta tabela. Se o cursor não estiver
@@ -51,20 +79,22 @@ export function TableNodeView({ node, updateAttributes, deleteNode, editor, getP
   };
 
   const handleSave = (value: TableCaptionValue) => {
-    updateAttributes(value);
+    // O diálogo gera rótulos "tab-"; em quadros o prefixo é "qua-".
+    const nextLabel = value.label && isChart ? swapTablePrefix(value.label, 'qua') : value.label;
+    updateAttributes({ ...value, label: nextLabel });
     setDialogOpen(false);
   };
 
   return (
-    <NodeViewWrapper className="table-node">
+    <NodeViewWrapper className={isChart ? "table-node table-node--chart" : "table-node"}>
       <div
         className="table-node__toolbar"
         contentEditable={false}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <span className="chip chip--label">
-          <Table2 size={14} aria-hidden="true" />
-          {label || `${terms.table} ${number ?? '—'}`}
+          {isChart ? <LayoutList size={14} aria-hidden="true" /> : <Table2 size={14} aria-hidden="true" />}
+          {label || `${kindName} ${number ?? '—'}`}
         </span>
         <div className="table-node__actions">
           <IconButton label="Editar tabela" size="sm" onClick={() => setDialogOpen(true)}>
@@ -108,8 +138,14 @@ export function TableNodeView({ node, updateAttributes, deleteNode, editor, getP
                     <MenuItem onSelect={act(() => runInTable((c) => c.toggleHeaderRow()))}>
                       Ligar/desligar linha de cabeçalho
                     </MenuItem>
+                    <MenuItem
+                      icon={isChart ? <Table2 size={16} /> : <LayoutList size={16} />}
+                      onSelect={act(convert)}
+                    >
+                      {isChart ? 'Converter em tabela' : 'Converter em quadro'}
+                    </MenuItem>
                     <MenuItem icon={<Trash2 size={16} />} danger onSelect={act(() => deleteNode())}>
-                      Remover tabela
+                      {isChart ? 'Remover quadro' : 'Remover tabela'}
                     </MenuItem>
                   </Menu>
                 );
@@ -127,7 +163,7 @@ export function TableNodeView({ node, updateAttributes, deleteNode, editor, getP
         onMouseDown={(event) => event.stopPropagation()}
       >
         <span className="table-node__caption-prefix">
-          {terms.table} {number ?? '—'}.
+          {kindName} {number ?? '—'}.
         </span>
         <AutoResizeTextArea
           className="table-node__caption-input"

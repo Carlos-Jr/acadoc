@@ -47,9 +47,13 @@ describe('CitationDialog', () => {
     await user.click(screen.getByRole('radio', { name: 'No texto' }));
     await user.type(screen.getByLabelText('Página ou localização (opcional)'), 'p. 10');
 
-    expect(
-      screen.getByText('Vaswani, Shazeer e Parmar (2017, p. 10)'),
-    ).toBeInTheDocument();
+    expect(document.querySelector('.citation-chip--preview')).toHaveTextContent(
+      'Vaswani, Shazeer e Parmar (2017, p. 10)',
+    );
+    // O próprio botão do modo mostra o resultado real da citação no texto.
+    expect(screen.getByRole('radio', { name: 'No texto' })).toHaveTextContent(
+      'No texto: Vaswani, Shazeer e Parmar (2017, p. 10)',
+    );
 
     await user.click(screen.getByRole('button', { name: 'Inserir citação' }));
 
@@ -141,6 +145,6 @@ describe('CitationDialog', () => {
     );
 
     await user.click(screen.getByRole('checkbox', { name: /Vaswani et al\. \(2017\)/ }));
-    expect(screen.getByText('[2]')).toBeInTheDocument();
+    expect(document.querySelector('.citation-chip--preview')).toHaveTextContent('[2]');
   });
 });

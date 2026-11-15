@@ -184,7 +184,8 @@ function nodeText(node: DocNode): string {
     case 'table': {
       const caption = String(node.attrs?.caption ?? '').trim();
       const rows = (node.content ?? []).map(nodeText).join('\n');
-      return caption ? `${rows}\n${caption}` : rows;
+      const kind = node.attrs?.variant === 'chart' ? 'Quadro' : 'Tabela';
+      return caption ? `${rows}\n[${kind}: ${caption}]` : rows;
     }
     case 'figure': {
       const caption = String(node.attrs?.caption ?? '').trim();

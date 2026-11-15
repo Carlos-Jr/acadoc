@@ -47,13 +47,15 @@ export interface CheckDocumentInput {
 
 type PushIssue = (issue: DocumentIssue) => void;
 
-type LabelKind = 'figure' | 'table' | 'equation' | 'section';
+type LabelKind = 'figure' | 'table' | 'chart' | 'equation' | 'section';
 
 interface ElementInfo {
   label: string;
   caption: string;
   source: string;
   imageId: string;
+  /** Tabelas: quadro (variant 'chart') ou tabela. */
+  chart?: boolean;
 }
 
 interface HeadingInfo {
@@ -401,12 +403,14 @@ function collectFacts(chapter: Chapter, labels: Map<string, LabelCount>): Chapte
       }
       case 'table': {
         const label = stringAttr(node, 'label');
-        if (label) registerLabel(label, 'table');
+        const chart = node.attrs?.variant === 'chart';
+        if (label) registerLabel(label, chart ? 'chart' : 'table');
         facts.tables.push({
           label,
           caption: stringAttr(node, 'caption'),
           source: stringAttr(node, 'source'),
           imageId: '',
+          chart,
         });
         break;
       }
@@ -646,9 +650,11 @@ function checkFigureAndTableIssues(
   }
 
   for (const table of fact.tables) {
-    const subject = table.label
-      ? `${terms.table} "${table.label}"`
-      : `Esta ${terms.table}`;
+    // Quadros seguem as mesmas regras da ABNT para tabelas (legenda, fonte, citação no texto).
+    const name = table.chart ? terms.chart : terms.table;
+    const subject = table.label ? `${name} "${table.label}"` : `${table.chart ? 'Este' : 'Esta'} ${name}`;
+    const cited = table.chart ? 'citado' : 'citada';
+    const each = table.chart ? 'cada um' : 'cada uma';
 
     if (!table.caption) {
       push(
@@ -675,7 +681,7 @@ function checkFigureAndTableIssues(
         makeIssue(
           'table_not_referenced',
           'warning',
-          `${subject} não é citada no texto; a ABNT recomenda citar cada uma no texto.`,
+          `${subject} não é ${cited} no texto; a ABNT recomenda citar ${each} no texto.`,
           { chapterId, target: table.label || null },
         ),
       );

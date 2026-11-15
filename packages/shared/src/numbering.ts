@@ -18,7 +18,12 @@ import { DOCUMENT_TERMS, type DocumentTerms } from './defaults.js';
 import type { ChapterKind, DocNode } from './types.js';
 
 /** Tipo de um elemento que pode ser referenciado (figura, tabela ou equação). */
-export type ReferenceKind = 'figure' | 'table' | 'equation';
+export type ReferenceKind = 'figure' | 'table' | 'chart' | 'equation';
+
+/** Tabelas com variant 'chart' são quadros (numeração e lista próprias). */
+export function isChart(attrs: Record<string, unknown> | null | undefined): boolean {
+  return attrs?.variant === 'chart';
+}
 
 /** Tipo de uma seção numerada (capítulo, apêndice ou anexo). */
 export type SectionKind = 'section' | 'appendix' | 'annex';
@@ -46,6 +51,7 @@ export interface NumberedItem {
 export interface Numbering {
   figures: NumberedItem[];
   tables: NumberedItem[];
+  charts: NumberedItem[];
   equations: NumberedItem[];
   /** Seções em ordem de documento (com ou sem rótulo). */
   sections: NumberedItem[];
@@ -63,6 +69,7 @@ export interface NumberingEntry {
 export interface ChapterCounts {
   figure: number;
   table: number;
+  chart: number;
   equation: number;
 }
 
@@ -88,6 +95,7 @@ export interface ProjectIndex {
 export const EMPTY_NUMBERING: Numbering = {
   figures: [],
   tables: [],
+  charts: [],
   equations: [],
   sections: [],
   byLabel: new Map(),
@@ -99,7 +107,7 @@ export const EMPTY_PROJECT_INDEX: ProjectIndex = {
   citationNumbers: new Map(),
 };
 
-const EMPTY_COUNTS: ChapterCounts = { figure: 0, table: 0, equation: 0 };
+const EMPTY_COUNTS: ChapterCounts = { figure: 0, table: 0, chart: 0, equation: 0 };
 
 function labelOf(attrs: Record<string, unknown> | null | undefined): string {
   const label = attrs?.label;
@@ -126,9 +134,11 @@ export function walkDoc(doc: DocNode): NumberingEntry[] {
 export function computeNumbering(entries: Iterable<NumberingEntry>): Numbering {
   let figureCount = 0;
   let tableCount = 0;
+  let chartCount = 0;
   let equationCount = 0;
   const figures: NumberedItem[] = [];
   const tables: NumberedItem[] = [];
+  const charts: NumberedItem[] = [];
   const equations: NumberedItem[] = [];
   const byLabel = new Map<string, NumberedItem>();
 
@@ -154,6 +164,14 @@ export function computeNumbering(entries: Iterable<NumberingEntry>): Numbering {
       if (!byLabel.has(item.label)) byLabel.set(item.label, item);
       continue;
     }
+    if (entry.type === 'table' && isChart(entry.attrs)) {
+      chartCount += 1;
+      if (!labelOf(entry.attrs)) continue;
+      const item = build('chart', chartCount, entry);
+      charts.push(item);
+      if (!byLabel.has(item.label)) byLabel.set(item.label, item);
+      continue;
+    }
     if (entry.type === 'table') {
       tableCount += 1;
       if (!labelOf(entry.attrs)) continue;
@@ -171,7 +189,7 @@ export function computeNumbering(entries: Iterable<NumberingEntry>): Numbering {
     }
   }
 
-  return { figures, tables, equations, sections: [], byLabel };
+  return { figures, tables, charts, equations, sections: [], byLabel };
 }
 
 export function computeNumberingFromDoc(doc: DocNode): Numbering {
@@ -303,6 +321,7 @@ export function computeProjectIndex(parts: ProjectChapterPart[]): ProjectIndex {
 
     for (const entry of walkDoc(part.content)) {
       if (entry.type === 'figure') local.figure += 1;
+      else if (entry.type === 'table' && isChart(entry.attrs)) local.chart += 1;
       else if (entry.type === 'table') local.table += 1;
       else if (entry.type === 'mathBlock' && labelOf(entry.attrs)) local.equation += 1;
       else if (entry.type === 'citation') collectCitationNumbers(entry.attrs, citationNumbers, () => {
@@ -320,6 +339,7 @@ export function computeProjectIndex(parts: ProjectChapterPart[]): ProjectIndex {
     totals = {
       figure: totals.figure + local.figure,
       table: totals.table + local.table,
+      chart: totals.chart + local.chart,
       equation: totals.equation + local.equation,
     };
   }
@@ -359,6 +379,7 @@ export type CrossRefFormat = 'number' | 'number-title';
 function kindPrefix(kind: NumberedKind, terms: DocumentTerms): string {
   if (kind === 'figure') return terms.figure;
   if (kind === 'table') return terms.table;
+  if (kind === 'chart') return terms.chart;
   if (kind === 'equation') return terms.equation;
   if (kind === 'appendix') return terms.appendix;
   if (kind === 'annex') return terms.annex;
@@ -391,7 +412,7 @@ export function formattedReference(
 ): string {
   const base = referenceText(item, terms);
   if (format !== 'number-title') return base;
-  if (item.kind === 'figure' || item.kind === 'table' || item.kind === 'equation') return base;
+  if (item.kind === 'figure' || item.kind === 'table' || item.kind === 'chart' || item.kind === 'equation') return base;
   const title = item.title?.trim();
   return title ? `${base} – ${title}` : base;
 }
@@ -403,7 +424,7 @@ export function referenceSnippet(
   terms: DocumentTerms = DOCUMENT_TERMS['pt-BR'],
 ): string {
   const text = referenceText(item, terms);
-  const detail = (item.kind === 'figure' || item.kind === 'table' || item.kind === 'equation'
+  const detail = (item.kind === 'figure' || item.kind === 'table' || item.kind === 'chart' || item.kind === 'equation'
     ? item.caption
     : item.title
   )?.trim();
@@ -434,7 +455,7 @@ export function findReference(numbering: Numbering, target: string): NumberedIte
 
 /** Todos os alvos válidos para o diálogo de referência cruzada. */
 export function referenceTargets(numbering: Numbering): NumberedItem[] {
-  return [...numbering.figures, ...numbering.tables, ...numbering.equations];
+  return [...numbering.figures, ...numbering.tables, ...(numbering.charts ?? []), ...numbering.equations];
 }
 
 /** Alvos de referência incluindo seções (usado pelo seletor do editor). */

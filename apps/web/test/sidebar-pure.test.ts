@@ -101,7 +101,7 @@ describe('estrutura do capítulo', () => {
   });
 
   it('numera figuras, tabelas e equações com o deslocamento do projeto', () => {
-    const elements = buildOutlineElements(doc, { figure: 2, table: 0, equation: 1 });
+    const elements = buildOutlineElements(doc, { figure: 2, table: 0, chart: 0, equation: 1 });
     expect(elements.map((element) => `${element.kind}:${element.number}`)).toEqual([
       'figure:3',
       'table:1',

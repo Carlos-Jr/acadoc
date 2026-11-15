@@ -96,7 +96,70 @@ local function with_source(el, source)
   return { el, fonte(source) }
 end
 
+-- Conteúdo de uma célula em LaTeX (parágrafos separados por quebra de linha).
+local function cell_latex(cell)
+  local text = pandoc.write(pandoc.Pandoc(cell.contents), 'latex')
+  text = text:gsub('%s+$', ''):gsub('^%s+', '')
+  return (text:gsub('\n%s*\n', ' \\newline '):gsub('\n', ' '))
+end
+
+local function rows_latex(rows, bold)
+  local lines = {}
+  for _, row in ipairs(rows) do
+    local cells = {}
+    for _, cell in ipairs(row.cells) do
+      local content = cell_latex(cell)
+      if bold and content ~= '' then content = '\\textbf{' .. content .. '}' end
+      cells[#cells + 1] = content
+    end
+    lines[#lines + 1] = table.concat(cells, ' & ') .. ' \\\\ \\hline'
+  end
+  return lines
+end
+
+-- Quadro (ABNT): ambiente próprio, grade com bordas fechadas e lista própria.
+local function quadro(tbl, source)
+  local columns = #tbl.colspecs
+  if columns == 0 then return nil end
+  local width = string.format(
+    '\\dimexpr(\\linewidth-%d\\tabcolsep-%d\\arrayrulewidth)/%d\\relax',
+    2 * columns, columns + 1, columns)
+  local spec = '|' .. string.rep('>{\\raggedright\\arraybackslash}p{' .. width .. '}|', columns)
+
+  local lines = { '\\begin{quadro}[htbp]', '\\centering' }
+  local caption = caption_latex(tbl.caption)
+  if caption ~= '' then lines[#lines + 1] = '\\caption{' .. caption .. '}' end
+  if tbl.identifier ~= nil and tbl.identifier ~= '' then
+    lines[#lines + 1] = '\\label{' .. tbl.identifier .. '}'
+  end
+  lines[#lines + 1] = '\\begin{tabular}{' .. spec .. '}'
+  lines[#lines + 1] = '\\hline'
+  for _, line in ipairs(rows_latex(tbl.head.rows, true)) do lines[#lines + 1] = line end
+  for _, body in ipairs(tbl.bodies) do
+    for _, line in ipairs(rows_latex(body.head, true)) do lines[#lines + 1] = line end
+    for _, line in ipairs(rows_latex(body.body, false)) do lines[#lines + 1] = line end
+  end
+  lines[#lines + 1] = '\\end{tabular}'
+  if source ~= nil and source ~= '' then
+    lines[#lines + 1] = '\\fonte{' .. escape_latex(source) .. '}'
+  end
+  lines[#lines + 1] = '\\end{quadro}'
+  return pandoc.RawBlock('latex', table.concat(lines, '\n'))
+end
+
 function Div(el)
+  if el.classes:includes('quadro') then
+    local tbl = nil
+    for _, block in ipairs(el.content) do
+      if block.t == 'Table' then tbl = block end
+    end
+    if tbl ~= nil then
+      local raw_source = el.attr.attributes.source
+      local result = quadro(tbl, raw_source and pandoc.utils.stringify(raw_source) or '')
+      if result ~= nil then return result end
+    end
+  end
+
   local raw = el.attr.attributes.source
   if raw == nil then return nil end
 

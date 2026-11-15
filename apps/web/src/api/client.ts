@@ -191,11 +191,11 @@ export function exportUrl(projectId: string, format: 'docx' | 'zip'): string {
 // --- Capítulos ------------------------------------------------------------
 
 /**
- * Corpo de atualização do capítulo com controle otimista: `baseUpdatedAt` é o
- * `updatedAt` do conteúdo carregado e permite ao servidor recusar (409) um
- * salvamento sobre uma versão mais nova.
+ * Corpo de atualização do capítulo com controle otimista: `baseContentHash` é o
+ * hash do texto em que o editor se baseou; o servidor recusa (409) apenas se o
+ * texto guardado for outro.
  */
-export type UpdateChapterBody = UpdateChapterRequest & { baseUpdatedAt?: string };
+export type UpdateChapterBody = UpdateChapterRequest;
 
 export const chaptersApi = {
   list: (projectId: string) =>
@@ -228,14 +228,14 @@ export const chaptersApi = {
     projectId: string,
     chapterId: string,
     content: ChapterContent,
-    baseUpdatedAt?: string,
+    baseContentHash?: string,
   ) => {
     void fetch(`${API_BASE}/projects/${encode(projectId)}/chapters/${encode(chapterId)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         content,
-        ...(baseUpdatedAt ? { baseUpdatedAt } : {}),
+        ...(baseContentHash ? { baseContentHash } : {}),
       }),
       credentials: 'include',
       keepalive: true,

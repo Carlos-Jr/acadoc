@@ -22,6 +22,8 @@ export interface BuildMetadata {
 export interface MetadataOptions {
   /** Siglas efetivamente usadas no documento (já filtradas e ordenadas). */
   acronyms?: Acronym[];
+  /** Caminho relativo do logotipo da instituição já copiado para o build (ex.: images/logo.png). */
+  logoPath?: string | null;
 }
 
 /**
@@ -58,6 +60,12 @@ export function buildMetadata(
     authors: info.authors.map((author) => escapeLatex(author.trim())).filter(Boolean),
     advisor: escapeLatex(info.advisor.trim()),
     coAdvisor: escapeLatex(info.coAdvisor.trim()),
+    advisorInstitution: escapeLatex((info.advisorInstitution ?? '').trim()),
+    coAdvisorInstitution: escapeLatex((info.coAdvisorInstitution ?? '').trim()),
+    // Orientador e coorientador também na capa (opcional).
+    advisorsOnCover:
+      Boolean(settings.elements.advisorsOnCover) && Boolean(info.advisor.trim() || info.coAdvisor.trim()),
+    logo: options.logoPath ?? '',
     institution: escapeLatex(info.institution.trim()),
     faculty: escapeLatex(info.faculty.trim()),
     program: escapeLatex(info.program.trim()),
@@ -90,6 +98,8 @@ export function buildMetadata(
     referencesTitle: escapeLatex(terms.references),
     listOfFiguresTitle: escapeLatex(terms.listOfFigures),
     listOfTablesTitle: escapeLatex(terms.listOfTables),
+    listOfChartsTitle: escapeLatex(terms.listOfCharts),
+    chartName: escapeLatex(terms.chart),
     listOfAcronymsTitle: escapeLatex(terms.listOfAcronyms),
     dedicationTitle: escapeLatex(terms.dedication),
     acknowledgmentsTitle: escapeLatex(terms.acknowledgments),
@@ -115,6 +125,7 @@ export function buildMetadata(
     toc: settings.elements.toc,
     lof: settings.elements.listOfFigures && (content ? content.figures > 0 : true),
     lot: settings.elements.listOfTables && (content ? content.tables > 0 : true),
+    loq: (settings.elements.listOfCharts ?? true) && (content ? content.charts > 0 : false),
     bibliography: settings.elements.bibliography,
     fontsize: settings.fontSize,
     linespacing: settings.lineSpacing,

@@ -5,7 +5,7 @@ import { ApiError, chaptersApi } from '../api/client';
 import { queryKeys } from '../api/keys';
 import { commitsApi } from '../history/api';
 import { extractChapterTitle } from './insert';
-import { contentSignature } from './contentSignature';
+import { contentSignature, hashString } from './contentSignature';
 
 export type SaveState = 'saved' | 'saving' | 'error';
 
@@ -52,7 +52,7 @@ function isConflict(error: unknown): boolean {
  *
  * Só envia PATCH quando o conteúdo difere da última versão conhecida: abrir um
  * capítulo ou a normalização de atributos padrão não marca o texto como sujo.
- * Todo PATCH de conteúdo leva `baseUpdatedAt`; se o servidor responder 409, a
+ * Todo PATCH de conteúdo leva `baseContentHash` (hash do texto de base); se o servidor responder 409, a
  * versão local é guardada (memória e navegador) e o conflito é avisado, nunca
  * sobrescrito em silêncio.
  *
@@ -127,7 +127,9 @@ export function useChapterAutosave({
   );
 
   const persist = useCallback(async (): Promise<void> => {
-    if (inFlight.current) await inFlight.current;
+    // Um salvamento por vez: o próximo só sai com a versão devolvida pelo anterior
+    // (vários chamadores podem estar esperando o mesmo envio).
+    while (inFlight.current) await inFlight.current;
     const content = pending.current;
     if (!content) return;
     if (contentSignature(content) === baseline.current.signature) {
@@ -144,7 +146,7 @@ export function useChapterAutosave({
         const result = await chaptersApi.update(projectId, chapter.id, {
           content,
           title,
-          baseUpdatedAt: baseline.current.updatedAt,
+          baseContentHash: hashString(baseline.current.signature),
         });
         baseline.current = {
           signature: contentSignature(result.chapter.content),
@@ -169,8 +171,11 @@ export function useChapterAutosave({
     })();
 
     inFlight.current = task;
-    await task;
-    inFlight.current = null;
+    try {
+      await task;
+    } finally {
+      if (inFlight.current === task) inFlight.current = null;
+    }
 
     if (pending.current && stateRef.current !== 'error') {
       await persist();
@@ -187,18 +192,10 @@ export function useChapterAutosave({
 
   const schedule = useCallback(
     (content: ChapterContent) => {
-      const signature = contentSignature(content);
-      if (signature === baseline.current.signature) {
-        // Normalização/volta ao conteúdo salvo: não há nada para enviar.
-        pending.current = null;
-        if (timer.current !== null) {
-          window.clearTimeout(timer.current);
-          timer.current = null;
-        }
-        if (stateRef.current === 'saving') updateState('saved');
-        return;
-      }
-
+      // Nada pesado aqui: esta função roda a cada tecla. A comparação com a
+      // versão salva (assinatura do documento inteiro) acontece só no envio,
+      // depois da pausa de digitação — normalização e "voltar ao salvo" não
+      // geram PATCH lá.
       pending.current = content;
       updateState('saving');
       if (timer.current !== null) window.clearTimeout(timer.current);
@@ -230,7 +227,7 @@ export function useChapterAutosave({
           projectId,
           chapter.id,
           pending.current,
-          baseline.current.updatedAt,
+          hashString(baseline.current.signature),
         );
       }
     };
@@ -243,7 +240,7 @@ export function useChapterAutosave({
           projectId,
           chapter.id,
           pending.current,
-          baseline.current.updatedAt,
+          hashString(baseline.current.signature),
         );
         pending.current = null;
       }

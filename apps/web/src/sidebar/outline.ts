@@ -27,7 +27,7 @@ export interface OutlineHeading {
 }
 
 export interface OutlineElement {
-  kind: 'figure' | 'table' | 'equation';
+  kind: 'figure' | 'table' | 'chart' | 'equation';
   label: string;
   number: number;
   caption?: string;
@@ -184,6 +184,7 @@ export function buildOutlineElements(
   const elements: OutlineElement[] = [];
   let figures = offsets.figure;
   let tables = offsets.table;
+  let charts = offsets.chart ?? 0;
   let equations = offsets.equation;
 
   const visit = (node: DocNode, pos: number): void => {
@@ -200,13 +201,16 @@ export function buildOutlineElements(
         });
       }
     } else if (node.type === 'table') {
-      tables += 1;
+      // Quadros (variant 'chart') têm numeração própria, separada das tabelas.
+      const chart = node.attrs?.variant === 'chart';
+      if (chart) charts += 1;
+      else tables += 1;
       const label = labelOf(node);
       if (label) {
         elements.push({
-          kind: 'table',
+          kind: chart ? 'chart' : 'table',
           label,
-          number: tables,
+          number: chart ? charts : tables,
           caption: captionOf(node),
           pos,
         });

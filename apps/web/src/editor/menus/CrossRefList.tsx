@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Images, Search, Sigma, Table2 } from 'lucide-react';
+import { BookOpen, Images, LayoutList, Search, Sigma, Table2 } from 'lucide-react';
 import type { DocumentTerms } from '@acadoc/shared';
 import {
   formattedReference,
@@ -32,6 +32,7 @@ export interface CrossRefListProps {
 function kindIcon(kind: NumberedItem['kind']) {
   if (kind === 'figure') return <Images size={16} aria-hidden="true" />;
   if (kind === 'table') return <Table2 size={16} aria-hidden="true" />;
+  if (kind === 'chart') return <LayoutList size={16} aria-hidden="true" />;
   if (kind === 'equation') return <Sigma size={16} aria-hidden="true" />;
   return <BookOpen size={16} aria-hidden="true" />;
 }
@@ -215,7 +216,7 @@ export function CrossRefList({
                   {kindIcon(option.item.kind)}
                 </span>
                 <span className="selector__item-main">
-                  {option.item.kind === 'figure' || option.item.kind === 'table'
+                  {option.item.kind === 'figure' || option.item.kind === 'table' || option.item.kind === 'chart'
                     ? formattedReference(option.item, 'number', terms)
                     : formattedReference(option.item, format, terms)}
                 </span>
