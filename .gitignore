@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.tools/
+.opencode/
+AGENTS.md
+data/
+*.log
+.env
+test-results/
+playwright-report/
+.vite/
