@@ -10,3 +10,4 @@ e2e
 test-results
 playwright-report
 docs/qa
+dist-e2e-*

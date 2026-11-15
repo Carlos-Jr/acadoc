@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 
 export const ADMIN = { username: 'admin', password: 'Admin123!' };
 export const FIXTURES = resolve(import.meta.dirname, '../fixtures');
-export const MOCK = 'http://127.0.0.1:3299';
+export const MOCK = `http://127.0.0.1:${process.env.E2E_MOCK_PORT ?? 3299}`;
 
 let seq = 0;
 /** Nome único por execução, para testes independentes sem limpar o banco. */
@@ -86,7 +86,9 @@ export function pdfText(pdf: Buffer): string {
   const dir = mkdtempSync(join(tmpdir(), 'acadoc-e2e-'));
   const file = join(dir, 'doc.pdf');
   writeFileSync(file, pdf);
-  return execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' }).replace(/[ \t]+/g, ' ');
+  const raw = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' });
+  // Junta palavras hifenizadas na quebra de linha e normaliza espaços para comparar frases inteiras
+  return raw.replace(/(\p{L})-\n(\p{L})/gu, '$1$2').replace(/\s+/g, ' ');
 }
 
 export function pdfPages(pdf: Buffer): number {

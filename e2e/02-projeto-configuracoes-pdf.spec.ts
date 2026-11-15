@@ -57,10 +57,10 @@ test.describe('Projeto de dissertação: criação, configurações e PDF', () =
     await dialog.getByRole('tab', { name: /informações acadêmicas/i }).click();
     await dialog.getByRole('button', { name: /adicionar autor/i }).click();
     await dialog.getByLabel(/nome do autor 1|autor 1/i).first().fill('Ana Beatriz Souza');
-    await dialog.getByLabel('Orientador').fill('Prof. Dr. Carlos Lima');
-    await dialog.getByLabel('Instituição').fill('Universidade Federal de Exemplo');
+    await dialog.getByLabel('Orientador', { exact: true }).fill('Prof. Dr. Carlos Lima');
+    await dialog.getByLabel('Instituição', { exact: true }).fill('Universidade Federal de Exemplo');
     await dialog.getByLabel(/programa/i).first().fill('Ciência da Computação');
-    await dialog.getByLabel('Cidade').fill('Recife');
+    await dialog.getByLabel('Cidade', { exact: true }).fill('Recife');
     await dialog.getByRole('button', { name: 'Salvar configurações' }).click();
     await expect(dialog).toBeHidden();
 
