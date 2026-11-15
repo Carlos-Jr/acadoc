@@ -53,9 +53,9 @@ const SORT_OPTIONS: Array<{ value: ImageSort; label: string }> = [
   { value: 'date', label: 'Data' },
 ];
 
-function usageLabel(count: number): string {
-  if (count <= 0) return 'não usada';
-  return count === 1 ? 'usada em 1 lugar' : `usada em ${count} lugares`;
+function usageLabel(count: number): string | null {
+  if (count <= 0) return null;
+  return `usada ${count}×`;
 }
 
 /** Painel de imagens: busca, grade/lista, ordenação, uso e envio com progresso. */
@@ -320,6 +320,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
           <ul className="image-grid" aria-label="Imagens do projeto">
             {visible.map((image) => {
               const count = usage.get(image.id) ?? 0;
+              const label = usageLabel(count);
               return (
                 <li key={image.id} className="image-card">
                   <button
@@ -346,14 +347,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                     <span className="image-card__name" title={image.filename}>
                       {image.filename}
                     </span>
-                    <span
-                      className={[
-                        'image-usage',
-                        count > 0 ? 'image-usage--used' : 'image-usage--unused',
-                      ].join(' ')}
-                    >
-                      {usageLabel(count)}
-                    </span>
+                    {label ? <span className="image-usage image-usage--used">{label}</span> : null}
                   </div>
                   {renderActions(image)}
                 </li>
@@ -364,6 +358,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
           <ul className="panel-list" aria-label="Imagens do projeto">
             {visible.map((image) => {
               const count = usage.get(image.id) ?? 0;
+              const label = usageLabel(count);
               return (
                 <li key={image.id} className="panel-item image-item">
                   <button
@@ -387,14 +382,9 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                     />
                     <span className="image-item__body">
                       <span className="panel-item__label">{image.filename}</span>
-                      <span
-                        className={[
-                          'image-usage',
-                          count > 0 ? 'image-usage--used' : 'image-usage--unused',
-                        ].join(' ')}
-                      >
-                        {usageLabel(count)}
-                      </span>
+                      {label ? (
+                        <span className="image-usage image-usage--used">{label}</span>
+                      ) : null}
                     </span>
                   </button>
                   {renderActions(image)}

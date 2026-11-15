@@ -188,4 +188,29 @@ test.describe('Escrita no editor', () => {
     const { chapter } = await api(page).chapter(project.id, chapters[0].id);
     expect(chapter.content.content.filter((n: any) => n.type === 'heading' && n.attrs.level === 1)).toHaveLength(1);
   });
+
+  test('Enter no fim do capítulo cria parágrafo abaixo, sem mexer no título', async ({ page }) => {
+    const { project } = await api(page).createProject(uniq('Enter '), 'artigo');
+    const { chapters } = await api(page).chapters(project.id);
+    await page.goto(`/projeto/${project.id}`);
+    const ed = editorContent(page);
+    await ed.click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Texto no fim do capítulo.');
+    // o título continua intacto e o texto entrou no fim
+    await expect(ed.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(ed.getByRole('heading', { level: 1 })).toHaveText('Introdução');
+    const lastText = await ed.evaluate((el) => (el.lastElementChild?.textContent ?? '').trim());
+    expect(lastText).toBe('Texto no fim do capítulo.');
+    await waitSaved(page);
+    await page.reload();
+    await expect(editorContent(page).getByRole('heading', { level: 1 })).toHaveCount(1);
+    const { chapter } = await api(page).chapter(project.id, chapters[0].id);
+    const nodes = chapter.content.content;
+    expect(nodes[0].type).toBe('heading');
+    expect(nodes.filter((n: any) => n.type === 'heading' && n.attrs.level === 1)).toHaveLength(1);
+    expect(JSON.stringify(nodes.at(-1))).toContain('Texto no fim do capítulo.');
+  });
 });
+

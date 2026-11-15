@@ -48,6 +48,7 @@ export function CaptionPrompt({ editor }: { editor: Editor }) {
       ariaLabel={`Legenda da ${label.toLowerCase()}`}
       className="caption-prompt"
       minWidth={320}
+      scrollTarget={editor.view.dom}
       onClose={() => setPrompt(null)}
     >
       <div className="caption-prompt__header">

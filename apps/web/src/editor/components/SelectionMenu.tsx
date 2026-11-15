@@ -1,13 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
-import { MessageSquarePlus, X } from 'lucide-react';
+import { Bold, Italic, Link2, MessageSquarePlus, X } from 'lucide-react';
 import { errorMessage } from '../../api/client';
 import { useToast } from '../../ui';
 import { AssistantBubbleButton } from '../../assistant';
 import { computeAnchor } from '../comments/anchors';
 import { useCreateComment } from '../hooks/useComments';
-import { documentRect } from '../menus/anchor';
+import { anchorAt, documentRect } from '../menus/anchor';
 import { FloatingMenu } from '../menus/FloatingMenu';
 
 export interface SelectionMenuProps {
@@ -20,18 +20,41 @@ interface ComposerState {
   from: number;
   to: number;
   quote: string;
-  rect: DOMRect | null;
 }
 
 /**
- * Menu flutuante da seleção: comentar (também no modo somente leitura) e o
- * botão do assistente, quando o módulo está disponível.
+ * Endereço digitado no campo de link, pronto para o editor.
+ *
+ * Aceita http(s), mailto e tel; um domínio solto ("exemplo.com") ganha
+ * `https://`; um endereço de e-mail ganha `mailto:`. Qualquer outra coisa é
+ * recusada (o editor nunca recebe um endereço executável).
+ */
+export function normalizeLinkHref(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return null;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(value)) return value;
+  if (/^[^\s@]+\.[^\s]+$/.test(value)) return `https://${value}`;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return `mailto:${value}`;
+  return null;
+}
+
+/**
+ * Menu flutuante da seleção: formatação do trecho, link, comentar (também no
+ * modo somente leitura) e o botão do assistente, quando o módulo está
+ * disponível.
+ *
+ * O menu some ao perder a seleção ou o foco do texto (inclusive ao clicar na
+ * barra de ferramentas) e acompanha a rolagem do cartão do editor.
  */
 export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuProps) {
   const toast = useToast();
   const createComment = useCreateComment(projectId);
   const [composer, setComposer] = useState<ComposerState | null>(null);
   const [body, setBody] = useState('');
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkValue, setLinkValue] = useState('');
+  const [dismissed, setDismissed] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const selection = useEditorState({
     editor,
@@ -39,6 +62,10 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
       from: current.state.selection.from,
       to: current.state.selection.to,
       empty: current.state.selection.empty,
+      bold: current.isActive('bold'),
+      italic: current.isActive('italic'),
+      link: current.isActive('link'),
+      editable: current.isEditable,
     }),
   });
 
@@ -46,6 +73,35 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
     () => (selection.empty ? null : documentRect(editor, selection.from, selection.to)),
     [editor, selection.from, selection.to, selection.empty],
   );
+  // A âncora é viva: ao rolar, o menu acompanha o trecho (ou se esconde).
+  const liveAnchor = useMemo(
+    () => anchorAt(editor, selection.from, selection.to),
+    [editor, selection.from, selection.to],
+  );
+
+  // Uma nova seleção reabre o menu mesmo depois de ele ter sido dispensado.
+  useEffect(() => {
+    setDismissed(false);
+    setLinkOpen(false);
+  }, [selection.from, selection.to]);
+
+  useEffect(() => {
+    const dom = editor.view.dom;
+    const onFocus = () => setDismissed(false);
+    const onBlur = (event: FocusEvent) => {
+      const next = event.relatedTarget as Node | null;
+      // O foco foi para um campo/atalho do próprio menu (link, por exemplo).
+      if (next && menuRef.current?.contains(next)) return;
+      setDismissed(true);
+      setLinkOpen(false);
+    };
+    editor.on('focus', onFocus);
+    dom.addEventListener('blur', onBlur, true);
+    return () => {
+      editor.off('focus', onFocus);
+      dom.removeEventListener('blur', onBlur, true);
+    };
+  }, [editor]);
 
   const openComposer = () => {
     if (selection.empty) return;
@@ -56,7 +112,6 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
       from: selection.from,
       to: selection.to,
       quote: anchor.quote,
-      rect,
     });
   };
 
@@ -87,15 +142,37 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
     );
   };
 
+  const openLink = () => {
+    const href = editor.getAttributes('link').href;
+    setLinkValue(typeof href === 'string' ? href : '');
+    setLinkOpen(true);
+  };
+
+  const applyLink = () => {
+    const href = normalizeLinkHref(linkValue);
+    if (!href) {
+      toast.push('Digite um endereço válido, como exemplo.com ou https://exemplo.com.', 'error');
+      return;
+    }
+    editor.chain().focus().extendMarkRange('link').setLink({ href }).run();
+    setLinkOpen(false);
+  };
+
+  const removeLink = () => {
+    editor.chain().focus().extendMarkRange('link').unsetLink().run();
+    setLinkOpen(false);
+  };
+
   if (composer) {
     return (
       <FloatingMenu
-        anchor={() => composer.rect}
+        anchor={anchorAt(editor, composer.from, composer.to)}
         placement="top-start"
         role="dialog"
         ariaLabel="Novo comentário"
         className="comment-composer"
         minWidth={320}
+        scrollTarget={editor.view.dom}
         onClose={() => setComposer(null)}
       >
         <div className="comment-composer__header">
@@ -143,28 +220,118 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
 
   return (
     <FloatingMenu
-      anchor={() => rect}
+      ref={menuRef}
+      anchor={liveAnchor}
       placement="top-start"
       role="menu"
       ariaLabel="Ações do trecho"
-      className="selection-menu"
+      className={linkOpen ? 'selection-menu selection-menu--form' : 'selection-menu'}
       minWidth={0}
+      scrollTarget={editor.view.dom}
+      hidden={dismissed}
     >
-      <button
-        type="button"
-        className="selection-menu__button"
-        aria-label="Comentar"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={openComposer}
-      >
-        <MessageSquarePlus size={15} aria-hidden="true" />
-        Comentar
-      </button>
-      {AssistantBubbleButton ? (
-        <span className="selection-menu__assistant">
-          <AssistantBubbleButton editor={editor} projectId={projectId} chapterId={chapterId} />
-        </span>
-      ) : null}
+      {linkOpen ? (
+        <form
+          className="selection-menu__link"
+          onSubmit={(event) => {
+            event.preventDefault();
+            applyLink();
+          }}
+        >
+          <Link2 size={14} aria-hidden="true" />
+          <input
+            className="selection-menu__link-input"
+            aria-label="Endereço do link"
+            placeholder="exemplo.com"
+            autoFocus
+            value={linkValue}
+            onChange={(event) => setLinkValue(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                setLinkOpen(false);
+              }
+            }}
+          />
+          <button type="submit" className="selection-menu__button">
+            Aplicar
+          </button>
+          {selection.link ? (
+            <button
+              type="button"
+              className="selection-menu__button selection-menu__button--quiet"
+              onClick={removeLink}
+            >
+              Remover
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="selection-menu__icon"
+            aria-label="Fechar campo de link"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => setLinkOpen(false)}
+          >
+            <X size={13} />
+          </button>
+        </form>
+      ) : (
+        <>
+          {selection.editable ? (
+            <>
+              <button
+                type="button"
+                className="selection-menu__icon"
+                aria-label="Negrito"
+                aria-pressed={selection.bold}
+                title="Negrito (Ctrl+B)"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => editor.chain().focus().toggleBold().run()}
+              >
+                <Bold size={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="selection-menu__icon"
+                aria-label="Itálico"
+                aria-pressed={selection.italic}
+                title="Itálico (Ctrl+I)"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => editor.chain().focus().toggleItalic().run()}
+              >
+                <Italic size={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="selection-menu__icon"
+                aria-label="Link"
+                aria-pressed={selection.link}
+                title="Link"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={openLink}
+              >
+                <Link2 size={15} aria-hidden="true" />
+              </button>
+              <span className="selection-menu__divider" aria-hidden="true" />
+            </>
+          ) : null}
+          <button
+            type="button"
+            className="selection-menu__button"
+            aria-label="Comentar"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={openComposer}
+          >
+            <MessageSquarePlus size={15} aria-hidden="true" />
+            Comentar
+          </button>
+          {AssistantBubbleButton ? (
+            <span className="selection-menu__assistant">
+              <AssistantBubbleButton editor={editor} projectId={projectId} chapterId={chapterId} />
+            </span>
+          ) : null}
+        </>
+      )}
     </FloatingMenu>
   );
 }

@@ -30,9 +30,9 @@ export interface AcronymsPanelProps {
   canWrite: boolean;
 }
 
-function usageLabel(count: number): string {
-  if (count <= 0) return 'não usada';
-  return count === 1 ? '1 uso no texto' : `${count} usos no texto`;
+function usageLabel(count: number): string | null {
+  if (count <= 0) return null;
+  return count === 1 ? '1 uso' : `${count} usos`;
 }
 
 /** Siglas: busca, edição, uso no documento e inserção no texto. */
@@ -138,6 +138,7 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
         <ul className="panel-list" aria-label="Siglas do projeto">
           {visible.map((acronym) => {
             const count = usage.get(acronym.key) ?? 0;
+            const usageText = usageLabel(count);
             const optionsLabel = `Opções da sigla ${acronym.key}`;
             return (
               <li key={acronym.id} className="panel-item acronym-item">
@@ -145,20 +146,15 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
                   type="button"
                   className="panel-item__main acronym-item__main"
                   aria-label={`Inserir sigla ${acronym.key}`}
-                  title={`${acronym.long} — ${usageLabel(count)}`}
+                  title={usageText ? `${acronym.long} — ${usageText}` : acronym.long}
                   onClick={() => insert(acronym)}
                 >
                   <span className="acronym-item__key">{acronym.key}</span>
                   <span className="acronym-item__body">
                     <span className="acronym-item__long">{acronym.long}</span>
-                    <span
-                      className={[
-                        'image-usage',
-                        count > 0 ? 'image-usage--used' : 'image-usage--unused',
-                      ].join(' ')}
-                    >
-                      {usageLabel(count)}
-                    </span>
+                    {usageText ? (
+                      <span className="image-usage image-usage--used">{usageText}</span>
+                    ) : null}
                   </span>
                 </button>
                 {canWrite ? (

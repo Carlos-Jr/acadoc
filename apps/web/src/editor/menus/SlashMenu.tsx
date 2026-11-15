@@ -119,6 +119,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
       ariaLabel="Inserir elemento"
       role="listbox"
       minWidth={340}
+      scrollTarget={editor.view.dom}
       onClose={() => exitSuggestion(editor.view, slashSuggestionKey)}
     >
       <div className="slash-menu__header">
@@ -137,7 +138,10 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
               role="group"
               aria-label={group.group}
             >
-              <div className="slash-menu__group-label">{group.group}</div>
+              {/* O cabeçalho do menu já diz "Inserir": repetir no grupo é ruído. */}
+              {group.group !== 'Inserir' ? (
+                <div className="slash-menu__group-label">{group.group}</div>
+              ) : null}
               {group.items.map((match) => {
                 flatIndex += 1;
                 const index = flatIndex;

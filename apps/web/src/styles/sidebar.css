@@ -217,9 +217,8 @@
   display: flex;
   align-items: stretch;
   gap: 4px;
-  position: sticky;
-  top: 0;
-  height: calc(100vh - var(--header-height));
+  flex: 0 0 auto;
+  height: 100%;
   min-height: 0;
   padding: 6px 0 0 4px;
 }
@@ -369,6 +368,8 @@
 
 .panel-toolbar--compact {
   padding-bottom: 8px;
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
 
 .panel-toolbar__title {
@@ -412,15 +413,38 @@
   box-shadow: var(--focus-ring);
 }
 
+.panel-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
 .panel-select__input {
   height: 30px;
-  max-width: 120px;
-  padding: 0 6px;
+  min-width: 96px;
+  max-width: 100%;
+  padding: 0 26px 0 9px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface);
+  appearance: none;
   font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.panel-select__input:focus-visible {
+  border-color: var(--border-focus);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.panel-select__chevron {
+  position: absolute;
+  right: 8px;
   color: var(--muted);
+  pointer-events: none;
 }
 
 .panel-view-toggle {
@@ -822,10 +846,6 @@
   color: var(--muted);
 }
 
-.image-usage--unused {
-  color: var(--warning);
-}
-
 .upload-list {
   display: flex;
   flex-direction: column;
@@ -912,10 +932,6 @@
 
 .bib-item__citations {
   color: var(--muted-soft);
-}
-
-.bib-item__citations--none {
-  color: var(--warning);
 }
 
 .bib-item__clip {
@@ -1392,7 +1408,7 @@
   box-shadow: 0 6px 22px rgba(27, 27, 35, 0.05);
   overflow: hidden;
   align-self: stretch;
-  max-height: calc(100vh - var(--header-height) - 32px);
+  max-height: 100%;
 }
 
 .reader__resizer {
@@ -1564,7 +1580,8 @@
 }
 
 .editor-page--focus .editor-layout {
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   padding: 0;
 }
 
@@ -1584,7 +1601,7 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .editor-page--focus .editor-scroll {

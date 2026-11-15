@@ -95,6 +95,8 @@ describe('ChapterEditor', () => {
     expect(status.textContent).toContain('7');
     expect(status.textContent).toContain('palavras');
     expect(status.textContent).toContain('Meta:');
+    // O estado de salvamento aparece só no cabeçalho.
+    expect(status.textContent).not.toContain('Salvo');
   });
 
   it('abre somente leitura para revisores, sem barra de ferramentas', async () => {

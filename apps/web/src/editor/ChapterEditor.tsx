@@ -455,7 +455,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
           />
         ) : null}
 
-        <EditorStatusBar editor={editor} chapter={chapter} saveState={state} />
+        <EditorStatusBar editor={editor} chapter={chapter} />
 
         <SelectionMenu editor={editor} projectId={projectId} chapterId={chapter.id} />
         <PendingPopover editor={editor} />

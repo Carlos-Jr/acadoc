@@ -34,7 +34,9 @@ describe('menu de comandos "/"', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Observação no pé da página')).toBeInTheDocument();
-    expect(screen.getByText('Inserir', { selector: '.slash-menu__group-label' })).toBeInTheDocument();
+    // O cabeçalho do menu já diz "Inserir": o grupo não repete o rótulo.
+    expect(document.querySelectorAll('.slash-menu__group-label')).toHaveLength(0);
+    expect(screen.getAllByText('Inserir')).toHaveLength(1);
   });
 
   it('lê os comandos do registro único (com slash)', async () => {

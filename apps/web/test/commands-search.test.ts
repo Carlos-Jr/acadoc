@@ -246,3 +246,113 @@ describe('seções da paleta', () => {
     expect(EDITOR_COMMANDS.filter((item) => item.group === 'Formatar').length).toBeGreaterThan(10);
   });
 });
+
+describe('busca com os comandos reais da paleta', () => {
+  const settings = (id: string, label: string, keywords: string[]): Command =>
+    command({
+      id: `doc.settings.${id}`,
+      title: `Configurações: ${label}`,
+      description: `Abre “Configurações do documento” na aba ${label}.`,
+      group: 'Documento',
+      keywords: ['configurações', 'documento', id, ...keywords],
+    });
+
+  const palette: Command[] = [
+    command({
+      id: 'figure',
+      title: 'Figura',
+      description: 'Imagem do projeto com legenda e numeração',
+      group: 'Inserir',
+      keywords: ['imagem', 'foto', 'grafico', 'figure', 'image'],
+      slash: true,
+    }),
+    command({
+      id: 'crossref',
+      title: 'Referência cruzada',
+      description: 'Cita uma seção, figura, tabela ou equação com número automático',
+      group: 'Inserir',
+      keywords: ['ref', 'secao', 'figura', 'tabela', 'equacao', 'crossref'],
+      slash: true,
+    }),
+    command({
+      id: 'equation',
+      title: 'Equação',
+      description: 'Fórmula numerada em destaque',
+      group: 'Inserir',
+      keywords: ['formula', 'latex', 'matematica', 'equation', 'math'],
+      slash: true,
+    }),
+    command({
+      id: 'inlineEquation',
+      title: 'Equação em linha',
+      description: 'Fórmula curta dentro do parágrafo',
+      group: 'Inserir',
+      keywords: ['formula', 'latex', 'inline', 'math'],
+      slash: true,
+    }),
+    settings('modelo', 'Modelo', ['modelo', 'tcc', 'artigo', 'dissertação']),
+    settings('informacoes', 'Informações acadêmicas', ['autor', 'orientador', 'instituição']),
+    settings('elementos', 'Elementos', ['capa', 'sumário', 'lista de figuras']),
+    settings('arquivos', 'Arquivos', ['capítulos', 'ordem']),
+    command({
+      id: 'goto.references',
+      title: 'Referências bibliográficas',
+      description: 'Abre o capítulo no editor.',
+      group: 'Ir para',
+      keywords: ['capítulo', 'seção', 'referência'],
+    }),
+    command({
+      id: 'view.panel.resources',
+      title: 'Painel: Recursos',
+      description: 'Abre o painel lateral correspondente.',
+      group: 'Exibir',
+      keywords: ['recursos', 'imagens', 'referências', 'siglas', 'painel'],
+    }),
+  ];
+
+  it('"figura" não traz Configurações: o casamento no meio da palavra não aparece', () => {
+    const results = searchCommands(palette, 'figura', { limit: 20 });
+    expect(results[0]?.command.id).toBe('figure');
+
+    const top = results.slice(0, 4).map((match) => match.command.title);
+    for (const title of top) expect(title).not.toMatch(/Configurações/);
+    expect(top).toContain('Referência cruzada');
+  });
+
+  it('"config" traz Configurações', () => {
+    const results = searchCommands(palette, 'config');
+    expect(results[0]?.command.title).toMatch(/^Configurações/);
+    expect(results.filter((match) => match.command.title.startsWith('Configurações'))).toHaveLength(4);
+    expect(results[0]?.score).toBeGreaterThan(0.9);
+  });
+
+  it('"eq" traz Equação (em linha) antes do resto', () => {
+    const results = searchCommands(palette, 'eq');
+    expect(results[0]?.command.title).toBe('Equação');
+    expect(results.map((match) => match.command.id)).toContain('equation');
+    expect(results[0]?.command.id).toBe('equation');
+  });
+
+  it('"ref" traz Referência cruzada antes de Referências bibliográficas', () => {
+    const ids = searchCommands(palette, 'ref').map((match) => match.command.id);
+    expect(ids.indexOf('crossref')).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf('crossref')).toBeLessThan(ids.indexOf('goto.references'));
+    expect(ids[0]).toBe('crossref');
+  });
+
+  it('o meio da palavra só vale quando não há resultado direto', () => {
+    const soConfiguracoes = palette.filter((item) => item.id.startsWith('doc.settings.'));
+    // "figura" dentro de "configurações" é o único casamento possível aqui.
+    const results = searchCommands(soConfiguracoes, 'figura');
+    expect(results.map((match) => match.command.id)).toContain('doc.settings.elementos');
+    expect(results.every((match) => match.weak)).toBe(true);
+  });
+});
+
+describe('comandos do editor sem duplicidade', () => {
+  it('o Assistente aparece uma vez só (fonte da aplicação) e o modo foco mostra o atalho', () => {
+    expect(EDITOR_COMMANDS.filter((item) => item.group === 'Assistente')).toHaveLength(0);
+    const focus = EDITOR_COMMANDS.find((item) => item.id === 'focus');
+    expect(focus?.shortcut).toBe('Ctrl+Shift+F');
+  });
+});

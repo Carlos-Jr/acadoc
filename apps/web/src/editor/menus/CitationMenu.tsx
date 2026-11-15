@@ -41,6 +41,7 @@ export const CitationMenu = forwardRef<SuggestionHandle, CitationMenuProps>(
         role="listbox"
         ariaLabel="Inserir citação"
         minWidth={340}
+        scrollTarget={editor.view.dom}
         onClose={() => exitSuggestion(editor.view, citationSuggestionKey)}
       >
         <CitationList

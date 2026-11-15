@@ -1,14 +1,11 @@
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import type { Chapter } from '@acadoc/shared';
-import { Check, CircleAlert, Loader2 } from 'lucide-react';
 import { computeTextStats, readingMinutes, wordGoalProgress } from './stats';
-import type { SaveState } from './useChapterAutosave';
 
 export interface EditorStatusBarProps {
   editor: Editor;
   chapter: Pick<Chapter, 'wordGoal'> & { title?: string };
-  saveState?: SaveState;
 }
 
 function formatNumber(value: number): string {
@@ -16,12 +13,15 @@ function formatNumber(value: number): string {
 }
 
 /**
- * Rodapé do cartão do editor: palavras, caracteres, tempo de leitura, meta de
- * palavras do capítulo e estado de salvamento.
+ * Rodapé do cartão do editor: palavras, caracteres, tempo de leitura e meta de
+ * palavras do capítulo.
+ *
+ * O estado de salvamento fica só no indicador do cabeçalho: repetir "Salvo"
+ * aqui não informa nada novo e disputa atenção com o texto.
  *
  * Exportado para poder ser montado também fora do `ChapterEditor`.
  */
-export function EditorStatusBar({ editor, chapter, saveState }: EditorStatusBarProps) {
+export function EditorStatusBar({ editor, chapter }: EditorStatusBarProps) {
   const stats = useEditorState({
     editor,
     selector: ({ editor: current }) => computeTextStats(current.state.doc),
@@ -70,31 +70,6 @@ export function EditorStatusBar({ editor, chapter, saveState }: EditorStatusBarP
             <span className="editor-status__progress-fill" style={{ width: `${goal.percent}%` }} />
           </span>
         </div>
-      ) : null}
-
-      {saveState ? (
-        <span
-          className={[
-            'editor-status__save',
-            saveState === 'error' ? 'editor-status__save--error' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-        >
-          {saveState === 'saved' ? (
-            <>
-              <Check size={14} aria-hidden="true" /> Salvo
-            </>
-          ) : saveState === 'saving' ? (
-            <>
-              <Loader2 size={14} aria-hidden="true" className="spin" /> Salvando…
-            </>
-          ) : (
-            <>
-              <CircleAlert size={14} aria-hidden="true" /> Erro ao salvar
-            </>
-          )}
-        </span>
       ) : null}
     </div>
   );

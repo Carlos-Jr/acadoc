@@ -147,6 +147,28 @@ function dataWithIssues(): ReviewData {
   };
 }
 
+/** Dados com muitas sugestões do mesmo tipo: 28 imagens não usadas. */
+function dataWithManyUnusedImages(): ReviewData {
+  return {
+    project: makeProject(),
+    chapters: [
+      chapter(
+        'c1',
+        'Introdução',
+        doc(
+          heading(1, 'Introdução', 'sec-introducao'),
+          paragraph(text('Texto de abertura do capítulo.')),
+        ),
+      ),
+    ],
+    images: Array.from({ length: 28 }, (_, index) =>
+      image(`unused-${index}`, `figura-${index}.png`),
+    ),
+    bib: [],
+    acronyms: [],
+  };
+}
+
 function cleanData(): ReviewData {
   return {
     project: makeProject(),
@@ -256,18 +278,50 @@ describe('ReviewDialog', () => {
     expect(loadData).toHaveBeenCalledWith('p1');
   });
 
-  it('agrupa por capítulo e por categoria', async () => {
+  it('mostra erros e avisos agrupados por capítulo e categoria', async () => {
     renderDialog(vi.fn().mockResolvedValue(dataWithIssues()));
 
     await screen.findByText(/não tem entrada na bibliografia/);
 
-    expect(screen.getByRole('heading', { name: 'Documento' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Documento' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Introdução' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Referências/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { name: /Figuras e tabelas/ })).toHaveLength(2);
-    expect(screen.getByRole('heading', { name: /Siglas/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: /Figuras e tabelas/ })).toHaveLength(1);
+    expect(screen.queryByRole('heading', { name: /Siglas/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Trecho marcado como pendente/)).toBeInTheDocument();
     expect(screen.getByText(/está sem legenda/)).toBeInTheDocument();
+  });
+
+  it('recolhe as sugestões por padrão e as agrega por tipo', async () => {
+    const user = userEvent.setup();
+    renderDialog(vi.fn().mockResolvedValue(dataWithManyUnusedImages()));
+
+    expect(await screen.findByText('28 sugestões')).toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: /Sugestões/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(/não é usada em nenhuma figura/)).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    const group = screen.getByRole('button', { name: '28 imagens não usadas' });
+    expect(group).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(/não é usada em nenhuma figura/)).not.toBeInTheDocument();
+
+    await user.click(group);
+    expect(group).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByText(/não é usada em nenhuma figura/)).toHaveLength(28);
+  });
+
+  it('deixa erros e avisos antes das sugestões', async () => {
+    renderDialog(vi.fn().mockResolvedValue(dataWithIssues()));
+
+    await screen.findByText(/não tem entrada na bibliografia/);
+    const problem = screen.getByRole('heading', { name: 'Introdução' });
+    const toggle = screen.getByRole('button', { name: /Sugestões/ });
+    expect(
+      problem.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('leva ao capítulo com o evento acadoc:navigate e fecha o diálogo', async () => {

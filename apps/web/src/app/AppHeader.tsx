@@ -352,7 +352,7 @@ export function AppHeader({
             type="button"
             className="app-header__project app-header__project--editable"
             aria-label={`Renomear projeto: ${title}`}
-            title="Clique para renomear"
+            title={`${title} — clique para renomear`}
             onClick={startRename}
           >
             <span className="app-header__project-name">{title}</span>

@@ -71,8 +71,8 @@ describe('painel Bibliografia', () => {
     expect(document.querySelector('.bib-item__title')?.textContent).toBe(
       'Redes neurais aplicadas à educação',
     );
-    expect(screen.getByText('2 citações')).toBeInTheDocument();
-    expect(screen.getByText('não citada')).toBeInTheDocument();
+    expect(screen.getByText('citada 2×')).toBeInTheDocument();
+    expect(screen.queryByText('não citada')).not.toBeInTheDocument();
   });
 
   it('busca por autor, título, ano e chave', async () => {

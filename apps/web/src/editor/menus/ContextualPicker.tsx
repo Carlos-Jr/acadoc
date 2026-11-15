@@ -46,6 +46,7 @@ export function ContextualPicker({ editor, projectId }: ContextualPickerProps) {
       role="dialog"
       className="contextual-picker"
       minWidth={360}
+      scrollTarget={editor.view.dom}
     >
       {picker.kind === 'citation' ? (
         <CitationList

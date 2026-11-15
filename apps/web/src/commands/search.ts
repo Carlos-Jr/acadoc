@@ -28,6 +28,12 @@ export interface HighlightRange {
 export interface CommandMatch {
   command: Command;
   score: number;
+  /**
+   * O comando só casou por um trecho no meio de uma palavra (ou por iniciais e
+   * subsequências): vale como resultado, mas fica de fora quando a busca já
+   * tem resultados diretos.
+   */
+  weak: boolean;
   /** Trechos do título que casaram (índices no texto original). */
   titleRanges: HighlightRange[];
   /** Trechos da descrição que casaram (índices no texto original). */
@@ -308,9 +314,13 @@ function initialsIndices(term: string, words: Word[]): number[] | null {
   return indices;
 }
 
+/** Como o termo casou com o texto do comando. */
+export type MatchQuality = 'exact' | 'prefix' | 'inside' | 'typo' | 'loose';
+
 export interface FieldMatch {
   /** Similaridade de 0 a 1. */
   score: number;
+  quality: MatchQuality;
   ranges: HighlightRange[];
 }
 
@@ -340,6 +350,7 @@ export function scoreField(field: string, term: string, allowTypo = true): Field
   if (normalized.text === normalizedTerm) {
     return {
       score: 1,
+      quality: 'exact',
       ranges: [rangeFromIndices(normalized.map, 0, normalized.text.length)],
     };
   }
@@ -351,24 +362,34 @@ export function scoreField(field: string, term: string, allowTypo = true): Field
 
   const firstWord = words[0];
   if (firstWord && firstWord.text.startsWith(normalizedTerm)) {
-    keep({ score: 0.95, ranges: [rangeFromIndices(normalized.map, 0, normalizedTerm.length)] });
+    keep({
+      score: 0.95,
+      quality: 'prefix',
+      ranges: [rangeFromIndices(normalized.map, 0, normalizedTerm.length)],
+    });
   }
 
   for (const word of words) {
-    if (word.text === normalizedTerm) return { score: 1, ranges: [wordRange(word)] };
+    if (word.text === normalizedTerm) {
+      return { score: 1, quality: 'exact', ranges: [wordRange(word)] };
+    }
     if (word.text.startsWith(normalizedTerm)) {
       keep({
         score: 0.85,
+        quality: 'prefix',
         ranges: [rangeFromIndices(normalized.map, word.start, word.start + normalizedTerm.length)],
       });
       continue;
     }
     // Termos curtos casando no meio da palavra trazem ruído ("fig" em
-    // "configurações"); só valem a pena a partir de quatro letras.
+    // "configurações"); só valem a pena a partir de quatro letras — e, mesmo
+    // assim, com peso mínimo: o comando só aparece quando não há resultado
+    // direto para o que foi digitado.
     const inside = normalizedTerm.length >= 4 ? word.text.indexOf(normalizedTerm) : -1;
     if (inside >= 0) {
       keep({
-        score: 0.6,
+        score: 0.3,
+        quality: 'inside',
         ranges: [
           rangeFromIndices(
             normalized.map,
@@ -384,7 +405,7 @@ export function scoreField(field: string, term: string, allowTypo = true): Field
         Math.abs(word.text.length - normalizedTerm.length) <= 1 &&
         hasSingleTypo(word.text, normalizedTerm)
       ) {
-        keep({ score: 0.7, ranges: [wordRange(word)] });
+        keep({ score: 0.7, quality: 'typo', ranges: [wordRange(word)] });
         continue;
       }
       if (word.text.length > normalizedTerm.length) {
@@ -392,6 +413,7 @@ export function scoreField(field: string, term: string, allowTypo = true): Field
         if (hasSingleTypo(prefix, normalizedTerm)) {
           keep({
             score: 0.65,
+            quality: 'typo',
             ranges: [
               rangeFromIndices(
                 normalized.map,
@@ -410,7 +432,7 @@ export function scoreField(field: string, term: string, allowTypo = true): Field
 
   const initials = initialsIndices(normalizedTerm, words);
   if (initials) {
-    keep({ score: 0.5, ranges: rangesFromIndices(normalized.map, initials) });
+    keep({ score: 0.5, quality: 'loose', ranges: rangesFromIndices(normalized.map, initials) });
   }
 
   if (normalizedTerm.length >= 2) {
@@ -419,6 +441,7 @@ export function scoreField(field: string, term: string, allowTypo = true): Field
       if (!indices) continue;
       keep({
         score: 0.35,
+        quality: 'loose',
         ranges: rangesFromIndices(
           normalized.map,
           indices.map((index) => word.start + index),
@@ -494,9 +517,26 @@ function mergeRanges(ranges: HighlightRange[]): HighlightRange[] {
   return merged;
 }
 
+type MatchSource = 'title' | 'keywords' | 'description' | 'group';
+
 interface ScoredField {
   score: number;
+  quality: MatchQuality;
   ranges: HighlightRange[];
+  source: MatchSource;
+}
+
+/**
+ * O casamento é direto quando o termo abre (ou é) uma palavra do título, ou
+ * quando é uma palavra inteira nos demais campos. O que só aparece no meio de
+ * uma palavra fica como resultado secundário.
+ */
+function isDirectMatch(field: ScoredField): boolean {
+  if (field.source === 'group') return false;
+  if (field.source === 'title') {
+    return field.quality === 'exact' || field.quality === 'prefix';
+  }
+  return field.quality === 'exact';
 }
 
 /**
@@ -528,6 +568,7 @@ export function scoreCommand(
   const meaningful = tokens.filter((token) => !STOPWORDS.has(token));
   const searched = meaningful.length > 0 ? meaningful : tokens;
   let base = 0;
+  let weak = false;
   const titleRanges: HighlightRange[] = [];
   const descriptionRanges: HighlightRange[] = [];
 
@@ -536,8 +577,7 @@ export function scoreCommand(
   } else {
     for (const token of searched) {
       const normalizedToken = normalize(token);
-      type Source = 'title' | 'keywords' | 'description' | 'group';
-      let best: (ScoredField & { source: Source }) | null = null;
+      let best: ScoredField | null = null;
       for (const variant of synonymsFor(token)) {
         // O sinônimo já é uma aproximação; a tolerância a erro fica só no termo digitado.
         const allowTypo = variant === normalizedToken;
@@ -552,7 +592,12 @@ export function scoreCommand(
           if (!match) continue;
           const value = match.score * field.weight;
           if (!best || value > best.score) {
-            best = { score: value, ranges: match.ranges, source };
+            best = {
+              score: value,
+              quality: match.quality,
+              ranges: match.ranges,
+              source,
+            };
           }
           if (value >= 0.25) {
             if (source === 'title') titleRanges.push(...match.ranges);
@@ -561,6 +606,7 @@ export function scoreCommand(
         }
       }
       if (!best) return null;
+      if (!isDirectMatch(best)) weak = true;
       base += best.score;
     }
     base /= searched.length;
@@ -569,6 +615,7 @@ export function scoreCommand(
   return {
     command,
     score: base + recentBoost(command, options.recent) + contextBoost(command, context),
+    weak,
     titleRanges: mergeRanges(titleRanges),
     descriptionRanges: mergeRanges(descriptionRanges),
   };
@@ -576,6 +623,16 @@ export function scoreCommand(
 
 function compareByScore(left: CommandMatch, right: CommandMatch): number {
   return right.score - left.score;
+}
+
+/**
+ * Quando a busca encontra resultados diretos, os casamentos só no meio de
+ * palavras (como "figura" em "configurações") deixam de aparecer: eles só
+ * valem quando não há nada melhor.
+ */
+function preferDirect(matches: CommandMatch[]): CommandMatch[] {
+  const direct = matches.filter((match) => !match.weak);
+  return direct.length > 0 ? direct : matches;
 }
 
 function compareMatches(left: CommandMatch, right: CommandMatch): number {
@@ -598,7 +655,7 @@ export function searchCommands(
     const match = scoreCommand(command, query, options);
     if (match) matches.push(match);
   }
-  return matches.sort(compareByScore).slice(0, limit);
+  return preferDirect(matches).sort(compareByScore).slice(0, limit);
 }
 
 function groupOrderIndex(group: CommandGroup): number {
@@ -708,16 +765,17 @@ export function searchCommandSections(
     const match = scoreCommand(command, query, options);
     if (match) matches.push(match);
   }
+  const preferred = preferDirect(matches);
 
   if (emptyQuery && prefix === '') {
     // Paleta vazia: recentes e um resumo de cada grupo.
-    return sectionsFromMatches(matches, options, true, true);
+    return sectionsFromMatches(preferred, options, true, true);
   }
   if (emptyQuery) {
     // Com prefixo, o escopo é estreito: a lista inteira, na ordem do registro.
-    return sectionsFromMatches(matches, { ...options, recent: [] }, true).filter(
+    return sectionsFromMatches(preferred, { ...options, recent: [] }, true).filter(
       (section) => section.title !== 'Recentes',
     );
   }
-  return sectionsFromMatches(matches.sort(compareMatches), options, false);
+  return sectionsFromMatches(preferred.sort(compareMatches), options, false);
 }

@@ -90,10 +90,10 @@ describe('painel Imagens', () => {
     expect(names()[0]).toBe('arquitetura.png');
   });
 
-  it('indica quantas vezes cada imagem é usada', () => {
+  it('indica quantas vezes cada imagem é usada, sem rótulo para as não usadas', () => {
     setup([image(1, 'zebra.png'), image(2, 'mapa.png')], new Map([['i1', 3]]));
-    expect(screen.getByText('usada em 3 lugares')).toBeInTheDocument();
-    expect(screen.getByText('não usada')).toBeInTheDocument();
+    expect(screen.getByText('usada 3×')).toBeInTheDocument();
+    expect(screen.queryByText('não usada')).not.toBeInTheDocument();
   });
 
   it('insere a figura pelo evento combinado com o editor', async () => {

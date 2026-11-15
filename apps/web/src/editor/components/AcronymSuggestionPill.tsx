@@ -23,6 +23,7 @@ export function AcronymSuggestionPill({ editor }: { editor: Editor }) {
       ariaLabel="Sugestão de sigla"
       className="acronym-suggestion"
       minWidth={0}
+      scrollTarget={editor.view.dom}
     >
       <button
         type="button"

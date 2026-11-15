@@ -136,4 +136,32 @@ test.describe('Interface enxuta', () => {
     const tb = (await toolbar.boundingBox())!;
     expect(tb.height).toBeLessThan(70);
   });
+
+  test('cabeçalho e barra de ferramentas continuam visíveis ao rolar um capítulo longo', async ({ page, request }) => {
+    const user = await createUserViaApi(request);
+    await login(page, user.username, user.password);
+    const a = api(page);
+    const { project } = await a.createProject(uniq('Longo '), 'artigo');
+    const { chapters } = await a.chapters(project.id);
+    const paras = Array.from({ length: 60 }, (_, i) => p(t(`Parágrafo ${i + 1} com texto suficiente para ocupar espaço na tela do editor.`)));
+    await a.patchChapter(project.id, chapters[0].id, { content: doc(h(1, 'Introdução', 'sec-introducao'), ...paras) });
+    await page.goto(`/projeto/${project.id}`);
+    await editorContent(page).locator('p', { hasText: 'Parágrafo 60' }).scrollIntoViewIfNeeded();
+    await expect(editorContent(page).locator('p', { hasText: 'Parágrafo 60' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Gerar PDF' })).toBeInViewport();
+    await expect(page.getByRole('toolbar').first()).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('busca "figura" prioriza figuras e não traz configurações', async ({ page, request }) => {
+    const user = await createUserViaApi(request);
+    await login(page, user.username, user.password);
+    await openProject(page);
+    await page.keyboard.press('Control+k');
+    await paletteInput(page).fill('figura');
+    const first = await palette(page).getByRole('option').evaluateAll((els) => els.slice(0, 4).map((e) => e.textContent ?? ''));
+    for (const text of first) expect(text).not.toMatch(/Configurações/);
+    expect(first[0]).toMatch(/Figura/);
+  });
 });
+

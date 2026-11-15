@@ -90,7 +90,7 @@ export function AssistantPopover({
   const instructionId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const style = useAssistantPosition(anchor, panelRef, true);
+  const style = useAssistantPosition(anchor, panelRef, true, editor.view.dom);
 
   const [instruction, setInstruction] = useState('');
   const [history, setHistory] = useState<string[]>(() => loadInstructionHistory());

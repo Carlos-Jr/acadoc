@@ -2,11 +2,13 @@
  * Diálogo de verificação do documento.
  *
  * Carrega o projeto pela API, roda a verificação pura (`checkDocument`) e
- * apresenta os problemas agrupados por capítulo e categoria. Cada problema
- * leva a uma ação: ir até o capítulo (evento `acadoc:navigate`) ou abrir a aba
- * de configurações que o resolve (evento `acadoc:open-settings`).
+ * apresenta os problemas em duas partes: erros e avisos primeiro, por capítulo
+ * e categoria; sugestões depois, recolhidas por padrão e agregadas por tipo
+ * ("28 imagens não usadas", expansível). Cada problema leva a uma ação: ir até
+ * o capítulo (evento `acadoc:navigate`) ou abrir a aba de configurações que o
+ * resolve (evento `acadoc:open-settings`).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type {
   Acronym,
   BibEntry,
@@ -21,6 +23,8 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Lightbulb,
   RefreshCw,
   Settings2,
@@ -207,6 +211,49 @@ function categoryIndex(name: string): number {
   return index === -1 ? CATEGORY_ORDER.length : index;
 }
 
+/** Nome de cada sugestão para o título agregado ("28 imagens não usadas"). */
+const SUGGESTION_TITLES: Record<string, [singular: string, plural: string]> = {
+  image_unused: ['imagem não usada', 'imagens não usadas'],
+  unused_bib_entry: ['referência não citada', 'referências não citadas'],
+  acronym_unused: ['sigla não usada', 'siglas não usadas'],
+  hints_remaining: ['dica da estrutura guiada', 'dicas da estrutura guiada'],
+  figure_without_source: ['figura sem fonte', 'figuras sem fonte'],
+  table_without_source: ['tabela sem fonte', 'tabelas sem fonte'],
+  very_long_paragraph: ['parágrafo muito longo', 'parágrafos muito longos'],
+  chapter_without_text_after_heading: ['título sem texto', 'títulos sem texto'],
+};
+
+export interface SuggestionGroup {
+  code: string;
+  label: string;
+  issues: DocumentIssue[];
+}
+
+/**
+ * Agrupa as sugestões por tipo. O título já carrega a contagem, para que
+ * dezenas de itens iguais não ocupem a lista com linhas repetidas.
+ */
+export function groupSuggestions(issues: DocumentIssue[]): SuggestionGroup[] {
+  const byCode = new Map<string, DocumentIssue[]>();
+  for (const issue of issues) {
+    const list = byCode.get(issue.code);
+    if (list) list.push(issue);
+    else byCode.set(issue.code, [issue]);
+  }
+
+  return [...byCode.entries()]
+    .map(([code, groupIssues]) => {
+      const names = SUGGESTION_TITLES[code];
+      const label = names
+        ? `${groupIssues.length} ${groupIssues.length === 1 ? names[0] : names[1]}`
+        : groupIssues.length === 1
+          ? groupIssues[0]!.message
+          : `${groupIssues.length} ${(categoryFor(code) || 'outros').toLowerCase()}`;
+      return { code, label, issues: groupIssues };
+    })
+    .sort((a, b) => b.issues.length - a.issues.length);
+}
+
 const SEVERITY_ICON: Record<IssueSeverity, typeof AlertCircle> = {
   error: AlertCircle,
   warning: AlertTriangle,
@@ -280,9 +327,69 @@ const REVIEW_STYLES = `
 .review-item__icon--warning { color: var(--warning); }
 .review-item__icon--info { color: var(--accent); }
 .review-item__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.review-item__context {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-soft);
+}
 .review-item__message { font-size: 13.5px; line-height: 1.5; color: var(--text); }
 .review-item__actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .review-item__actions .btn { min-height: 26px; padding: 0 6px; font-size: 12.5px; border-radius: 6px; }
+.review-suggestions {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.review-suggestions__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-strong);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.review-suggestions__toggle:hover { background: var(--surface-soft); }
+.review-suggestions__title { flex: 1; }
+.review-suggestions__hint {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.review-suggestion-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.review-suggestion {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.review-suggestion--open { background: var(--surface-soft); }
+.review-suggestion__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--text);
+}
+.review-suggestion__summary:hover { color: var(--accent); }
+.review-suggestion__label { flex: 1; min-width: 0; }
+.review-suggestion__chevron { flex: 0 0 auto; color: var(--muted); transition: transform 0.14s ease; }
+.review-suggestion--open .review-suggestion__chevron { transform: rotate(90deg); }
+.review-suggestion .review-list { padding: 0 4px 6px; }
 .review-state {
   display: flex;
   flex-direction: column;
@@ -322,12 +429,62 @@ function plural(value: number, singular: string, pluralForm: string): string {
   return `${value} ${value === 1 ? singular : pluralForm}`;
 }
 
+interface IssueRowProps {
+  issue: DocumentIssue;
+  chapterTitle?: string;
+  onGoTo: (issue: DocumentIssue) => void;
+  onOpenSettings: (issue: DocumentIssue) => void;
+}
+
+function IssueRow({ issue, chapterTitle, onGoTo, onOpenSettings }: IssueRowProps) {
+  const Icon = SEVERITY_ICON[issue.severity];
+  const canNavigate = Boolean(issue.chapterId);
+  const canOpenSettings = Boolean(issue.settingsTab);
+  return (
+    <li className="review-item">
+      <span
+        className={`review-item__icon review-item__icon--${issue.severity}`}
+        title={SEVERITY_LABEL[issue.severity]}
+      >
+        <Icon size={17} aria-hidden="true" />
+        <span className="visually-hidden">{SEVERITY_LABEL[issue.severity]}</span>
+      </span>
+      <div className="review-item__body">
+        {chapterTitle ? <span className="review-item__context">{chapterTitle}</span> : null}
+        <p className="review-item__message">{issue.message}</p>
+        {canNavigate || canOpenSettings ? (
+          <div className="review-item__actions">
+            {canNavigate ? (
+              <Button size="sm" variant="ghost" onClick={() => onGoTo(issue)}>
+                Ir para
+              </Button>
+            ) : null}
+            {canOpenSettings ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                iconLeft={<Settings2 size={15} aria-hidden="true" />}
+                onClick={() => onOpenSettings(issue)}
+              >
+                Abrir configurações
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
 export function ReviewDialog({ open, projectId, onClose, loadData }: ReviewDialogProps) {
   const [data, setData] = useState<ReviewData | null>(null);
   const [issues, setIssues] = useState<DocumentIssue[] | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [openSuggestionTypes, setOpenSuggestionTypes] = useState<string[]>([]);
+  const suggestionsId = useId();
 
   // Mantém o carregador atual sem reiniciar a verificação a cada render.
   const loadRef = useRef(loadData ?? loadReviewData);
@@ -339,12 +496,16 @@ export function ReviewDialog({ open, projectId, onClose, loadData }: ReviewDialo
       setData(null);
       setIssues(null);
       setError('');
+      setSuggestionsOpen(false);
+      setOpenSuggestionTypes([]);
       return;
     }
 
     let cancelled = false;
     setStatus('loading');
     setError('');
+    setSuggestionsOpen(false);
+    setOpenSuggestionTypes([]);
 
     loadRef
       .current(projectId)
@@ -374,7 +535,24 @@ export function ReviewDialog({ open, projectId, onClose, loadData }: ReviewDialo
   }, [open, projectId, attempt]);
 
   const summary = useMemo(() => summarizeIssues(issues ?? []), [issues]);
-  const groups = useMemo(() => groupIssues(issues ?? [], data), [issues, data]);
+
+  // Erros e avisos pedem ação; sugestões vão para uma seção recolhida.
+  const problems = useMemo(
+    () => (issues ?? []).filter((issue) => issue.severity !== 'info'),
+    [issues],
+  );
+  const suggestions = useMemo(
+    () => (issues ?? []).filter((issue) => issue.severity === 'info'),
+    [issues],
+  );
+  const groups = useMemo(() => groupIssues(problems, data), [problems, data]);
+  const suggestionGroups = useMemo(() => groupSuggestions(suggestions), [suggestions]);
+
+  const chapterTitles = useMemo(() => {
+    const titles = new Map<string, string>();
+    data?.chapters.forEach((chapter) => titles.set(chapter.id, chapter.title.trim()));
+    return titles;
+  }, [data]);
 
   const refresh = () => setAttempt((value) => value + 1);
 
@@ -476,81 +654,125 @@ export function ReviewDialog({ open, projectId, onClose, loadData }: ReviewDialo
                 </span>
               </div>
 
-              <div className="review-groups">
-                {groups.map((group) => (
-                  <section
-                    key={group.key}
-                    className="review-group"
-                    aria-labelledby={`review-group-${group.key}`}
-                  >
-                    <h3 className="review-group__title" id={`review-group-${group.key}`}>
-                      {group.title}
-                    </h3>
-                    {group.categories.map((category) => (
-                      <div
-                        className="review-category"
-                        key={`${group.key}-${category.name}`}
-                      >
-                        <h4 className="review-category__title">
-                          {category.name}
-                          <span className="review-category__count">
-                            {category.issues.length}
-                          </span>
-                        </h4>
-                        <ul className="review-list">
-                          {category.issues.map((issue, index) => {
-                            const Icon = SEVERITY_ICON[issue.severity];
-                            const canNavigate = Boolean(issue.chapterId);
-                            const canOpenSettings = Boolean(issue.settingsTab);
-                            return (
-                              <li
-                                className="review-item"
+              {groups.length > 0 ? (
+                <div className="review-groups">
+                  {groups.map((group) => (
+                    <section
+                      key={group.key}
+                      className="review-group"
+                      aria-labelledby={`review-group-${group.key}`}
+                    >
+                      <h3 className="review-group__title" id={`review-group-${group.key}`}>
+                        {group.title}
+                      </h3>
+                      {group.categories.map((category) => (
+                        <div
+                          className="review-category"
+                          key={`${group.key}-${category.name}`}
+                        >
+                          <h4 className="review-category__title">
+                            {category.name}
+                            <span className="review-category__count">
+                              {category.issues.length}
+                            </span>
+                          </h4>
+                          <ul className="review-list">
+                            {category.issues.map((issue, index) => (
+                              <IssueRow
                                 key={`${issue.code}-${issue.target ?? ''}-${index}`}
-                              >
-                                <span
-                                  className={`review-item__icon review-item__icon--${issue.severity}`}
-                                  title={SEVERITY_LABEL[issue.severity]}
-                                >
-                                  <Icon size={17} aria-hidden="true" />
-                                  <span className="visually-hidden">
-                                    {SEVERITY_LABEL[issue.severity]}
-                                  </span>
-                                </span>
-                                <div className="review-item__body">
-                                  <p className="review-item__message">{issue.message}</p>
-                                  {canNavigate || canOpenSettings ? (
-                                    <div className="review-item__actions">
-                                      {canNavigate ? (
-                                        <Button
-                                          size="sm"
-                                          variant="ghost"
-                                          onClick={() => goTo(issue)}
-                                        >
-                                          Ir para
-                                        </Button>
-                                      ) : null}
-                                      {canOpenSettings ? (
-                                        <Button
-                                          size="sm"
-                                          variant="ghost"
-                                          iconLeft={<Settings2 size={15} aria-hidden="true" />}
-                                          onClick={() => openSettings(issue)}
-                                        >
-                                          Abrir configurações
-                                        </Button>
-                                      ) : null}
-                                    </div>
-                                  ) : null}
-                                </div>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                    ))}
-                  </section>
-                ))}
-              </div>
+                                issue={issue}
+                                onGoTo={goTo}
+                                onOpenSettings={openSettings}
+                              />
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </section>
+                  ))}
+                </div>
+              ) : null}
+
+              {suggestions.length > 0 ? (
+                <section className="review-suggestions" aria-label="Sugestões">
+                  <button
+                    type="button"
+                    className="review-suggestions__toggle"
+                    aria-expanded={suggestionsOpen}
+                    aria-controls={suggestionsId}
+                    onClick={() => setSuggestionsOpen((value) => !value)}
+                  >
+                    <Lightbulb size={16} aria-hidden="true" />
+                    <span className="review-suggestions__title">Sugestões</span>
+                    <span className="review-suggestions__hint">
+                      {suggestionsOpen ? 'recolher' : 'mostrar'}
+                    </span>
+                    {suggestionsOpen ? (
+                      <ChevronDown size={16} aria-hidden="true" />
+                    ) : (
+                      <ChevronRight size={16} aria-hidden="true" />
+                    )}
+                  </button>
+
+                  {suggestionsOpen ? (
+                    <div className="review-suggestion-list" id={suggestionsId}>
+                      {suggestionGroups.map((group) => {
+                        const expanded = openSuggestionTypes.includes(group.code);
+                        const listId = `${suggestionsId}-${group.code}`;
+                        return (
+                          <div
+                            className={[
+                              'review-suggestion',
+                              expanded ? 'review-suggestion--open' : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ')}
+                            key={group.code}
+                          >
+                            <button
+                              type="button"
+                              className="review-suggestion__summary"
+                              aria-expanded={expanded}
+                              aria-controls={listId}
+                              onClick={() =>
+                                setOpenSuggestionTypes((current) =>
+                                  current.includes(group.code)
+                                    ? current.filter((code) => code !== group.code)
+                                    : [...current, group.code],
+                                )
+                              }
+                            >
+                              <ChevronRight
+                                className="review-suggestion__chevron"
+                                size={15}
+                                aria-hidden="true"
+                              />
+                              <span className="review-suggestion__label">{group.label}</span>
+                            </button>
+                            {expanded ? (
+                              <ul className="review-list" id={listId}>
+                                {group.issues.map((issue, index) => (
+                                  <IssueRow
+                                    key={`${issue.code}-${issue.target ?? ''}-${index}`}
+                                    issue={issue}
+                                    chapterTitle={
+                                      issue.chapterId
+                                        ? chapterTitles.get(issue.chapterId)
+                                        : undefined
+                                    }
+                                    onGoTo={goTo}
+                                    onOpenSettings={openSettings}
+                                  />
+                                ))}
+                              </ul>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </section>
+              ) : null}
             </>
           )}
         </>

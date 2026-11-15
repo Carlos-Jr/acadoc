@@ -95,6 +95,8 @@ describe('AppHeader: título do projeto', () => {
     const titleButton = await screen.findByRole('button', {
       name: 'Renomear projeto: Meu trabalho',
     });
+    // O nome completo fica no tooltip mesmo quando o espaço aperta o rótulo.
+    expect(titleButton).toHaveAttribute('title', 'Meu trabalho — clique para renomear');
     await userEventSetup.click(titleButton);
 
     const input = screen.getByLabelText('Nome do projeto');

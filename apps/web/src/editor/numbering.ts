@@ -105,6 +105,8 @@ export function isFirstAcronymOccurrence(
   if (!key) return false;
   let first: number | null = null;
   doc.descendants((node, pos) => {
+    // A primeira ocorrência já foi encontrada: não deixa as seguintes sobrescreverem.
+    if (first !== null) return false;
     if (node.type.name === 'acronym' && node.attrs.key === key) {
       first = pos;
       return false;

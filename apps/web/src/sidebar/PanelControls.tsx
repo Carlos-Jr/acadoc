@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react';
-import { Search } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 
 export interface PanelSearchProps {
   /** Rótulo acessível e placeholder, ex.: "Buscar imagens". */
@@ -87,6 +87,7 @@ export function PanelSelect<T extends string>({ label, options, value, onChange 
           </option>
         ))}
       </select>
+      <ChevronDown className="panel-select__chevron" size={14} aria-hidden="true" />
     </label>
   );
 }

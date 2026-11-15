@@ -163,12 +163,8 @@ export function BibliographyPanel({
             </span>
             <span className="bib-item__meta">
               {count > 0 ? (
-                <span className="bib-item__citations">
-                  {count === 1 ? '1 citação' : `${count} citações`}
-                </span>
-              ) : (
-                <span className="bib-item__citations bib-item__citations--none">não citada</span>
-              )}
+                <span className="bib-item__citations">citada {count}×</span>
+              ) : null}
             </span>
           </span>
         </button>

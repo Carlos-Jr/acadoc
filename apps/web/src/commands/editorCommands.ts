@@ -28,7 +28,6 @@ import {
   Quote,
   RemoveFormatting,
   Sigma,
-  Sparkles,
   SquareFunction,
   StickyNote,
   Strikethrough,
@@ -378,30 +377,12 @@ const FORMAT_COMMANDS: Command[] = [
 
 const OTHER_COMMANDS: Command[] = [
   {
-    id: 'assistant',
-    title: 'Assistente',
-    description: 'Escreve ou continua o texto a partir do cursor',
-    group: 'Assistente',
-    keywords: ['ia', 'deepseek', 'continuar', 'ajuda', 'assistente', 'escrever'],
-    icon: Sparkles,
-    isAvailable: (context) =>
-      needsEditor(context) && useEditorMenu.getState().assistantEnabled,
-    run: (context) => {
-      const editor = context.editor;
-      if (!editor) return;
-      window.dispatchEvent(
-        new CustomEvent('acadoc:assistant', {
-          detail: { mode: 'continue', editor, pos: editor.state.selection.from },
-        }),
-      );
-    },
-  },
-  {
     id: 'focus',
     title: 'Modo foco',
     description: 'Mostra só o texto, sem distrações',
     group: 'Exibir',
     keywords: ['foco', 'concentracao', 'zen', 'focus'],
+    shortcut: 'Ctrl+Shift+F',
     icon: Focus,
     run: () => {
       window.dispatchEvent(new CustomEvent('acadoc:focus-mode', { detail: { on: true } }));

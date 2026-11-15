@@ -32,8 +32,8 @@ describe('painel Siglas', () => {
     setup();
     expect(screen.getByText('LLM')).toBeInTheDocument();
     expect(screen.getByText('Large Language Model')).toBeInTheDocument();
-    expect(screen.getByText('4 usos no texto')).toBeInTheDocument();
-    expect(screen.getByText('não usada')).toBeInTheDocument();
+    expect(screen.getByText('4 usos')).toBeInTheDocument();
+    expect(screen.queryByText('não usada')).not.toBeInTheDocument();
   });
 
   it('avisa sobre siglas que não aparecem no texto', () => {

@@ -143,6 +143,7 @@ export function FootnoteView({ node, updateAttributes, deleteNode, getPos, edito
           ariaLabel="Editar nota de rodapé"
           className="footnote-popover"
           minWidth={300}
+          scrollTarget={editor.view.dom}
           onClose={close}
         >
           <div className="footnote-popover__header">Nota de rodapé</div>

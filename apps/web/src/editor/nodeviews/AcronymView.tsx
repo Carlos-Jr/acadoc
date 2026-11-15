@@ -31,7 +31,11 @@ export function AcronymView({ node, getPos, editor }: NodeViewProps) {
         </span>
       ) : null}
       <span
-        className={['acronym-chip', acronym ? '' : 'acronym-chip--warning']
+        className={[
+          'acronym-chip',
+          'acronym-chip--inline',
+          acronym ? '' : 'acronym-chip--warning',
+        ]
           .filter(Boolean)
           .join(' ')}
         title={title}
