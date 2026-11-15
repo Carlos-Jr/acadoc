@@ -143,7 +143,10 @@ test.describe('Escrita no editor', () => {
 
     let pdf = pdfText(await api(page).compileAndWait(project.id));
     expect(pdf).toMatch(/\(VASWANI et al\., 2017\)|\(Vaswani et al\., 2017\)/);
-    expect(pdf).toMatch(/Advances in Neural Information Processing Systems/);
+    // ABNT NBR 6023: evento em caixa alta, uma única vez, e páginas da obra
+    expect(pdf).toMatch(/In: ADVANCES IN NEURAL INFORMATION PROCESSING SYSTEMS/);
+    expect(pdf.match(/neural information processing systems/gi)?.length).toBe(1);
+    expect(pdf).toMatch(/p\. 5998[-–]6008/);
 
     const settings = (await api(page).project(project.id)).project.settings;
     await api(page).putSettings(project.id, { ...settings, citationStyle: 'ieee' });

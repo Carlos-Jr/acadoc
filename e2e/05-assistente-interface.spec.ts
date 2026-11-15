@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  ADMIN, api, createUserViaApi, doc, editorContent, h, login, mockNext, mockRequests, mockReset, p, t, uniq,
+  ADMIN, api, createUserViaApi, doc, editorContent, h, headerAction, login, mockNext, mockRequests, mockReset, p, t, uniq,
 } from './support/helpers';
 
 async function projectWithCitation(page: Page) {
@@ -178,7 +178,7 @@ test.describe('Interface de escrita', () => {
       ),
     });
     await page.goto(`/projeto/${project.id}`);
-    await page.getByRole('button', { name: 'Verificar documento' }).click();
+    await headerAction(page, 'Verificar documento');
     const dlg = page.getByRole('dialog', { name: /verifica/i });
     await expect(dlg.getByText(/referência cruzada|referência quebrada/i).first()).toBeVisible();
     await expect(dlg.getByText(/naoexiste2020/).first()).toBeVisible();

@@ -1,5 +1,24 @@
 /* --- Recursos de escrita do editor -------------------------------------- */
 
+/* O foco do texto é indicado pelo cursor; a área editável não ganha moldura. */
+.acadoc-editor:focus,
+.acadoc-editor:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* A barra de ferramentas fica sempre em uma linha; o que não couber vai para
+   o menu "Mais" (calculado em Toolbar.tsx). */
+.toolbar {
+  flex-wrap: nowrap;
+}
+
+@media (min-width: 901px) {
+  .toolbar {
+    overflow: hidden;
+  }
+}
+
 .editor-scroll {
   position: relative;
 }
@@ -998,4 +1017,184 @@ body.focus-mode .toolbar:focus-within,
   to {
     transform: rotate(360deg);
   }
+}
+
+/* --- Legendas em textarea (figura e tabela) ----------------------------- */
+
+.figure-node__caption {
+  width: 100%;
+  margin: 8px auto 0;
+  align-items: flex-start;
+}
+
+.figure-node__caption-input,
+.table-node__caption-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  resize: none;
+  overflow: hidden;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #4c4c5c;
+  text-align: left;
+}
+
+.table-node__caption {
+  align-items: flex-start;
+  width: 100%;
+}
+
+.table-node__caption-prefix {
+  padding-top: 3px;
+}
+
+.figure-node__caption-input:hover,
+.table-node__caption-input:hover {
+  border-color: var(--border);
+}
+
+.figure-node__caption-input:focus,
+.table-node__caption-input:focus {
+  border-color: var(--border-focus);
+  background: var(--surface);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.auto-resize-textarea::placeholder {
+  color: var(--muted-soft);
+}
+
+/* --- Destaque do trecho comentado (acadoc:scroll-to) -------------------- */
+
+.comment-flash-range {
+  border-radius: 2px;
+  background: rgba(91, 75, 219, 0.24);
+  box-shadow: 0 0 0 2px rgba(91, 75, 219, 0.12);
+}
+
+/* --- Conflito de versão ------------------------------------------------- */
+
+.conflict-notice {
+  margin: 12px 20px 0;
+  padding: 12px 14px;
+  border: 1px solid #f0d9ae;
+  border-radius: 10px;
+  background: #fdf8ef;
+  color: #5a4526;
+}
+
+.conflict-notice__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.conflict-notice__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--warning);
+}
+
+.conflict-notice__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.conflict-notice__title {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: #4a3618;
+}
+
+.conflict-notice__message {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.conflict-notice__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #8a6b3d;
+}
+
+.conflict-notice__close:hover {
+  background: rgba(90, 69, 38, 0.08);
+}
+
+.conflict-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.conflict-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.conflict-compare__side {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #e9dcc6;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.conflict-compare__title {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #6b5531;
+}
+
+.conflict-compare__text {
+  max-height: 220px;
+  overflow: auto;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 720px) {
+  .conflict-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- Estrutura guiada sem vãos ----------------------------------------- */
+
+/* A dica e o parágrafo de escrita andam juntos; o próximo título não abre um
+   vão grande depois do único parágrafo vazio da seção. */
+.hint-node + p {
+  margin-top: 0;
+}
+
+.acadoc-editor p.is-empty {
+  margin-bottom: 10px;
+}
+
+.acadoc-editor p.is-empty + h2 {
+  margin-top: 16px;
 }

@@ -4,6 +4,9 @@
  * As âncoras são localizadas por citação de texto (quote + prefix + suffix),
  * então continuam no lugar certo depois de pequenas edições. Clicar em um
  * destaque emite `acadoc:focus-comment` para o painel de revisão.
+ *
+ * O plugin também desenha um destaque temporário para o trecho pedido por
+ * `acadoc:scroll-to`, mesmo quando o comentário não está na lista aberta.
  */
 import { Extension } from '@tiptap/core';
 import type { Comment } from '@acadoc/shared';
@@ -11,12 +14,19 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { commentRanges } from '../comments/anchors';
 
+export interface FlashRange {
+  from: number;
+  to: number;
+}
+
 export interface CommentHighlightsState {
   comments: Comment[];
+  flash: FlashRange | null;
 }
 
 interface CommentHighlightsMeta {
   comments?: Comment[];
+  flash?: FlashRange | null;
 }
 
 export const commentHighlightsKey = new PluginKey<CommentHighlightsState>('acadocComments');
@@ -26,6 +36,10 @@ declare module '@tiptap/core' {
     commentHighlights: {
       /** Atualiza os comentários destacados no documento. */
       setCommentHighlights: (comments: Comment[]) => ReturnType;
+      /** Destaca temporariamente um trecho (usado por `acadoc:scroll-to`). */
+      flashCommentRange: (from: number, to: number) => ReturnType;
+      /** Remove o destaque temporário. */
+      clearCommentFlash: () => ReturnType;
     };
   }
 }
@@ -38,19 +52,22 @@ export const CommentHighlights = Extension.create({
       new Plugin<CommentHighlightsState>({
         key: commentHighlightsKey,
         state: {
-          init: () => ({ comments: [] }),
+          init: () => ({ comments: [], flash: null }),
           apply(transaction, previous) {
             const meta = transaction.getMeta(commentHighlightsKey) as
               | CommentHighlightsMeta
               | undefined;
-            if (meta?.comments) return { comments: meta.comments };
-            return previous;
+            if (!meta) return previous;
+            return {
+              comments: meta.comments ?? previous.comments,
+              flash: meta.flash === undefined ? previous.flash : meta.flash,
+            };
           },
         },
         props: {
           decorations(state) {
             const plugin = commentHighlightsKey.getState(state);
-            if (!plugin || plugin.comments.length === 0) return null;
+            if (!plugin) return null;
 
             const decorations = commentRanges(state.doc, plugin.comments).map((range) =>
               Decoration.inline(range.from, range.to, {
@@ -58,6 +75,16 @@ export const CommentHighlights = Extension.create({
                 'data-comment-id': range.commentId,
               }),
             );
+
+            if (plugin.flash) {
+              const { from, to } = plugin.flash;
+              if (from < to && to <= state.doc.content.size) {
+                decorations.push(
+                  Decoration.inline(from, to, { class: 'comment-flash-range' }),
+                );
+              }
+            }
+
             return decorations.length > 0 ? DecorationSet.create(state.doc, decorations) : null;
           },
         },
@@ -72,6 +99,22 @@ export const CommentHighlights = Extension.create({
         ({ state, dispatch }) => {
           if (dispatch) {
             dispatch(state.tr.setMeta(commentHighlightsKey, { comments }));
+          }
+          return true;
+        },
+      flashCommentRange:
+        (from: number, to: number) =>
+        ({ state, dispatch }) => {
+          if (dispatch) {
+            dispatch(state.tr.setMeta(commentHighlightsKey, { flash: { from, to } }));
+          }
+          return true;
+        },
+      clearCommentFlash:
+        () =>
+        ({ state, dispatch }) => {
+          if (dispatch) {
+            dispatch(state.tr.setMeta(commentHighlightsKey, { flash: null }));
           }
           return true;
         },

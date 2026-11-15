@@ -1,9 +1,18 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Chapter, ChapterContent, ProjectRole } from '@acadoc/shared';
+import { chaptersApi } from '../api/client';
+import { queryKeys } from '../api/keys';
 import { createEditorExtensions } from './extensions';
-import { useChapterAutosave, type SaveState } from './useChapterAutosave';
+import {
+  useChapterAutosave,
+  type ChapterConflict,
+  type SaveState,
+} from './useChapterAutosave';
+import { clearConflict, loadConflict, storeConflict, type StoredConflict } from './conflict';
+import { ConflictNotice } from './components/ConflictNotice';
 import { ensureChapterHeading, insertFootnote } from './insert';
 import { useProjectData } from './projectStore';
 import { Toolbar } from './Toolbar';
@@ -43,6 +52,13 @@ export interface ChapterEditorHandle {
   flush: () => Promise<void>;
 }
 
+interface ActiveConflict {
+  stored: StoredConflict;
+  /** Conteúdo vigente no servidor; `null` quando não foi possível buscá-lo. */
+  serverContent: ChapterContent | null;
+  serverUpdatedAt: string | null;
+}
+
 interface ChapterEditorProps {
   projectId: string;
   chapter: Chapter;
@@ -76,7 +92,39 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
     const readOnlyRef = useRef(isReadOnly);
     readOnlyRef.current = isReadOnly;
 
-    const { state, schedule, flush } = useChapterAutosave({ projectId, chapter });
+    const client = useQueryClient();
+    const [conflict, setConflict] = useState<ActiveConflict | null>(() => {
+      const stored = loadConflict(projectId, chapter.id);
+      return stored
+        ? { stored, serverContent: chapter.content, serverUpdatedAt: chapter.updatedAt }
+        : null;
+    });
+
+    const handleConflict = useCallback(
+      (info: ChapterConflict) => {
+        const stored: StoredConflict = {
+          projectId,
+          chapterId: chapter.id,
+          title: info.localTitle,
+          content: info.localContent,
+          savedAt: new Date().toISOString(),
+        };
+        storeConflict(stored);
+        setConflict({
+          stored,
+          serverContent: info.serverChapter?.content ?? null,
+          serverUpdatedAt: info.serverChapter?.updatedAt ?? null,
+        });
+      },
+      [chapter.id, projectId],
+    );
+
+    const { state, schedule, flush, rebase } = useChapterAutosave({
+      projectId,
+      chapter,
+      initialContent: normalized.content,
+      onConflict: handleConflict,
+    });
 
     const acronymsQuery = useAcronyms(projectId);
     const commentsQuery = useComments(projectId, chapter.id);
@@ -172,11 +220,92 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
       return () => onEditorReady?.(null);
     }, [editor, onEditorReady]);
 
+    // Conflito detectado (ou versão local recuperada de uma sessão anterior):
+    // o editor mostra o conteúdo do servidor e a versão local fica no painel.
+    // Aplica uma vez por conflito: novas edições do usuário não são desfeitas.
+    const appliedConflict = useRef<ActiveConflict | null>(null);
     useEffect(() => {
-      if (normalized.changed) schedule(normalized.content);
-      // Só na montagem do capítulo.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+      if (!conflict || !editor || editor.isDestroyed) return;
+      if (appliedConflict.current === conflict) return;
+      appliedConflict.current = conflict;
+      if (!conflict.serverContent || !conflict.serverUpdatedAt) return;
+      try {
+        const server = ensureChapterHeading(
+          conflict.serverContent,
+          chapter.title,
+        ).content;
+        editor.commands.setContent(server, { emitUpdate: false });
+        setLiveChapter(chapter.id, server);
+        rebase(server, conflict.serverUpdatedAt);
+      } catch {
+        // Conteúdo inválido não deve derrubar o editor; o painel continua visível.
+      }
+    }, [chapter.id, chapter.title, conflict, editor, rebase, setLiveChapter]);
+
+    // `acadoc:restored` — o projeto foi restaurado pelo histórico: recarrega o
+    // capítulo aberto sem salvar por cima da versão restaurada.
+    useEffect(() => {
+      if (!editor) return;
+      const onRestored = (event: Event) => {
+        const detail = (event as CustomEvent<{ projectId?: string }>).detail;
+        if (detail?.projectId && detail.projectId !== projectId) return;
+        void (async () => {
+          try {
+            const fresh = (await chaptersApi.get(projectId, chapter.id)).chapter;
+            if (editor.isDestroyed) return;
+            const content = ensureChapterHeading(fresh.content, fresh.title).content;
+            editor.commands.setContent(content, { emitUpdate: false });
+            setLiveChapter(chapter.id, content);
+            rebase(content, fresh.updatedAt);
+            client.setQueryData(queryKeys.chapter(projectId, chapter.id), fresh);
+          } catch {
+            // Sem a versão nova, mantém o texto atual; o histórico avisa do erro.
+          }
+        })();
+      };
+      window.addEventListener('acadoc:restored', onRestored);
+      return () => window.removeEventListener('acadoc:restored', onRestored);
+    }, [chapter.id, client, editor, projectId, rebase, setLiveChapter]);
+
+    const handleUseLocalVersion = useCallback(async () => {
+      if (!conflict || !editor) return;
+      try {
+        const fresh = (await chaptersApi.get(projectId, chapter.id)).chapter;
+        const server = ensureChapterHeading(fresh.content, fresh.title).content;
+        const local = ensureChapterHeading(
+          conflict.stored.content,
+          conflict.stored.title,
+        ).content;
+        // A base passa a ser a versão do servidor; o texto local vira a próxima
+        // alteração e é enviado com o controle otimista.
+        rebase(server, fresh.updatedAt);
+        editor.commands.setContent(local, { emitUpdate: false });
+        setLiveChapter(chapter.id, local);
+        clearConflict(projectId, chapter.id);
+        setConflict(null);
+        schedule(local);
+        toast.push('Sua versão local foi reaplicada no editor.', 'success');
+      } catch (error) {
+        toast.push(
+          errorMessage(error, 'Não foi possível recuperar sua versão local.'),
+          'error',
+        );
+      }
+    }, [
+      chapter.id,
+      conflict,
+      editor,
+      projectId,
+      rebase,
+      schedule,
+      setLiveChapter,
+      toast,
+    ]);
+
+    const handleDiscardConflict = useCallback(() => {
+      clearConflict(projectId, chapter.id);
+      setConflict(null);
+    }, [chapter.id, projectId]);
 
     // Idioma do documento (o texto usa os termos do projeto e o corretor do
     // navegador segue o atributo lang).
@@ -303,6 +432,15 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
           .join(' ')}
       >
         {!isReadOnly ? <Toolbar editor={editor} onOpenFind={setFindMode} /> : null}
+
+        {conflict ? (
+          <ConflictNotice
+            conflict={conflict.stored}
+            serverContent={conflict.serverContent}
+            onUseLocal={() => void handleUseLocalVersion()}
+            onDiscard={handleDiscardConflict}
+          />
+        ) : null}
 
         <div className="editor-scroll" ref={scrollRef}>
           <EditorContent editor={editor} />

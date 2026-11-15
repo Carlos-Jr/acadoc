@@ -39,9 +39,7 @@ const ENTRIES: RailEntry[] = [
 ];
 
 export interface PanelRailProps {
-  /** Contadores por painel (capítulos, imagens, referências, siglas…). */
-  counters?: Partial<Record<PanelId, number>>;
-  /** Comentários ainda abertos, mostrados no ícone. */
+  /** Comentários ainda abertos: único selo de atenção do trilho. */
   openComments?: number;
   /** Abre a linha do tempo do projeto. */
   onOpenHistory: () => void;
@@ -61,7 +59,7 @@ function Badge({ value }: { value: number }) {
 }
 
 /** Trilho vertical de ícones: abre e recolhe os painéis laterais. */
-export function PanelRail({ counters = {}, openComments = 0, onOpenHistory }: PanelRailProps) {
+export function PanelRail({ openComments = 0, onOpenHistory }: PanelRailProps) {
   const activePanel = useUiStore((state) => state.activePanel);
   const collapsed = useUiStore((state) => state.collapsed);
   const togglePanel = useUiStore((state) => state.togglePanel);
@@ -74,7 +72,9 @@ export function PanelRail({ counters = {}, openComments = 0, onOpenHistory }: Pa
       <ul className="rail__list">
         {ENTRIES.map((entry) => {
           const active = activePanel === entry.id && visible;
-          const count = entry.id === 'comments' ? openComments : (counters[entry.id] ?? 0);
+          // Contagens de conteúdo ficam dentro do painel; o trilho só sinaliza
+          // o que precisa de atenção (comentários abertos).
+          const count = entry.id === 'comments' ? openComments : 0;
           const label = tooltip(entry.label, entry.hint);
           const ariaLabel = count > 0 ? `${label} (${count})` : label;
           return (

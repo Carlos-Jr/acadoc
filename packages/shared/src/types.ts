@@ -125,7 +125,17 @@ export interface BibAttachment {
   uploadedAt: string;
 }
 
-export interface BibEntryInput { key: string; type: BibEntryType; fields: Record<string, string> }
+export interface BibEntryInput {
+  key: string;
+  type: BibEntryType;
+  fields: Record<string, string>;
+  /**
+   * Metadados do PDF anexado. Faz parte dos pontos do histórico: o arquivo é
+   * mantido enquanto um ponto retido referenciar a entrada, para que restaurar
+   * ou derivar um projeto traga o anexo de volta.
+   */
+  attachment?: BibAttachment | null;
+}
 
 export interface BibEntry {
   id: string;
@@ -276,12 +286,21 @@ export interface SnapshotChapter {
   content?: ChapterContent; // presente só na rota de capítulo
 }
 
+/**
+ * Entrada da bibliografia como aparece num ponto do histórico: os campos da
+ * referência mais o identificador da entrada (o PDF anexado é guardado por ele).
+ */
+export interface SnapshotBibEntry extends BibEntryInput {
+  id?: string;
+}
+
 export interface ProjectSnapshot {
   commit: ProjectCommit;
   title: string;
   settings: DocumentSettings;
   chapters: SnapshotChapter[];
-  bib: BibEntryInput[];
+  /** Bibliografia do ponto, com os metadados do PDF anexado (`attachment`). */
+  bib: SnapshotBibEntry[];
   acronyms: { key: string; long: string }[];
 }
 

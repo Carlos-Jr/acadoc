@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { LogIn } from 'lucide-react';
 import { Button, TextField } from '../ui';
 import { errorMessage } from '../api/client';
@@ -7,17 +7,20 @@ import { useLogin } from '../api/hooks';
 import { useAuth } from './AuthContext';
 import { LoadingScreen } from './LoadingScreen';
 import { Logo } from './Logo';
+import { safeReturnPath } from './returnPath';
 
 export function LoginPage() {
   const { user, isLoading } = useAuth();
   const login = useLogin();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnTo = safeReturnPath(searchParams.get('voltar'));
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState('');
 
   if (isLoading) return <LoadingScreen label="Carregando…" />;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={returnTo} replace />;
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -29,7 +32,7 @@ export function LoginPage() {
     login.mutate(
       { username: username.trim(), password },
       {
-        onSuccess: () => navigate('/', { replace: true }),
+        onSuccess: () => navigate(returnTo, { replace: true }),
         onError: (error) => setFormError(errorMessage(error)),
       },
     );

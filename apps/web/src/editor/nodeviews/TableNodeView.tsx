@@ -5,6 +5,7 @@ import { Pencil, Table2 } from 'lucide-react';
 import { DOCUMENT_TERMS } from '@acadoc/shared';
 import { TableCaptionDialog, type TableCaptionValue } from '../../dialogs/TableCaptionDialog';
 import { IconButton } from '../../ui';
+import { AutoResizeTextArea } from '../components/AutoResizeTextArea';
 import { globalNumber, nodeNumberAtPosition } from '../numbering';
 import { useProjectData } from '../projectStore';
 
@@ -53,22 +54,16 @@ export function TableNodeView({ node, updateAttributes, editor, getPos }: NodeVi
         contentEditable={false}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        {caption || label ? (
-          <>
-            <span className="table-node__caption-prefix">
-              {terms.table} {number ?? '—'}.
-            </span>
-            <span>{caption}</span>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="table-node__add-caption"
-            onClick={() => setDialogOpen(true)}
-          >
-            Adicionar legenda e rótulo
-          </button>
-        )}
+        <span className="table-node__caption-prefix">
+          {terms.table} {number ?? '—'}.
+        </span>
+        <AutoResizeTextArea
+          className="table-node__caption-input"
+          aria-label="Legenda da tabela"
+          value={caption}
+          placeholder={language === 'en' ? 'Add a caption' : 'Adicione uma legenda'}
+          onChange={(event) => updateAttributes({ caption: event.target.value })}
+        />
       </div>
 
       <div

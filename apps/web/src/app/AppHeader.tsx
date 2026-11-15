@@ -1,8 +1,8 @@
 import {
   Component,
+  useEffect,
   useRef,
   useState,
-  type ComponentType,
   type ErrorInfo,
   type ReactNode,
 } from 'react';
@@ -11,7 +11,6 @@ import type { ProjectRole } from '@acadoc/shared';
 import {
   AlertCircle,
   Check,
-  ChevronDown,
   Clock,
   Download,
   Eye,
@@ -19,6 +18,7 @@ import {
   FileText,
   Loader2,
   Menu as MenuIcon,
+  MoreHorizontal,
   Pencil,
   Settings,
   Share2,
@@ -26,39 +26,23 @@ import {
 } from 'lucide-react';
 import { errorMessage, exportUrl } from '../api/client';
 import { useProject, useUpdateProject } from '../api/hooks';
-import { Button, IconButton, Menu, Popover } from '../ui';
+import { useHistory } from '../history/context';
+import { formatRelativeDate } from '../lib/format';
+import { Button, IconButton, Menu, MenuItem, Popover } from '../ui';
 import { Logo } from './Logo';
 import { UserMenu } from './UserMenu';
 
 export type SaveState = 'saved' | 'saving' | 'error';
 
-/** Contrato do diálogo de verificação (implementado em `src/dialogs/ReviewDialog`). */
-interface ReviewDialogProps {
-  open: boolean;
-  onClose: () => void;
-  projectId: string;
-}
-
-// Integrações opcionais: os componentes são carregados quando o módulo existe,
-// para que o cabeçalho não dependa de módulos em desenvolvimento.
-const historyModules = import.meta.glob<{ HistoryStatus?: ComponentType }>(
-  '../history/index.ts',
-  { eager: true },
-);
-const HistoryStatus = Object.values(historyModules)[0]?.HistoryStatus ?? null;
-
-const reviewModules = import.meta.glob<{ ReviewDialog?: ComponentType<ReviewDialogProps> }>(
-  '../dialogs/ReviewDialog.tsx',
-  { eager: true },
-);
-const ReviewDialog = Object.values(reviewModules)[0]?.ReviewDialog ?? null;
-
 /**
  * Isola o indicador de histórico: fora de um `HistoryProvider` (por exemplo
- * em uma tela sem projeto) ele simplesmente não aparece.
+ * em uma tela sem projeto) ele mostra apenas o estado do salvamento.
  */
-class SilentErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  constructor(props: { children: ReactNode }) {
+class SilentErrorBoundary extends Component<
+  { children: ReactNode; fallback?: ReactNode },
+  { failed: boolean }
+> {
+  constructor(props: { children: ReactNode; fallback?: ReactNode }) {
     super(props);
     this.state = { failed: false };
   }
@@ -72,7 +56,7 @@ class SilentErrorBoundary extends Component<{ children: ReactNode }, { failed: b
   }
 
   render(): ReactNode {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? this.props.fallback ?? null : this.props.children;
   }
 }
 
@@ -96,6 +80,7 @@ export interface AppHeaderProps {
   onRenameProject?: (title: string) => void;
 }
 
+/** Indicador simples, usado quando o histórico ainda não está disponível. */
 function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: () => void }) {
   if (state === 'saving') {
     return (
@@ -133,6 +118,93 @@ function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: () => v
   );
 }
 
+const STATUS_REFRESH_MS = 30_000;
+
+/**
+ * Indicador único do cabeçalho: une o estado do salvamento do capítulo ao
+ * último ponto do histórico — "Salvo · ponto há 2 min" — e abre a linha do
+ * tempo ao clicar. Precisa estar dentro de `HistoryProvider`.
+ */
+function HistorySaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: () => void }) {
+  const { lastCommit, saving, saveFailed, openTimeline } = useHistory();
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setTick((value) => value + 1), STATUS_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  if (state === 'saving' || saving) {
+    return (
+      <span
+        className="save-indicator save-indicator--saving"
+        role="status"
+        aria-label="Salvando"
+        title="Salvando…"
+      >
+        <Loader2 size={16} className="spin" aria-hidden="true" />
+        <span className="save-indicator__text">Salvando…</span>
+      </span>
+    );
+  }
+
+  if (state === 'error') {
+    return (
+      <button
+        type="button"
+        className="save-indicator save-indicator--error"
+        role="status"
+        aria-label="Erro ao salvar"
+        onClick={onRetry}
+        title="Tentar salvar novamente"
+      >
+        <AlertCircle size={16} aria-hidden="true" />
+        <span className="save-indicator__text">Erro ao salvar</span>
+      </button>
+    );
+  }
+
+  if (saveFailed) {
+    return (
+      <button
+        type="button"
+        className="save-indicator save-indicator--error"
+        role="status"
+        aria-label="Histórico do projeto: não foi possível salvar o ponto"
+        onClick={openTimeline}
+        title="Ver histórico do projeto"
+      >
+        <AlertCircle size={16} aria-hidden="true" />
+        <span className="save-indicator__text">Ponto não salvo</span>
+      </button>
+    );
+  }
+
+  if (!lastCommit) {
+    return (
+      <span className="save-indicator" role="status" aria-label="Salvo" title="Salvo">
+        <Check size={17} aria-hidden="true" />
+        <span className="save-indicator__text">Salvo</span>
+      </span>
+    );
+  }
+
+  const relative = formatRelativeDate(lastCommit.createdAt);
+  return (
+    <button
+      type="button"
+      className="save-indicator save-indicator--link"
+      aria-label={`Salvo · ponto ${relative}`}
+      title="Ver histórico do projeto (Ctrl+Alt+H)"
+      onClick={openTimeline}
+    >
+      <Check size={17} aria-hidden="true" />
+      <span className="save-indicator__text">Salvo</span>
+      <span className="save-indicator__detail">· ponto {relative}</span>
+    </button>
+  );
+}
+
 export function AppHeader({
   saveState,
   onRetrySave,
@@ -159,7 +231,6 @@ export function AppHeader({
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
   const [renameError, setRenameError] = useState('');
-  const [reviewOpen, setReviewOpen] = useState(false);
   const committingRef = useRef(false);
 
   const openHistory = () => {
@@ -175,10 +246,6 @@ export function AppHeader({
   };
 
   const openReview = () => {
-    if (ReviewDialog) {
-      setReviewOpen(true);
-      return;
-    }
     window.dispatchEvent(
       new CustomEvent('acadoc:open-review', { detail: { projectId: routeProjectId } }),
     );
@@ -235,8 +302,7 @@ export function AppHeader({
   };
 
   return (
-    <>
-      <header className="app-header">
+    <header className="app-header">
       <div className="app-header__left">
         {onToggleSidebar ? (
           <IconButton
@@ -299,12 +365,9 @@ export function AppHeader({
       <div className="app-header__actions">
         {saveState ? (
           <>
-            <SaveIndicator state={saveState} onRetry={onRetrySave} />
-            {HistoryStatus && routeProjectId ? (
-              <SilentErrorBoundary>
-                <HistoryStatus />
-              </SilentErrorBoundary>
-            ) : null}
+            <SilentErrorBoundary fallback={<SaveIndicator state={saveState} onRetry={onRetrySave} />}>
+              <HistorySaveIndicator state={saveState} onRetry={onRetrySave} />
+            </SilentErrorBoundary>
             <span className="app-header__divider" aria-hidden="true" />
           </>
         ) : null}
@@ -320,36 +383,16 @@ export function AppHeader({
         ) : null}
 
         {routeProjectId ? (
-          <IconButton
-            label="Histórico"
+          <Button
             variant="outline"
-            className="app-header__icon"
-            onClick={openHistory}
-          >
-            <Clock size={18} />
-          </IconButton>
-        ) : null}
-
-        {routeProjectId && role === 'owner' ? (
-          <IconButton
-            label="Compartilhar"
-            variant="outline"
-            className="app-header__icon"
-            onClick={openShare}
-          >
-            <Share2 size={18} />
-          </IconButton>
-        ) : null}
-
-        {routeProjectId ? (
-          <IconButton
-            label="Verificar documento"
-            variant="outline"
-            className="app-header__icon"
+            className="app-header__action app-header__verify"
+            aria-label="Verificar documento"
+            title="Verificar documento"
+            iconLeft={<ShieldCheck size={17} aria-hidden="true" />}
             onClick={openReview}
           >
-            <ShieldCheck size={18} />
-          </IconButton>
+            Verificar
+          </Button>
         ) : null}
 
         {onOpenSettings ? (
@@ -368,6 +411,59 @@ export function AppHeader({
         {routeProjectId ? (
           <Popover
             align="end"
+            ariaLabel="Mais ações"
+            trigger={(props) => (
+              <Button
+                variant="outline"
+                className="app-header__action app-header__more"
+                aria-label="Mais ações"
+                title="Mais ações"
+                iconLeft={<MoreHorizontal size={18} aria-hidden="true" />}
+                {...props}
+              >
+                Mais
+              </Button>
+            )}
+          >
+            {(close) => (
+              <Menu label="Mais ações">
+                <MenuItem
+                  icon={<ShieldCheck size={16} />}
+                  onSelect={() => {
+                    close();
+                    openReview();
+                  }}
+                >
+                  Verificar documento
+                </MenuItem>
+                <MenuItem
+                  icon={<Clock size={16} />}
+                  onSelect={() => {
+                    close();
+                    openHistory();
+                  }}
+                >
+                  Histórico
+                </MenuItem>
+                {role === 'owner' ? (
+                  <MenuItem
+                    icon={<Share2 size={16} />}
+                    onSelect={() => {
+                      close();
+                      openShare();
+                    }}
+                  >
+                    Compartilhar
+                  </MenuItem>
+                ) : null}
+              </Menu>
+            )}
+          </Popover>
+        ) : null}
+
+        {routeProjectId ? (
+          <Popover
+            align="end"
             ariaLabel="Exportar"
             trigger={(props) => (
               <Button
@@ -376,7 +472,6 @@ export function AppHeader({
                 aria-label="Exportar"
                 title="Exportar"
                 iconLeft={<Download size={17} aria-hidden="true" />}
-                iconRight={<ChevronDown size={15} aria-hidden="true" />}
                 {...props}
               >
                 Exportar
@@ -430,14 +525,6 @@ export function AppHeader({
         ) : null}
         <UserMenu />
       </div>
-      </header>
-      {ReviewDialog && routeProjectId ? (
-        <ReviewDialog
-          open={reviewOpen}
-          onClose={() => setReviewOpen(false)}
-          projectId={routeProjectId}
-        />
-      ) : null}
-    </>
+    </header>
   );
 }

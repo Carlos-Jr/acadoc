@@ -4,10 +4,12 @@ import { Link } from 'react-router';
 import {
   ArrowRight,
   Copy,
+  FileText,
   MoreHorizontal,
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -53,21 +55,15 @@ const TEMPLATE_SHORT_LABELS: Record<ProjectSummary['template'], string> = {
 
 function ProjectsIllustration() {
   return (
-    <svg
-      className="empty-state__illustration"
-      viewBox="0 0 180 132"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <rect x="28" y="10" width="86" height="112" rx="10" fill="var(--surface)" stroke="var(--border-strong)" />
-      <rect x="44" y="28" width="54" height="8" rx="4" fill="var(--accent-soft-strong)" />
-      <rect x="44" y="48" width="46" height="5" rx="2.5" fill="var(--border-strong)" />
-      <rect x="44" y="62" width="54" height="5" rx="2.5" fill="var(--border-strong)" />
-      <rect x="44" y="76" width="38" height="5" rx="2.5" fill="var(--border-strong)" />
-      <rect x="44" y="96" width="54" height="5" rx="2.5" fill="var(--border)" />
-      <circle cx="132" cy="96" r="24" fill="var(--accent)" />
-      <path d="M132 86v20M122 96h20" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
-    </svg>
+    <div className="empty-state__illustration projects-illustration" aria-hidden="true">
+      <Sparkles className="projects-illustration__spark" size={20} strokeWidth={1.8} />
+      <span className="projects-illustration__paper">
+        <FileText size={62} strokeWidth={1.35} />
+      </span>
+      <span className="projects-illustration__badge">
+        <Plus size={18} strokeWidth={2.6} />
+      </span>
+    </div>
   );
 }
 

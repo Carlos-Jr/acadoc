@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Config } from '../config.js';
 import { listChapters } from '../db/chapters.js';
 import { imageFilePath } from '../storage/image-files.js';
+import { pruneOrphanAttachments } from './attachments.js';
 import { listBlobHashes } from './blobs.js';
 import { readChapterContent, readTree } from './tree.js';
 import { collectImageIds } from './words.js';
@@ -215,5 +216,8 @@ export function pruneHistory(db: DatabaseSync, options: PruneOptions = {}): void
   const now = options.now?.() ?? new Date();
   pruneCommits(db, now);
   pruneBlobs(db);
-  if (options.config) pruneDeletedImageFiles(db, options.config);
+  if (options.config) {
+    pruneDeletedImageFiles(db, options.config);
+    pruneOrphanAttachments(db, options.config);
+  }
 }

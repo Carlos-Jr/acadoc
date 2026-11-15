@@ -75,11 +75,30 @@ export interface CreateProjectRequest { title: string; template: TemplateId; lan
 // POST   /api/projects/:id/chapters            body { title: string; kind?: ChapterKind } -> 201 { chapter: Chapter }
 // GET    /api/projects/:id/chapters/:cid       -> 200 { chapter: Chapter }
 // PATCH  /api/projects/:id/chapters/:cid       body UpdateChapterRequest -> 200 { chapter: Chapter }
+//        Controle otimista: quando `baseUpdatedAt` é enviado e não corresponde ao
+//        `updatedAt` atual do capítulo, responde 409 { error: 'conflict', message, chapter }
+//        com a versão atual, sem gravar nada (o cliente recarrega e avisa o usuário).
 // DELETE /api/projects/:id/chapters/:cid       -> 204
 // PUT    /api/projects/:id/chapters/order      body { ids: string[] } -> 200 { chapters: ChapterSummary[] }
-export type { CommitTrigger, ProjectCommit, ProjectSnapshot, SnapshotChapter } from './types.js';
+export type {
+  CommitTrigger, ProjectCommit, ProjectSnapshot, SnapshotBibEntry, SnapshotChapter,
+} from './types.js';
 
-export interface UpdateChapterRequest { title?: string; content?: ChapterContent; included?: boolean; kind?: ChapterKind; wordGoal?: number | null; notes?: string }
+export interface UpdateChapterRequest {
+  title?: string;
+  content?: ChapterContent;
+  included?: boolean;
+  kind?: ChapterKind;
+  wordGoal?: number | null;
+  notes?: string;
+  /**
+   * Versão do capítulo usada como base do salvamento (o `updatedAt` recebido pelo
+   * cliente, em ISO 8601). Opcional para compatibilidade; quando presente e
+   * diferente da versão atual, o PATCH é recusado com 409 `conflict` e o corpo
+   * traz o capítulo atual.
+   */
+  baseUpdatedAt?: string;
+}
 
 // --- Histórico do projeto (controle de versão automático) -----------------------
 // Cada ponto (ProjectCommit) é uma fotografia do projeto inteiro: capítulos, configurações, bibliografia e siglas.

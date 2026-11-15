@@ -5,6 +5,7 @@ import type { FastifyInstance } from 'fastify';
 
 import { projectBuildDir, type Config } from '../config.js';
 import type { Guards } from '../auth/guard.js';
+import { listAcronyms } from '../db/acronyms.js';
 import { listBibEntries } from '../db/bib.js';
 import { listChapters } from '../db/chapters.js';
 import {
@@ -66,6 +67,8 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
         path: imageFilePath(config, projectId, image.storedName),
       }));
       const bib = listBibEntries(db, projectId);
+      // As siglas do projeto alimentam a expansão da primeira ocorrência no PDF.
+      const acronyms = listAcronyms(db, projectId);
       const workDir = projectBuildDir(config, projectId, jobId);
 
       await mkdir(workDir, { recursive: true });
@@ -75,6 +78,7 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
         chapters,
         images,
         bib,
+        acronyms,
         workDir,
         config: compilerConfig,
       };

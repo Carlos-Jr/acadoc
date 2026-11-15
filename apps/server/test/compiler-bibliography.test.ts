@@ -65,7 +65,7 @@ describe('bibToCslJson', () => {
     expect(item?.issued).toEqual({ 'date-parts': [[2020]] });
   });
 
-  it('usa o booktitle dos anais como evento no estilo ABNT', () => {
+  it('usa o booktitle dos anais como evento no estilo ABNT, sem repetir o nome', () => {
     const [item] = JSON.parse(
       bibToCslJson([
         entry('congresso', 'inproceedings', {
@@ -73,13 +73,33 @@ describe('bibToCslJson', () => {
           title: 'Attention is all you need',
           booktitle: 'Advances in Neural Information Processing Systems',
           year: '2017',
+          pages: '5998--6008',
         }),
       ], 'abnt'),
     ) as CslItem[];
 
     expect(item?.type).toBe('paper-conference');
     expect(item?.event).toBe('Advances in Neural Information Processing Systems');
-    expect(item?.['container-title']).toBe('Advances in Neural Information Processing Systems');
+    // O booktitle já é o nome do evento: repeti-lo em container-title duplicaria
+    // a citação na ABNT ("In: EVENTO. Evento. 2017").
+    expect(item?.['container-title']).toBeUndefined();
+    expect(item?.page).toBe('5998-6008');
+  });
+
+  it('mantém o título dos anais quando o evento tem nome próprio (ABNT)', () => {
+    const [item] = JSON.parse(
+      bibToCslJson([
+        entry('cvpr', 'inproceedings', {
+          title: 'Deep residual learning',
+          booktitle: 'Proceedings of CVPR',
+          eventtitle: 'IEEE Conference on Computer Vision and Pattern Recognition',
+          year: '2016',
+        }),
+      ], 'abnt'),
+    ) as CslItem[];
+
+    expect(item?.event).toBe('IEEE Conference on Computer Vision and Pattern Recognition');
+    expect(item?.['container-title']).toBe('Proceedings of CVPR');
   });
 
   it('mantém o booktitle como container-title nos estilos APA e IEEE', () => {

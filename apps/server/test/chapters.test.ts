@@ -119,3 +119,113 @@ describe('capítulos: tipo, meta de palavras e notas', () => {
     expect(longNotes.statusCode).toBe(400);
   });
 });
+
+describe('capítulos: controle otimista do salvamento', () => {
+  let context: TestContext;
+  let cookie: string;
+  let projectId: string;
+  let chapterId: string;
+
+  function chapterContent(text: string) {
+    return {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+    };
+  }
+
+  async function currentChapter(): Promise<Chapter> {
+    const response = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${projectId}/chapters/${chapterId}`,
+      headers: { cookie },
+    });
+    return response.json<{ chapter: Chapter }>().chapter;
+  }
+
+  function patchChapter(payload: Record<string, unknown>) {
+    return context.app.inject({
+      method: 'PATCH',
+      url: `/api/projects/${projectId}/chapters/${chapterId}`,
+      headers: { cookie },
+      payload,
+    });
+  }
+
+  beforeEach(async () => {
+    context = await createTestContext();
+    ({ cookie } = await login(context.app));
+    const project = await createProject(context.app, cookie);
+    projectId = project.id;
+
+    const response = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${projectId}/chapters`,
+      headers: { cookie },
+    });
+    chapterId = response.json<ChapterList>().chapters[0]?.id ?? '';
+    expect(chapterId).toBeTruthy();
+  });
+
+  afterEach(async () => {
+    await context.close();
+  });
+
+  it('grava quando a versão de origem é a atual', async () => {
+    const base = await currentChapter();
+
+    const response = await patchChapter({
+      content: chapterContent('texto novo'),
+      baseUpdatedAt: base.updatedAt,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<{ chapter: Chapter }>().chapter.content.content?.[0]?.content?.[0]?.text)
+      .toBe('texto novo');
+  });
+
+  it('recusa com 409 quando outra fonte já gravou o capítulo', async () => {
+    const base = await currentChapter();
+
+    // Outra fonte (colaborador, outra aba ou a API) grava a versão B.
+    const first = await patchChapter({ content: chapterContent('versão B') });
+    expect(first.statusCode).toBe(200);
+
+    // A sessão que ainda tinha a versão A tenta salvar por cima.
+    const stale = await patchChapter({
+      content: chapterContent('versão A'),
+      baseUpdatedAt: base.updatedAt,
+    });
+
+    expect(stale.statusCode).toBe(409);
+    const body = stale.json<{ error: string; message: string; chapter: Chapter }>();
+    expect(body.error).toBe('conflict');
+    expect(body.message).toMatch(/alterado em outro lugar/i);
+    // O corpo traz a versão atual, sem sobrescrever o texto de B.
+    expect(body.chapter.updatedAt).toBe(
+      (await currentChapter()).updatedAt,
+    );
+    expect(body.chapter.content.content?.[0]?.content?.[0]?.text).toBe('versão B');
+
+    const saved = await currentChapter();
+    expect(saved.content.content?.[0]?.content?.[0]?.text).toBe('versão B');
+  });
+
+  it('aceita PATCH sem baseUpdatedAt (compatibilidade)', async () => {
+    const response = await patchChapter({ content: chapterContent('sem controle') });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<{ chapter: Chapter }>().chapter.content.content?.[0]?.content?.[0]?.text)
+      .toBe('sem controle');
+  });
+
+  it('não considera conflito a mesma data escrita em outro fuso', async () => {
+    const base = await currentChapter();
+    const sameInstant = new Date(base.updatedAt).toISOString().replace('Z', '+00:00');
+
+    const response = await patchChapter({
+      content: chapterContent('mesma versão'),
+      baseUpdatedAt: sameInstant,
+    });
+
+    expect(response.statusCode).toBe(200);
+  });
+});

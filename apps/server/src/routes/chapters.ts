@@ -33,6 +33,20 @@ import { currentUser, initialChapterContent, loadProjectForUser } from './helper
 /** Intervalo mínimo entre dois pontos automáticos do projeto. */
 const AUTO_COMMIT_INTERVAL_MS = 10 * 60 * 1000;
 
+/**
+ * Compara duas versões ISO do capítulo.
+ *
+ * Datas equivalentes em fusos diferentes não são conflito; valores que não são
+ * datas são comparados como texto.
+ */
+function sameVersion(base: string, current: string): boolean {
+  if (base === current) return true;
+  const baseTime = Date.parse(base);
+  const currentTime = Date.parse(current);
+  if (!Number.isFinite(baseTime) || !Number.isFinite(currentTime)) return false;
+  return baseTime === currentTime;
+}
+
 export interface ChaptersRoutesDeps {
   db: DatabaseSync;
   config: Config;
@@ -81,7 +95,7 @@ export function registerChaptersRoutes(
     return { chapter };
   });
 
-  app.patch('/api/projects/:id/chapters/:cid', authenticated, async (request) => {
+  app.patch('/api/projects/:id/chapters/:cid', authenticated, async (request, reply) => {
     const user = currentUser(request);
     const { id, cid } = request.params as { id: string; cid: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
@@ -89,6 +103,18 @@ export function registerChaptersRoutes(
 
     const existing = findChapter(db, project.id, cid);
     if (!existing) throw notFoundError('Capítulo não encontrado.');
+
+    // Controle otimista: se o cliente salvou a partir de uma versão antiga, o
+    // texto mais novo de outra fonte nunca é sobrescrito em silêncio.
+    if (body.baseUpdatedAt && !sameVersion(body.baseUpdatedAt, existing.updatedAt)) {
+      return reply.status(409).send({
+        error: 'conflict',
+        message:
+          'Este capítulo foi alterado em outro lugar. Carregamos a versão mais recente; ' +
+          'suas últimas alterações continuam no histórico.',
+        chapter: existing,
+      });
+    }
 
     const content = body.content as ChapterContent | undefined;
     const contentChanged =

@@ -4,7 +4,7 @@ import type { EditorView } from '@tiptap/pm/view';
 import { Fragment, Slice } from '@tiptap/pm/model';
 import type { ImageAsset } from '@acadoc/shared';
 import { labelFromFilename } from '../../lib/labels';
-import { insertCitation } from '../insert';
+import { insertCitation, insertCrossRef } from '../insert';
 import { parseTabularData, tabularDataToTable } from '../paste';
 import { clampPosition } from '../menus/anchor';
 import { useEditorMenu } from '../menus/editorMenuStore';
@@ -140,6 +140,13 @@ export function useEditorBehaviors({
           return true;
         }
 
+        const reference = data.getData('application/x-acadoc-ref');
+        if (reference) {
+          event.preventDefault();
+          insertCrossRef(editor, reference);
+          return true;
+        }
+
         const text = data.getData('text/plain');
         if (!text) return false;
         if (insertTableAt(text, view)) {
@@ -168,6 +175,15 @@ export function useEditorBehaviors({
           event.preventDefault();
           editor.chain().focus().setTextSelection(target).run();
           insertCitation(editor, { keys: [citeKey], mode: 'parenthetical', locator: null });
+          return true;
+        }
+
+        // Título arrastado do painel Estrutura → referência cruzada à seção.
+        const reference = event.dataTransfer?.getData('application/x-acadoc-ref');
+        if (reference) {
+          event.preventDefault();
+          editor.chain().focus().setTextSelection(target).run();
+          insertCrossRef(editor, reference);
           return true;
         }
 

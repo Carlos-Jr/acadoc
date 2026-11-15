@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import type {
   BibEntry,
   Chapter,
@@ -636,5 +638,111 @@ describe('histórico do projeto', () => {
       payload: { chapterIds: ['capitulo-inexistente'] },
     });
     expect(response.statusCode).toBe(400);
+  });
+
+  it('guarda o PDF anexado no ponto, restaura junto com a referência e copia no fork', async () => {
+    const pdf = Buffer.from(
+      '%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n',
+      'latin1',
+    );
+
+    const createdEntry = await send({
+      method: 'POST',
+      url: `/api/projects/${project.id}/bib`,
+      payload: { key: 'anexo2024', type: 'article', fields: { title: 'Artigo com PDF' } },
+    });
+    expect(createdEntry.statusCode).toBe(201);
+    const entryId = createdEntry.json<{ entry: BibEntry }>().entry.id;
+
+    const multipart = buildMultipart({
+      filename: 'estudo.pdf',
+      contentType: 'application/pdf',
+      data: pdf,
+    });
+    const upload = await context.app.inject({
+      method: 'PUT',
+      url: `/api/projects/${project.id}/bib/${entryId}/attachment`,
+      headers: { cookie, ...multipart.headers },
+      payload: multipart.payload,
+    });
+    expect(upload.statusCode).toBe(200);
+
+    const point = await baseline('Com anexo');
+
+    // O ponto guarda os metadados do anexo e o identificador da referência.
+    const withAttachment = await snapshot(point.id);
+    expect(withAttachment.bib).toHaveLength(1);
+    expect(withAttachment.bib[0]).toMatchObject({
+      key: 'anexo2024',
+      attachment: { filename: 'estudo.pdf', size: pdf.length },
+    });
+    expect((withAttachment.bib[0] as BibEntry & { id?: string }).id).toBe(entryId);
+
+    // Excluir a referência não apaga o PDF: o ponto ainda o referencia.
+    const removed = await send({
+      method: 'DELETE',
+      url: `/api/projects/${project.id}/bib/${entryId}`,
+    });
+    expect(removed.statusCode).toBe(204);
+    const storedFile = path.join(
+      context.dataDir,
+      'projects',
+      project.id,
+      'attachments',
+      `${entryId}.pdf`,
+    );
+    expect(existsSync(storedFile)).toBe(true);
+
+    // Restaurar o projeto inteiro traz a referência com o anexo.
+    const restore = await send({
+      method: 'POST',
+      url: `/api/projects/${project.id}/commits/${point.id}/restore`,
+      payload: {},
+    });
+    expect(restore.statusCode).toBe(200);
+
+    const bibAfter = await send({ url: `/api/projects/${project.id}/bib` });
+    const restored = bibAfter
+      .json<{ entries: BibEntry[] }>()
+      .entries.find((entry) => entry.key === 'anexo2024');
+    expect(restored?.id).toBe(entryId);
+    expect(restored?.attachment).toMatchObject({ filename: 'estudo.pdf', size: pdf.length });
+
+    const download = await send({
+      url: `/api/projects/${project.id}/bib/${entryId}/attachment`,
+    });
+    expect(download.statusCode).toBe(200);
+    expect(download.rawPayload.equals(pdf)).toBe(true);
+
+    // O fork copia o PDF para o projeto novo, com identificadores próprios.
+    const forked = await send({
+      method: 'POST',
+      url: `/api/projects/${project.id}/commits/${point.id}/fork`,
+      payload: { title: 'Derivado com anexo' },
+    });
+    expect(forked.statusCode).toBe(201);
+    const forkedProject = forked.json<{ project: Project }>().project;
+
+    const forkedBib = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${forkedProject.id}/bib`,
+      headers: { cookie },
+    });
+    const forkedEntry = forkedBib.json<{ entries: BibEntry[] }>().entries[0]!;
+    expect(forkedEntry.attachment).toMatchObject({ filename: 'estudo.pdf', size: pdf.length });
+    expect(forkedEntry.id).not.toBe(entryId);
+
+    const forkedDownload = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${forkedProject.id}/bib/${forkedEntry.id}/attachment`,
+      headers: { cookie },
+    });
+    expect(forkedDownload.statusCode).toBe(200);
+    expect(forkedDownload.rawPayload.equals(pdf)).toBe(true);
+    expect(
+      existsSync(
+        path.join(context.dataDir, 'projects', forkedProject.id, 'attachments', `${forkedEntry.id}.pdf`),
+      ),
+    ).toBe(true);
   });
 });

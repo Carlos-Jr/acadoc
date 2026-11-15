@@ -97,6 +97,7 @@ export function AssistantPopover({
   const [applyError, setApplyError] = useState('');
   const [refinement, setRefinement] = useState('');
   const [showRefinement, setShowRefinement] = useState(false);
+  const autoStarted = useRef(false);
 
   useEffect(() => {
     textareaRef.current?.focus();
@@ -118,7 +119,7 @@ export function AssistantPopover({
   const submit = useCallback(
     (rawInstruction: string) => {
       const effective = rawInstruction.trim() || DEFAULT_INSTRUCTIONS[mode];
-      record(rawInstruction.trim() ? rawInstruction : effective);
+      if (rawInstruction.trim()) record(rawInstruction);
       setApplyError('');
 
       if (mode === 'edit') {
@@ -143,6 +144,15 @@ export function AssistantPopover({
     },
     [assistant, caption, chapterId, editor, figure, mode, position, record, serialized],
   );
+
+  // Legenda: a sugestão é gerada assim que o popover abre. A instrução é
+  // opcional e serve para refinar depois; exigir texto antes do primeiro
+  // resultado atrapalharia o fluxo de quem só quer uma legenda pronta.
+  useEffect(() => {
+    if (mode !== 'caption' || !figure || autoStarted.current) return;
+    autoStarted.current = true;
+    submit(DEFAULT_INSTRUCTIONS.caption);
+  }, [figure, mode, submit]);
 
   const accept = useCallback(() => {
     const current = assistant.suggestion;
@@ -479,20 +489,62 @@ export function AssistantPopover({
 
             <div className="assistant-refine">
               <div className="assistant-chips">
-                <button
-                  type="button"
-                  className="assistant-chip assistant-chip--action"
-                  onClick={() => void assistant.refine('Deixar o texto mais curto, sem perder o sentido.')}
-                >
-                  Mais curto
-                </button>
-                <button
-                  type="button"
-                  className="assistant-chip assistant-chip--action"
-                  onClick={() => void assistant.refine('Deixar o texto mais formal.')}
-                >
-                  Mais formal
-                </button>
+                {mode === 'caption' ? (
+                  <>
+                    <button
+                      type="button"
+                      className="assistant-chip assistant-chip--action"
+                      onClick={() =>
+                        void assistant.refine(
+                          'Deixar a legenda mais curta, mantendo o sentido e o que a figura mostra.',
+                        )
+                      }
+                    >
+                      Mais curta
+                    </button>
+                    <button
+                      type="button"
+                      className="assistant-chip assistant-chip--action"
+                      onClick={() =>
+                        void assistant.refine(
+                          'Deixar a legenda mais descritiva, detalhando o que a figura mostra.',
+                        )
+                      }
+                    >
+                      Mais descritiva
+                    </button>
+                    <button
+                      type="button"
+                      className="assistant-chip assistant-chip--action"
+                      onClick={() =>
+                        void assistant.refine(
+                          language === 'en'
+                            ? 'Traduzir a legenda para o português do Brasil.'
+                            : 'Traduzir a legenda para o inglês acadêmico.',
+                        )
+                      }
+                    >
+                      {language === 'en' ? 'Em português' : 'Em inglês'}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="assistant-chip assistant-chip--action"
+                      onClick={() => void assistant.refine('Deixar o texto mais curto, sem perder o sentido.')}
+                    >
+                      Mais curto
+                    </button>
+                    <button
+                      type="button"
+                      className="assistant-chip assistant-chip--action"
+                      onClick={() => void assistant.refine('Deixar o texto mais formal.')}
+                    >
+                      Mais formal
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   className="assistant-chip assistant-chip--action"

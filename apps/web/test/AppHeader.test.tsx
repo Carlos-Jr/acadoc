@@ -146,8 +146,8 @@ describe('AppHeader: exportar e compartilhar', () => {
     window.addEventListener('acadoc:open-share', listener);
     renderHeader();
 
-    const share = await screen.findByRole('button', { name: 'Compartilhar' });
-    await userEventSetup.click(share);
+    await userEventSetup.click(await screen.findByRole('button', { name: 'Mais ações' }));
+    await userEventSetup.click(screen.getByRole('menuitem', { name: 'Compartilhar' }));
 
     expect(listener).toHaveBeenCalledTimes(1);
     const event = listener.mock.calls[0]?.[0] as CustomEvent<{ projectId: string }>;
@@ -156,21 +156,24 @@ describe('AppHeader: exportar e compartilhar', () => {
   });
 
   it('oculta Compartilhar do revisor e mostra o modo revisão', async () => {
+    const userEventSetup = userEvent.setup();
     mockProject(buildProject('reviewer'));
     renderHeader();
 
     expect(await screen.findByText('Modo revisão')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Compartilhar' })).not.toBeInTheDocument();
+    await userEventSetup.click(screen.getByRole('button', { name: 'Mais ações' }));
+    expect(screen.queryByRole('menuitem', { name: 'Compartilhar' })).not.toBeInTheDocument();
   });
 
-  it('abre o histórico pelo botão do cabeçalho', async () => {
+  it('abre o histórico pelo menu do cabeçalho', async () => {
     const userEventSetup = userEvent.setup();
     mockProject(buildProject());
     const listener = vi.fn();
     window.addEventListener('acadoc:open-history', listener);
     renderHeader();
 
-    await userEventSetup.click(await screen.findByRole('button', { name: 'Histórico' }));
+    await userEventSetup.click(await screen.findByRole('button', { name: 'Mais ações' }));
+    await userEventSetup.click(screen.getByRole('menuitem', { name: 'Histórico' }));
 
     expect(listener).toHaveBeenCalledTimes(1);
     window.removeEventListener('acadoc:open-history', listener);
@@ -179,13 +182,18 @@ describe('AppHeader: exportar e compartilhar', () => {
   it('abre a verificação do documento', async () => {
     const userEventSetup = userEvent.setup();
     mockProject(buildProject());
+    const listener = vi.fn();
+    window.addEventListener('acadoc:open-review', listener);
     renderHeader();
 
     await userEventSetup.click(
       await screen.findByRole('button', { name: 'Verificar documento' }),
     );
 
-    expect(await screen.findByRole('dialog', { name: 'Verificar documento' })).toBeInTheDocument();
+    expect(listener).toHaveBeenCalledTimes(1);
+    const event = listener.mock.calls[0]?.[0] as CustomEvent<{ projectId: string }>;
+    expect(event.detail.projectId).toBe('p1');
+    window.removeEventListener('acadoc:open-review', listener);
   });
 });
 
@@ -195,7 +203,8 @@ describe('AppHeader: estado de salvamento', () => {
     renderHeader('/', { saveState: 'saved' });
 
     expect(screen.getByRole('status', { name: 'Salvo' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mais ações' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Exportar' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Compartilhar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Verificar documento' })).not.toBeInTheDocument();
   });
 });

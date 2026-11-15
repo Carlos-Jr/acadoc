@@ -29,6 +29,19 @@ import type {
 
 const API_BASE = '/api';
 
+/**
+ * Evento disparado quando a API responde 401 fora da tela de login.
+ * A camada de autenticação escuta, limpa o estado e leva ao login guardando a
+ * rota de retorno. O próprio login fica de fora para não criar um laço.
+ */
+export const UNAUTHORIZED_EVENT = 'acadoc:unauthorized';
+
+function notifyUnauthorized(path: string): void {
+  if (typeof window === 'undefined') return;
+  if (path === '/auth/login') return;
+  window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: { path } }));
+}
+
 /** Corpo de erro devolvido pela API. */
 interface ApiErrorBody {
   error?: string;
@@ -87,6 +100,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 
   if (!response.ok) {
+    if (response.status === 401) notifyUnauthorized(path);
     let bodyError: ApiErrorBody = {};
     try {
       bodyError = (await response.json()) as ApiErrorBody;
@@ -176,6 +190,13 @@ export function exportUrl(projectId: string, format: 'docx' | 'zip'): string {
 
 // --- Capítulos ------------------------------------------------------------
 
+/**
+ * Corpo de atualização do capítulo com controle otimista: `baseUpdatedAt` é o
+ * `updatedAt` do conteúdo carregado e permite ao servidor recusar (409) um
+ * salvamento sobre uma versão mais nova.
+ */
+export type UpdateChapterBody = UpdateChapterRequest & { baseUpdatedAt?: string };
+
 export const chaptersApi = {
   list: (projectId: string) =>
     request<{ chapters: ChapterSummary[] }>(`/projects/${encode(projectId)}/chapters`),
@@ -188,7 +209,7 @@ export const chaptersApi = {
     request<{ chapter: Chapter }>(
       `/projects/${encode(projectId)}/chapters/${encode(chapterId)}`,
     ),
-  update: (projectId: string, chapterId: string, body: UpdateChapterRequest) =>
+  update: (projectId: string, chapterId: string, body: UpdateChapterBody) =>
     request<{ chapter: Chapter }>(
       `/projects/${encode(projectId)}/chapters/${encode(chapterId)}`,
       { method: 'PATCH', json: body },
@@ -203,11 +224,19 @@ export const chaptersApi = {
       { method: 'PUT', json: { ids } },
     ),
   /** Salvamento de emergência ao fechar a aba (não espera resposta). */
-  saveKeepalive: (projectId: string, chapterId: string, content: ChapterContent) => {
+  saveKeepalive: (
+    projectId: string,
+    chapterId: string,
+    content: ChapterContent,
+    baseUpdatedAt?: string,
+  ) => {
     void fetch(`${API_BASE}/projects/${encode(projectId)}/chapters/${encode(chapterId)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({
+        content,
+        ...(baseUpdatedAt ? { baseUpdatedAt } : {}),
+      }),
       credentials: 'include',
       keepalive: true,
     }).catch(() => undefined);

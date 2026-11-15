@@ -9,7 +9,7 @@ import {
   type Project,
 } from '@acadoc/shared';
 import { bibToCslJson } from './bibliography.js';
-import { buildDocumentMarkdown } from './chapters.js';
+import { buildDocumentMarkdown, documentNumbering } from './chapters.js';
 import { metadataToYaml, type BuildMetadata } from './metadata.js';
 import { prepareImages } from './images.js';
 import { exists, runProcess } from './process.js';
@@ -139,6 +139,7 @@ export async function exportZip(input: CompileInput): Promise<ExportResult> {
   const language = project.settings.language ?? 'pt-BR';
   const ordered = orderChapters(chapters);
   const labelKinds = collectLabels(chapters.map((chapter) => chapter.content));
+  const numbering = documentNumbering(ordered);
   const acronymState = { seen: new Set<string>() };
 
   const entries: ZipEntry[] = [];
@@ -149,6 +150,7 @@ export async function exportZip(input: CompileInput): Promise<ExportResult> {
     const body = docToMarkdown(chapter.content, {
       images: prepared.images,
       labelKinds,
+      numbering,
       acronyms: input.acronyms ?? [],
       acronymState,
       language,

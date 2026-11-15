@@ -4,13 +4,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ChapterContent, ChapterSummary, Project } from '@acadoc/shared';
 
 import { projectImagesDir } from '../src/config.js';
+import { insertBibEntry, setBibAttachment } from '../src/db/bib.js';
 import { deleteImage, insertImage } from '../src/db/images.js';
 import { totalBlobBytes } from '../src/history/blobs.js';
 import { createCommit } from '../src/history/commits.js';
-import {
-  pruneHistory,
-  selectRetainedCommits,
-} from '../src/history/retention.js';
+import { pruneHistory, selectRetainedCommits } from '../src/history/retention.js';
+import { readBib, readTree } from '../src/history/tree.js';
+import { projectAttachmentsDir } from '../src/storage/attachments.js';
 import {
   createProject,
   createTestContext,
@@ -217,5 +217,87 @@ describe('retenção do histórico', () => {
     expect(rows.map((row) => row.id)).toEqual([recentImageId]);
     expect(existsSync(path.join(imagesDir, `${oldImageId}.png`))).toBe(false);
     expect(existsSync(path.join(imagesDir, `${recentImageId}.png`))).toBe(true);
+  });
+
+  it('mantém o PDF anexado enquanto um ponto retido o referencia', () => {
+    const attachmentsDir = projectAttachmentsDir(context.config, project.id);
+    mkdirSync(attachmentsDir, { recursive: true });
+
+    const oldBibId = 'ref-antiga';
+    const recentBibId = 'ref-recente';
+    const attachment = (filename: string) => ({
+      filename,
+      size: 8,
+      uploadedAt: NOW.toISOString(),
+    });
+
+    for (const [id, filename] of [
+      [oldBibId, 'antiga.pdf'],
+      [recentBibId, 'recente.pdf'],
+    ] as const) {
+      writeFileSync(path.join(attachmentsDir, `${id}.pdf`), Buffer.from('%PDF-1.4'));
+      insertBibEntry(context.db, {
+        id,
+        projectId: project.id,
+        key: id,
+        type: 'article',
+        fields: { title: filename },
+        attachment: attachment(filename),
+      });
+    }
+
+    // Dois pontos no mesmo dia: o mais antigo (com o anexo antigo) é podado.
+    const oldPoint = commitAt('2026-01-01T09:00:00.000Z');
+    context.db.prepare('DELETE FROM bib_entries WHERE id = ?').run(oldBibId);
+    const recentPoint = commitAt('2026-01-01T10:00:00.000Z');
+
+    pruneHistory(context.db, { now: () => NOW, config: context.config });
+
+    const kept = new Set(remainingIds());
+    expect(kept.has(recentPoint)).toBe(true);
+    expect(kept.has(oldPoint)).toBe(false);
+
+    expect(existsSync(path.join(attachmentsDir, `${oldBibId}.pdf`))).toBe(false);
+    expect(existsSync(path.join(attachmentsDir, `${recentBibId}.pdf`))).toBe(true);
+
+    // Sem nenhum ponto referenciando o arquivo, ele também sai na poda seguinte.
+    context.db.prepare('DELETE FROM bib_entries WHERE id = ?').run(recentBibId);
+    context.db.prepare('DELETE FROM commits WHERE project_id = ?').run(project.id);
+    pruneHistory(context.db, { now: () => NOW, config: context.config });
+    expect(existsSync(path.join(attachmentsDir, `${recentBibId}.pdf`))).toBe(false);
+  });
+
+  it('guarda os metadados do anexo no ponto e os descarta quando o arquivo sumiu', () => {
+    const attachmentsDir = projectAttachmentsDir(context.config, project.id);
+    mkdirSync(attachmentsDir, { recursive: true });
+
+    const bibId = 'ref-com-anexo';
+    insertBibEntry(context.db, {
+      id: bibId,
+      projectId: project.id,
+      key: 'anexo',
+      type: 'article',
+      fields: { title: 'Com anexo' },
+      attachment: { filename: 'estudo.pdf', size: 8, uploadedAt: NOW.toISOString() },
+    });
+    setBibAttachment(context.db, project.id, bibId, {
+      filename: 'estudo.pdf',
+      size: 8,
+      uploadedAt: NOW.toISOString(),
+    });
+
+    const commitId = commitAt('2026-06-01T10:00:00.000Z');
+    const treeRow = context.db
+      .prepare('SELECT tree_hash FROM commits WHERE id = ?')
+      .get(commitId) as { tree_hash: string };
+    const tree = readTree(context.db, treeRow.tree_hash);
+    expect(tree).not.toBeNull();
+
+    const stored = readBib(context.db, tree!.bibHash);
+    expect(stored?.[0]).toMatchObject({
+      id: bibId,
+      key: 'anexo',
+      attachment: { filename: 'estudo.pdf', size: 8 },
+    });
   });
 });

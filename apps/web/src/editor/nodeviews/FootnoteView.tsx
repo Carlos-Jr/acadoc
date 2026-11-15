@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewWrapper, useEditorState } from '@tiptap/react';
 import { Trash2 } from 'lucide-react';
@@ -9,12 +9,18 @@ import { footnoteNumberAt } from '../numbering';
  * Nota de rodapé: número sobrescrito no texto; clicar abre o campo de edição
  * junto do número. A numeração acompanha o capítulo em tempo real (ignora
  * notas removidas).
+ *
+ * Uma nota recém-inserida abre já em edição e com o campo focado; Enter ou Esc
+ * confirma o texto e devolve o cursor para depois da nota. Confirmar uma nota
+ * vazia remove o nó, sem deixar resíduo no texto.
  */
 export function FootnoteView({ node, updateAttributes, deleteNode, getPos, editor }: NodeViewProps) {
   const text = typeof node.attrs.text === 'string' ? node.attrs.text : '';
   const [open, setOpen] = useState(text.trim().length === 0);
   const [draft, setDraft] = useState(text);
   const anchorRef = useRef<HTMLSpanElement | null>(null);
+  const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const closing = useRef(false);
 
   const number = useEditorState({
     editor,
@@ -25,6 +31,85 @@ export function FootnoteView({ node, updateAttributes, deleteNode, getPos, edito
   useEffect(() => {
     setDraft(text);
   }, [text]);
+
+  // O nó acabou de ser inserido (ou o usuário clicou no número): o campo de
+  // texto recebe o foco e o cursor fica no fim do texto existente.
+  useEffect(() => {
+    if (!open) return;
+    const focus = () => {
+      const element = fieldRef.current;
+      if (!element) return;
+      element.focus({ preventScroll: true });
+      const end = element.value.length;
+      try {
+        element.setSelectionRange(end, end);
+      } catch {
+        // Alguns navegadores de teste não expõem setSelectionRange.
+      }
+    };
+    const frame = window.requestAnimationFrame(focus);
+    const timer = window.setTimeout(focus, 40);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [open]);
+
+  const position = useCallback((): number | null => {
+    if (typeof getPos !== 'function') return null;
+    const value = getPos();
+    return typeof value === 'number' ? value : null;
+  }, [getPos]);
+
+  /** Coloca o cursor logo depois da nota (fim do trecho). */
+  const focusAfterNote = useCallback(
+    (pos: number | null) => {
+      const after = pos === null ? null : pos + node.nodeSize;
+      window.requestAnimationFrame(() => {
+        if (editor.isDestroyed) return;
+        const target =
+          after === null
+            ? editor.state.selection.from
+            : Math.min(Math.max(0, after), editor.state.doc.content.size);
+        editor.chain().focus().setTextSelection(target).run();
+      });
+    },
+    [editor, node.nodeSize],
+  );
+
+  const confirm = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
+    const pos = position();
+    const value = draft.trim();
+    setOpen(false);
+    if (!value) {
+      // Nota vazia não fica no documento: remove e deixa o cursor no lugar.
+      deleteNode();
+      window.requestAnimationFrame(() => {
+        if (editor.isDestroyed) return;
+        const target =
+          pos === null
+            ? editor.state.selection.from
+            : Math.min(Math.max(0, pos), editor.state.doc.content.size);
+        editor.chain().focus().setTextSelection(target).run();
+      });
+    } else {
+      updateAttributes({ text: value });
+      focusAfterNote(pos);
+    }
+    window.setTimeout(() => {
+      closing.current = false;
+    }, 0);
+  }, [deleteNode, draft, editor, focusAfterNote, position, updateAttributes]);
+
+  const close = useCallback(() => {
+    if (draft.trim() !== text.trim()) confirm();
+    else {
+      setOpen(false);
+      focusAfterNote(position());
+    }
+  }, [confirm, draft, focusAfterNote, position, text]);
 
   const anchor = () => {
     const element = anchorRef.current;
@@ -42,7 +127,10 @@ export function FootnoteView({ node, updateAttributes, deleteNode, getPos, edito
           aria-label={`Nota de rodapé ${number || ''}`.trim()}
           title={text || 'Nota de rodapé'}
           onMouseDown={(event) => event.stopPropagation()}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            if (open) close();
+            else setOpen(true);
+          }}
         >
           {number || '•'}
         </button>
@@ -55,10 +143,11 @@ export function FootnoteView({ node, updateAttributes, deleteNode, getPos, edito
           ariaLabel="Editar nota de rodapé"
           className="footnote-popover"
           minWidth={300}
-          onClose={() => setOpen(false)}
+          onClose={close}
         >
           <div className="footnote-popover__header">Nota de rodapé</div>
           <textarea
+            ref={fieldRef}
             className="footnote-popover__text"
             aria-label="Texto da nota de rodapé"
             placeholder="Escreva a nota que aparecerá no pé da página"
@@ -67,9 +156,9 @@ export function FootnoteView({ node, updateAttributes, deleteNode, getPos, edito
             autoFocus
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Escape') {
+              if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
-                setOpen(false);
+                confirm();
               }
             }}
           />
@@ -87,10 +176,7 @@ export function FootnoteView({ node, updateAttributes, deleteNode, getPos, edito
             <button
               type="button"
               className="btn btn--primary btn--sm"
-              onClick={() => {
-                updateAttributes({ text: draft.trim() });
-                setOpen(false);
-              }}
+              onClick={confirm}
             >
               Salvar nota
             </button>

@@ -120,3 +120,26 @@ export async function mockRequests(request: APIRequestContext): Promise<any[]> {
 export function editorContent(page: Page) {
   return page.locator('.ProseMirror[contenteditable]').first();
 }
+
+/**
+ * Aciona uma ação do cabeçalho pelo nome, esteja ela visível como botão ou dentro do menu "Mais ações".
+ */
+export async function headerAction(page: Page, name: string): Promise<void> {
+  const button = page.getByRole('button', { name, exact: true });
+  if (await button.first().isVisible().catch(() => false)) {
+    await button.first().click();
+    return;
+  }
+  await page.getByRole('button', { name: 'Mais ações' }).click();
+  await page.getByRole('menuitem', { name, exact: true }).click();
+}
+
+/** Abre a paleta de comandos pelo atalho e executa o primeiro resultado da busca. */
+export async function runCommand(page: Page, query: string): Promise<void> {
+  await page.keyboard.press('Control+k');
+  const palette = page.getByRole('dialog', { name: 'Paleta de comandos' });
+  await expect(palette).toBeVisible();
+  await palette.getByRole('combobox').or(palette.getByRole('textbox')).first().fill(query);
+  await page.keyboard.press('Enter');
+  await expect(palette).toBeHidden();
+}

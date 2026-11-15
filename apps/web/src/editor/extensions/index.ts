@@ -1,4 +1,4 @@
-import type { Extensions } from '@tiptap/core';
+import type { Editor, Extensions } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Highlight from '@tiptap/extension-highlight';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -29,6 +29,19 @@ export interface EditorExtensionsOptions {
   placeholder?: string;
 }
 
+/** O capítulo tem dicas da estrutura guiada? */
+function hasWritingHint(editor: Editor): boolean {
+  let found = false;
+  editor.state.doc.descendants((node) => {
+    if (node.type.name === 'hint') {
+      found = true;
+      return false;
+    }
+    return !found;
+  });
+  return found;
+}
+
 /**
  * Lista de extensões do editor de capítulos.
  *
@@ -53,7 +66,12 @@ export function createEditorExtensions(options: EditorExtensionsOptions = {}): E
     Subscript,
     Superscript,
     Placeholder.configure({
-      placeholder: options.placeholder ?? 'Comece a escrever ou use / para inserir um elemento…',
+      placeholder:
+        options.placeholder ??
+        (({ editor, node }) =>
+          node.type.name === 'paragraph' && hasWritingHint(editor)
+            ? 'Escreva aqui…'
+            : 'Comece a escrever ou use / para inserir um elemento…'),
     }),
     AcademicTable.configure({ resizable: false }),
     TableRow,

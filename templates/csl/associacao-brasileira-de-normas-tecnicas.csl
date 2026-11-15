@@ -241,7 +241,8 @@ autores, exceto em arquivos do tipo 'artigo de jornal, artigo de revista, artigo
     </choose>
   </macro>
   <!--A macro 'event' sera utilizada em arquivos do tipo Evento/Conferencia. Ela e responsavel por mostrar o nome da conferencia, que tera formatacao
-em caixa alta. Utiliza-se antes do nome da conferencia a expressao "In". Segundo a regra da ABNT ela deve ser em fonte normal-->
+em caixa alta. Utiliza-se antes do nome da conferencia a expressao "In". Segundo a regra da ABNT ela deve ser em fonte normal.
+Nos trabalhos em anais (paper-conference) o bloco proprio imprime o nome do evento uma unica vez, seguido do ano e dos anais.-->
   <macro name="event">
     <choose>
       <if variable="event">
@@ -618,26 +619,59 @@ em caixa alta. Utiliza-se antes do nome da conferencia a expressao "In". Segundo
           <!--Autor-->
           <text macro="title" suffix=". "/>
           <!--Titulo-->
-          <!--In:-->
-          <text term="in" font-style="italic" text-case="capitalize-first" suffix=": "/>
-          <text macro="container-contributors"/>
-          <!--Nomes de editore-->
-          <text macro="secondary-contributors" suffix=". "/>
-          <text macro="container-title"/>
-          <!--Titulo da publicacao-->
-          <text variable="collection-title" prefix=": " suffix="."/>
-          <text macro="locators"/>
-          <!--Dados complementares "pagina, volume"-->
-          <group delimiter=". ">
-            <text macro="event"/>
-            <!--Nome do evento, conferencia-->
-          </group>
-          <text variable="publisher-place" suffix=": "/>
-          <!--Local-->
-          <text variable="publisher" suffix=", "/>
-          <!--Editor-->
-          <text macro="issued" suffix=". "/>
-          <!--Data-->
+          <choose>
+            <if variable="event container-title" match="any">
+              <!--In:-->
+              <text term="in" font-style="italic" text-case="capitalize-first" suffix=": "/>
+              <text macro="secondary-contributors" suffix=". "/>
+              <!--Nomes dos editores-->
+              <choose>
+                <if variable="event">
+                  <!--Nome do evento (uma vez, na grafia original) e o ano-->
+                  <group delimiter=", ">
+                    <text variable="event"/>
+                    <text macro="issued-year"/>
+                  </group>
+                  <group delimiter=". " prefix=". ">
+                    <choose>
+                      <if variable="container-title">
+                        <!--Titulo dos anais, quando diferente do nome do evento-->
+                        <text variable="container-title" font-weight="bold"/>
+                      </if>
+                      <else>
+                        <group>
+                          <text value="Anais" font-weight="bold"/>
+                          <text value=" [...]"/>
+                        </group>
+                      </else>
+                    </choose>
+                    <text variable="collection-title"/>
+                    <!--Local e editora, quando informados-->
+                    <group delimiter=": ">
+                      <text variable="publisher-place"/>
+                      <text variable="publisher"/>
+                    </group>
+                    <!--Paginas do trabalho-->
+                    <text variable="page" prefix="p. "/>
+                  </group>
+                  <text value="."/>
+                </if>
+                <else>
+                  <!--Sem nome de evento: titulo dos anais, data e paginas-->
+                  <text variable="container-title"/>
+                  <group delimiter=", ">
+                    <text macro="issued"/>
+                    <text variable="page" prefix="p. "/>
+                  </group>
+                  <text value="."/>
+                </else>
+              </choose>
+            </if>
+            <else>
+              <text macro="issued" suffix="."/>
+              <text variable="page" prefix=" p. " suffix="."/>
+            </else>
+          </choose>
           <text macro="access"/>
           <!--URL, data do acesso-->
         </else-if>

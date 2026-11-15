@@ -150,6 +150,41 @@ describe('compilação', () => {
     expect(download.headers['content-disposition']).toContain('attachment');
   });
 
+  it('envia as siglas do projeto ao compilador', async () => {
+    const { cookie } = await login(context.app);
+    const project = await createProject(context.app, cookie);
+
+    const created = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/acronyms`,
+      headers: { cookie },
+      payload: { key: 'LLM', long: 'Large Language Model' },
+    });
+    expect(created.statusCode).toBe(201);
+
+    let received: CompileInput | null = null;
+    compileMock.mockImplementation(async (input) => {
+      received = input;
+      await mkdir(input.workDir, { recursive: true });
+      const pdfPath = path.join(input.workDir, 'documento.pdf');
+      await writeFile(pdfPath, Buffer.from('%PDF-1.4\n'));
+      return { ok: true, pdfPath };
+    });
+
+    const started = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/compile`,
+      headers: { cookie },
+    });
+    const jobId = started.json<{ job: CompileJob }>().job.id;
+    await waitForJob(context, cookie, project.id, jobId);
+
+    const input = received as CompileInput | null;
+    expect(input?.acronyms).toEqual([
+      expect.objectContaining({ key: 'LLM', long: 'Large Language Model' }),
+    ]);
+  });
+
   it('registra a mensagem amigável quando a compilação falha', async () => {
     const { cookie } = await login(context.app);
     const project = await createProject(context.app, cookie);
@@ -225,6 +260,8 @@ describe('compilação', () => {
     });
     const firstJob = first.json<{ job: CompileJob }>().job;
     await waitForStatus(context, cookie, project.id, firstJob.id, 'running');
+    // O status 'running' é gravado antes de o compilador ser chamado.
+    await vi.waitFor(() => expect(finish).not.toBeNull());
 
     const second = await context.app.inject({
       method: 'POST',

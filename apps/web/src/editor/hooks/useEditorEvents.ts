@@ -41,6 +41,18 @@ function flash(editor: Editor, position: number): void {
 export function useScrollToTarget(editor: Editor | null): void {
   useEffect(() => {
     if (!editor) return;
+    let clearFlash: number | null = null;
+
+    const highlightRange = (from: number, to: number) => {
+      editor.chain().focus().setTextSelection({ from, to }).scrollIntoView().run();
+      editor.commands.flashCommentRange(from, to);
+      flash(editor, from);
+      if (clearFlash !== null) window.clearTimeout(clearFlash);
+      clearFlash = window.setTimeout(() => {
+        clearFlash = null;
+        if (!editor.isDestroyed) editor.commands.clearCommentFlash();
+      }, 1600);
+    };
 
     const onScrollTo = (event: Event) => {
       const detail = (
@@ -54,6 +66,20 @@ export function useScrollToTarget(editor: Editor | null): void {
         }>
       ).detail;
       if (!detail) return;
+
+      // Trecho comentado: a âncora por citação acha a posição exata mesmo que
+      // o comentário não esteja na lista aberta; o destaque fica visível.
+      if (detail.quote) {
+        const range = locateAnchor(editor.state.doc, {
+          quote: detail.quote,
+          prefix: detail.prefix ?? '',
+          suffix: detail.suffix ?? '',
+        });
+        if (range) {
+          highlightRange(range.from, range.to);
+          return;
+        }
+      }
 
       if (detail.commentId) {
         const element = editor.view.dom.querySelector<HTMLElement>(
@@ -71,19 +97,6 @@ export function useScrollToTarget(editor: Editor | null): void {
       if (typeof detail.pos === 'number') position = detail.pos;
       else if (detail.label) position = findLabelPosition(editor, detail.label);
 
-      if (position === null && detail.quote) {
-        const range = locateAnchor(editor.state.doc, {
-          quote: detail.quote,
-          prefix: detail.prefix ?? '',
-          suffix: detail.suffix ?? '',
-        });
-        if (range) {
-          editor.chain().setTextSelection(range).scrollIntoView().run();
-          flash(editor, range.from);
-        }
-        return;
-      }
-
       if (position === null) return;
 
       const clamped = Math.min(Math.max(0, position), editor.state.doc.content.size);
@@ -92,7 +105,10 @@ export function useScrollToTarget(editor: Editor | null): void {
     };
 
     window.addEventListener('acadoc:scroll-to', onScrollTo);
-    return () => window.removeEventListener('acadoc:scroll-to', onScrollTo);
+    return () => {
+      if (clearFlash !== null) window.clearTimeout(clearFlash);
+      window.removeEventListener('acadoc:scroll-to', onScrollTo);
+    };
   }, [editor]);
 }
 

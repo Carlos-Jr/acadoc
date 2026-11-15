@@ -94,6 +94,19 @@ describe('chapterOutline', () => {
     expect(items[firstSection + 2]?.type).toBe('paragraph');
   });
 
+  it('deixa um único parágrafo vazio por seção, logo depois da dica', () => {
+    const items = chapterOutline('dissertacao', 'Introdução').content ?? [];
+    const sections = items.filter(
+      (node) => node.type === 'heading' && node.attrs?.level === 2,
+    ).length;
+    const emptyParagraphs = items.filter(
+      (node) => node.type === 'paragraph' && (node.content ?? []).length === 0,
+    );
+    expect(emptyParagraphs).toHaveLength(sections);
+    expect(items[items.length - 1]?.type).toBe('paragraph');
+    expect(items[items.length - 2]?.type).toBe('hint');
+  });
+
   it('usa seções enxutas no artigo', () => {
     const article = chapterOutline('artigo', 'Introdução').content ?? [];
     const dissertation = chapterOutline('dissertacao', 'Introdução').content ?? [];

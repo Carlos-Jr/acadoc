@@ -304,6 +304,33 @@ describe('linha do tempo do projeto', () => {
     });
   });
 
+  it('salva o ponto ao pressionar Enter no nome', async () => {
+    const user = userEvent.setup();
+    api.options.onCreateCommit = (body) =>
+      makeCommit({
+        id: 'manual-enter',
+        trigger: body.trigger,
+        label: body.label ?? null,
+        createdAt: localIso(2026, 2, 12, 16, 5),
+      });
+
+    renderHistory();
+    const drawer = await openTimeline();
+    await user.click(within(drawer).getByRole('button', { name: 'Salvar ponto agora' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Salvar ponto agora' });
+    const field = within(dialog).getByLabelText('Nome do ponto (opcional)');
+    await user.type(field, 'Antes da revisão{Enter}');
+
+    await waitFor(() => {
+      const post = api.posts().find((request) => request.url.endsWith('/commits'));
+      expect(post?.body).toEqual({ trigger: 'manual', label: 'Antes da revisão' });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Salvar ponto agora' })).not.toBeInTheDocument();
+    });
+  });
+
   it('é somente leitura para revisores', async () => {
     const user = userEvent.setup();
     renderHistory('reviewer');

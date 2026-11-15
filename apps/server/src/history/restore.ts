@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { copyFile, mkdir, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type {
-  BibEntryInput,
   ChapterContent,
   DocumentSettings,
   Project,
@@ -30,6 +30,7 @@ import {
   updateProjectTitle,
 } from '../db/projects.js';
 import { imageFilePath } from '../storage/image-files.js';
+import { attachmentFilePath } from '../storage/attachments.js';
 import { remapImageIds } from '../utils/words.js';
 import { createCommit, findCommit, findCommitTree } from './commits.js';
 import type { HistoryOptions } from './options.js';
@@ -40,6 +41,7 @@ import {
   readSettings,
   type HistoryTree,
   type StateChapter,
+  type StoredBibEntry,
 } from './tree.js';
 import { collectImageIds } from './words.js';
 
@@ -174,7 +176,7 @@ export function restoreCommit(
     normalizePositions(db, input.projectId);
     updateProjectTitle(db, input.projectId, tree.title);
     updateProjectSettings(db, input.projectId, settings);
-    replaceBib(db, input.projectId, bib);
+    replaceBib(db, options, input.projectId, bib);
     replaceAcronyms(db, input.projectId, acronyms);
   } else {
     const ids = [...new Set(input.chapterIds ?? [])];
@@ -209,20 +211,41 @@ export function restoreCommit(
   return safety ?? findCommit(db, input.projectId, input.commitId);
 }
 
+/**
+ * Substitui a bibliografia do projeto pela do ponto.
+ *
+ * O PDF anexado é guardado como `<id>.pdf`; manter o mesmo identificador é o
+ * que permite restaurar o anexo junto com a referência. Quando o arquivo já não
+ * existe (anexo de um ponto não retido), os metadados são descartados.
+ */
 function replaceBib(
   db: DatabaseSync,
+  options: HistoryOptions,
   projectId: string,
-  entries: BibEntryInput[],
+  entries: StoredBibEntry[],
 ): void {
   db.prepare('DELETE FROM bib_entries WHERE project_id = ?').run(projectId);
   for (const entry of entries) {
+    const config = options.config;
+    const attachmentAvailable =
+      entry.attachment !== null &&
+      entry.id !== '' &&
+      (!config || existsSync(attachmentDirectPath(config, projectId, entry.id)));
+
     insertBibEntry(db, {
+      ...(entry.id ? { id: entry.id } : {}),
       projectId,
       key: entry.key,
       type: entry.type,
       fields: entry.fields,
+      attachment: attachmentAvailable ? entry.attachment : null,
     });
   }
+}
+
+/** Caminho do anexo sem criar diretórios (leitura). */
+function attachmentDirectPath(config: Config, projectId: string, bibId: string): string {
+  return path.join(projectDataDir(config, projectId), 'attachments', `${bibId}.pdf`);
 }
 
 function replaceAcronyms(
@@ -280,6 +303,27 @@ export async function forkCommit(
   const imageCopies = new Map<string, CopiedImage>();
   const referenced = new Set<string>();
   for (const chapter of chapters) collectImageIds(chapter.content, referenced);
+
+  // Referências com PDF anexado: o arquivo é copiado para o projeto novo e os
+  // metadados apontam para a cópia (o identificador antigo continua no histórico
+  // do projeto de origem).
+  const bibCopies = new Map<string, { id: string; attachment: StoredBibEntry['attachment'] }>();
+  for (const entry of bib) {
+    if (!entry.attachment || entry.id === '') {
+      bibCopies.set(entry.key, { id: randomUUID(), attachment: null });
+      continue;
+    }
+    const copyId = randomUUID();
+    const source = attachmentDirectPath(config, input.projectId, entry.id);
+    try {
+      await copyFile(source, attachmentFilePath(config, newId, copyId));
+    } catch {
+      // Arquivo ausente: a referência é criada sem o anexo.
+      bibCopies.set(entry.key, { id: copyId, attachment: null });
+      continue;
+    }
+    bibCopies.set(entry.key, { id: copyId, attachment: entry.attachment });
+  }
 
   try {
     if (referenced.size > 0) {
@@ -344,11 +388,14 @@ export async function forkCommit(
       }
 
       for (const entry of bib) {
+        const copy = bibCopies.get(entry.key);
         insertBibEntry(db, {
+          ...(copy ? { id: copy.id } : {}),
           projectId: newId,
           key: entry.key,
           type: entry.type,
           fields: entry.fields,
+          attachment: copy?.attachment ?? null,
         });
       }
 

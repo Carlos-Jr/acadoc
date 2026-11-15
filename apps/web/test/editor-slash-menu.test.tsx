@@ -26,13 +26,13 @@ describe('menu de comandos "/"', () => {
     });
 
     expect(await screen.findByRole('listbox', { name: 'Inserir elemento' })).toBeInTheDocument();
-    expect(screen.getByText('fórmula numerada em destaque')).toBeInTheDocument();
+    expect(screen.getByText('Fórmula numerada em destaque')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'cita uma seção, figura, tabela ou equação com número automático',
+        'Cita uma seção, figura, tabela ou equação com número automático',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText('observação no pé da página')).toBeInTheDocument();
+    expect(screen.getByText('Observação no pé da página')).toBeInTheDocument();
     expect(screen.getByText('Texto', { selector: '.slash-menu__group-label' })).toBeInTheDocument();
     expect(screen.getByText('Inserir', { selector: '.slash-menu__group-label' })).toBeInTheDocument();
     expect(
@@ -51,7 +51,7 @@ describe('menu de comandos "/"', () => {
     });
 
     await screen.findByRole('listbox', { name: 'Inserir elemento' });
-    expect(screen.getByText('fórmula numerada em destaque')).toBeInTheDocument();
+    expect(screen.getByText('Fórmula numerada em destaque')).toBeInTheDocument();
     expect(screen.queryByText('observação no pé da página')).not.toBeInTheDocument();
   });
 

@@ -794,15 +794,16 @@ function referenceFixtures(): ReferenceFixture[] {
         title: 'Attention is all you need',
         booktitle: 'Advances in Neural Information Processing Systems',
         year: '2017',
+        pages: '5998--6008',
       },
       expected: {
         abnt: [
           'VASWANI, Ashish; SHAZEER, Noam; PARMAR, Niki',
           'Attention is all you need',
-          'In: ADVANCES IN NEURAL',
-          'Advances in Neural Information Processing Systems',
-          'PROCESSING SYSTEMS',
-          '2017',
+          'In: Advances in Neural',
+          'Processing Systems, 2017',
+          'Anais [...]',
+          'p. 5998–6008',
         ],
         apa: [
           'Vaswani, A., Shazeer, N., & Parmar, N.',

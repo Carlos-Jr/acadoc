@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
+  UNAUTHORIZED_EVENT,
   authApi,
   bibApi,
   chaptersApi,
@@ -152,5 +153,22 @@ describe('cliente da API', () => {
     expect(imageFileUrl('p 1', 'i/1')).toBe('/api/projects/p%201/images/i%2F1/file');
     expect(pdfUrl('p1', 'job 1')).toBe('/api/projects/p1/compile/job%201/pdf');
     expect(pdfUrl('p1', 'j1', true)).toBe('/api/projects/p1/compile/j1/pdf?download=1');
+  });
+
+  it('avisa a sessão expirada em 401, menos na tentativa de login', async () => {
+    const listener = vi.fn();
+    window.addEventListener(UNAUTHORIZED_EVENT, listener);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'unauthorized' }, 401));
+    await expect(projectsApi.list()).rejects.toMatchObject({ status: 401 });
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'unauthorized' }, 401));
+    await expect(authApi.login({ username: 'ana', password: 'errada' })).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    window.removeEventListener(UNAUTHORIZED_EVENT, listener);
   });
 });

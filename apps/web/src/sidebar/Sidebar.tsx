@@ -7,7 +7,6 @@ import type {
   Comment,
   ImageAsset,
 } from '@acadoc/shared';
-import { useAcronyms } from '../api/acronyms';
 import { useProjectData } from '../editor/projectStore';
 import { AcronymsPanel } from './AcronymsPanel';
 import { BibliographyPanel } from './BibliographyPanel';
@@ -16,7 +15,6 @@ import { DocumentsPanel } from './DocumentsPanel';
 import { ImagesPanel } from './ImagesPanel';
 import { OutlinePanel } from './OutlinePanel';
 import { PanelRail } from './PanelRail';
-import { buildOutline } from './outline';
 import type { ProjectUsage } from './projectUsage';
 import { SidebarPanel } from './SidebarPanel';
 import { PANEL_TITLES, isPanelVisible, useUiStore } from './uiStore';
@@ -67,10 +65,7 @@ export function Sidebar({
   const activePanel = useUiStore((state) => state.activePanel);
   const collapsed = useUiStore((state) => state.collapsed);
   const offsets = useProjectData((state) => state.chapterOffsets);
-  const acronymsQuery = useAcronyms(projectId);
-  const acronyms = acronymsQuery.data ?? [];
 
-  const headingCount = useMemo(() => buildOutline(activeContent, '').length, [activeContent]);
   const openComments = useMemo(
     () => comments.filter((comment) => !comment.resolved).length,
     [comments],
@@ -150,13 +145,6 @@ export function Sidebar({
   return (
     <div className="workspace-sidebar">
       <PanelRail
-        counters={{
-          documents: chapters.length,
-          outline: headingCount,
-          images: images.length,
-          bibliography: bibliography.length,
-          acronyms: acronyms.length,
-        }}
         openComments={openComments}
         onOpenHistory={() => onOpenHistory(activeChapterId)}
       />

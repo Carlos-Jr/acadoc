@@ -23,23 +23,23 @@ describe('trilho de ícones', () => {
     });
   });
 
-  it('mostra tooltip e contador em cada ícone', () => {
+  it('mostra tooltip e selo apenas nos comentários abertos', () => {
     render(
       <PanelRail
-        counters={{ documents: 5, images: 12, bibliography: 3 }}
         openComments={2}
         onOpenHistory={() => undefined}
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Documentos (5)' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Documentos' })).toHaveAttribute(
       'title',
       'Documentos',
     );
-    expect(screen.getByRole('button', { name: 'Imagens (12)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Imagens' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comentários (2)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Siglas' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Histórico do projeto' })).toBeInTheDocument();
+    expect(document.querySelectorAll('.rail__badge')).toHaveLength(1);
   });
 
   it('abre o painel e recolhe ao clicar de novo no ícone ativo', async () => {

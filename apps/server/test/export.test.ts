@@ -1,18 +1,22 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { execFile, spawnSync } from 'node:child_process';
+import { mkdtemp, mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cookie from '@fastify/cookie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultSettings } from '@acadoc/shared';
+import { defaultSettings, type ChapterContent } from '@acadoc/shared';
 
 import { ensureAdmin } from '../src/auth/admin.js';
 import { createGuards } from '../src/auth/guard.js';
 import { hashPassword } from '../src/auth/password.js';
 import { LoginRateLimiter } from '../src/auth/rate-limit.js';
 import { loadConfig, type Config } from '../src/config.js';
+import { insertAcronym } from '../src/db/acronyms.js';
 import { insertBibEntry } from '../src/db/bib.js';
 import { insertChapter } from '../src/db/chapters.js';
 import { insertImage } from '../src/db/images.js';
@@ -27,7 +31,23 @@ import {
   type ExportInput,
   type ExportRoutesDeps,
 } from '../src/routes/export.js';
+import { imageFilePath } from '../src/storage/image-files.js';
 import { login, loginAs } from './helpers.js';
+
+const execFileAsync = promisify(execFile);
+
+const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
+const pandocBin = process.env.PANDOC_BIN?.trim() || path.join(repoRoot, '.tools', 'bin', 'pandoc');
+const hasPandoc = spawnSync(pandocBin, ['--version']).status === 0;
+const hasUnzip = spawnSync('unzip', ['-v']).error === undefined;
+const exportTimeout = 120_000;
+
+/** PNG 1x1 válido. */
+const PNG_1X1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII=',
+  'base64',
+);
+
 
 interface Context {
   app: FastifyInstance;
@@ -41,7 +61,10 @@ function emptyDoc() {
   return { type: 'doc', content: [{ type: 'paragraph' }] };
 }
 
-async function createContext(exporters?: ExportRoutesDeps['exporters']): Promise<Context> {
+async function createContext(
+  exporters?: ExportRoutesDeps['exporters'],
+  env: Record<string, string> = {},
+): Promise<Context> {
   const dataDir = await mkdtemp(path.join(tmpdir(), 'acadoc-export-'));
   const config = loadConfig({
     NODE_ENV: 'test',
@@ -49,6 +72,7 @@ async function createContext(exporters?: ExportRoutesDeps['exporters']): Promise
     ADMIN_USERNAME: 'admin',
     ADMIN_PASSWORD: 'admin1234',
     PORT: '0',
+    ...env,
   } as NodeJS.ProcessEnv);
 
   const db = openDatabase(path.join(dataDir, 'acadoc.db'));
@@ -335,6 +359,201 @@ describe('exportação do projeto', () => {
     });
     expect(forbidden.statusCode).toBe(404);
   });
+});
+
+describe('exportação real (Pandoc)', () => {
+  let context: Context;
+
+  afterEach(async () => {
+    await context?.close();
+  });
+
+  /** Projeto com figura, tabela, equação, seções e sigla. */
+  async function seedProjectWithReferences() {
+    const admin = findUserByUsername(context.db, 'admin');
+    if (!admin) throw new Error('Administrador de teste não encontrado.');
+
+    const title = 'Exportação real';
+    const project = insertProject(context.db, {
+      userId: admin.id,
+      title,
+      template: 'artigo',
+      settings: defaultSettings('artigo', title),
+    });
+
+    const imageId = randomUUID();
+    insertImage(context.db, {
+      id: imageId,
+      projectId: project.id,
+      filename: 'arquitetura.png',
+      storedName: 'arquitetura.png',
+      mimeType: 'image/png',
+      defaultLabel: 'fig-arquitetura',
+      defaultCaption: 'Arquitetura',
+      size: PNG_1X1.length,
+    });
+    const imageFile = imageFilePath(context.config, project.id, 'arquitetura.png');
+    await mkdir(path.dirname(imageFile), { recursive: true });
+    await writeFile(imageFile, PNG_1X1);
+
+    const content: ChapterContent = {
+      type: 'doc',
+      content: [
+        {
+          type: 'heading',
+          attrs: { level: 1, label: 'sec-introducao' },
+          content: [{ type: 'text', text: 'Introdução' }],
+        },
+        {
+          type: 'heading',
+          attrs: { level: 2, label: 'sec-metodo' },
+          content: [{ type: 'text', text: 'Metodologia' }],
+        },
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'A ' },
+            { type: 'crossRef', attrs: { target: 'fig-arquitetura' } },
+            { type: 'text', text: ' e a ' },
+            { type: 'crossRef', attrs: { target: 'tab-resultados' } },
+            { type: 'text', text: ' confirmam a ' },
+            { type: 'crossRef', attrs: { target: 'eq-energia' } },
+            { type: 'text', text: ' da ' },
+            { type: 'crossRef', attrs: { target: 'sec-metodo', format: 'number-title' } },
+            { type: 'text', text: '. Usamos ' },
+            { type: 'acronym', attrs: { key: 'LLM' } },
+            { type: 'text', text: '.' },
+          ],
+        },
+        {
+          type: 'figure',
+          attrs: {
+            imageId,
+            caption: 'Arquitetura do sistema',
+            label: 'fig-arquitetura',
+            width: 80,
+            source: 'Elaborado pelo autor',
+          },
+        },
+        {
+          type: 'table',
+          attrs: { caption: 'Resultados', label: 'tab-resultados', source: '' },
+          content: [
+            { type: 'tableRow', content: [{ type: 'tableHeader', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Etapa' }] }] }] },
+            { type: 'tableRow', content: [{ type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Coleta' }] }] }] },
+          ],
+        },
+        { type: 'mathBlock', attrs: { latex: 'E = mc^2', label: 'eq-energia' } },
+      ],
+    };
+
+    insertChapter(context.db, {
+      projectId: project.id,
+      title: 'Introdução',
+      position: 0,
+      content,
+      included: true,
+    });
+    insertBibEntry(context.db, {
+      projectId: project.id,
+      key: 'vaswani2017',
+      type: 'inproceedings',
+      fields: {
+        author: 'Vaswani, Ashish',
+        title: 'Attention is all you need',
+        booktitle: 'Advances in Neural Information Processing Systems',
+        year: '2017',
+        pages: '5998--6008',
+      },
+    });
+    insertAcronym(context.db, { projectId: project.id, key: 'LLM', long: 'Large Language Model' });
+
+    return { project, title };
+  }
+
+  it.skipIf(!hasPandoc || !hasUnzip)(
+    'gera o DOCX com as referências cruzadas numeradas como no editor',
+    async () => {
+      context = await createContext(undefined, { PANDOC_BIN: pandocBin });
+      const { cookie } = await login(context.app);
+      const { project } = await seedProjectWithReferences();
+
+      const response = await context.app.inject({
+        method: 'GET',
+        url: `/api/projects/${project.id}/export?format=docx`,
+        headers: { cookie },
+      });
+
+      expect(response.statusCode, response.body.slice(0, 200)).toBe(200);
+      expect(response.headers['content-type']).toBe(
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      );
+      const buffer = response.rawPayload;
+      expect(buffer.subarray(0, 2).toString('latin1')).toBe('PK');
+
+      const file = path.join(context.dataDir, 'exportacao.docx');
+      await writeFile(file, buffer);
+
+      const listing = await execFileAsync('unzip', ['-Z1', file]);
+      expect(listing.stdout).toContain('word/document.xml');
+      expect(listing.stdout).toContain('word/media/');
+
+      const xml = (await execFileAsync('unzip', ['-p', file, 'word/document.xml'])).stdout;
+      const text = xml.replace(/<[^>]+>/g, '');
+
+      expect(text).toContain('Figura 1');
+      expect(text).toContain('Tabela 1');
+      expect(text).toContain('Equação (1)');
+      expect(text).toContain('Seção 1.1 – Metodologia');
+      expect(text).toContain('Large Language Model (LLM)');
+      expect(text).not.toContain('\\ref{');
+      expect(text).toContain('Arquitetura do sistema');
+    },
+    exportTimeout,
+  );
+
+  it.skipIf(!hasPandoc || !hasUnzip)(
+    'gera o ZIP com capítulos, bibliografia, metadados e imagens',
+    async () => {
+      context = await createContext(undefined, { PANDOC_BIN: pandocBin });
+      const { cookie } = await login(context.app);
+      const { project } = await seedProjectWithReferences();
+
+      const response = await context.app.inject({
+        method: 'GET',
+        url: `/api/projects/${project.id}/export?format=zip`,
+        headers: { cookie },
+      });
+
+      expect(response.statusCode, response.body.slice(0, 200)).toBe(200);
+      expect(response.headers['content-type']).toBe('application/zip');
+
+      const file = path.join(context.dataDir, 'exportacao.zip');
+      await writeFile(file, response.rawPayload);
+
+      const listing = (await execFileAsync('unzip', ['-Z1', file])).stdout
+        .trim()
+        .split('\n');
+      expect(listing).toContain('refs.bib');
+      expect(listing).toContain('metadata.yaml');
+      expect(listing.some((entry) => entry.startsWith('images/'))).toBe(true);
+
+      const chapterFile = listing.find((entry) => entry.startsWith('chapters/01-'));
+      expect(chapterFile, 'o capítulo exportado não foi encontrado').toBeTruthy();
+
+      const markdown = (await execFileAsync('unzip', ['-p', file, chapterFile!])).stdout;
+      expect(markdown).toContain('Figura 1');
+      expect(markdown).toContain('Tabela 1');
+      expect(markdown).toContain('Equação (1)');
+      expect(markdown).toContain('Seção 1.1 – Metodologia');
+      expect(markdown).toContain('Large Language Model (LLM)');
+      expect(markdown).not.toContain('\\ref{');
+
+      const bib = (await execFileAsync('unzip', ['-p', file, 'refs.bib'])).stdout;
+      expect(bib).toContain('vaswani2017');
+    },
+    exportTimeout,
+  );
 });
 
 describe('nome do arquivo de exportação', () => {

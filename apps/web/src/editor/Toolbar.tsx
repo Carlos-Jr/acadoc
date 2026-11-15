@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import {
@@ -6,10 +6,10 @@ import {
   AlignJustify,
   AlignLeft,
   AlignRight,
-  AlertTriangle,
   Bold,
   BookOpen,
   ChevronDown,
+  Flag,
   Highlighter,
   Image,
   Italic,
@@ -17,6 +17,7 @@ import {
   Link2,
   List,
   ListOrdered,
+  MoreHorizontal,
   Palette,
   Quote,
   Redo2,
@@ -63,11 +64,106 @@ interface ToolbarProps {
   onOpenFind: (mode: 'find' | 'replace') => void;
 }
 
+/** Itens menos usados, que vão para o menu "Mais" quando falta largura. */
+type OptionalItem = 'pending' | 'link' | 'crossref' | 'table' | 'find' | 'shortcuts';
+
+const BUTTON_WIDTH = 36;
+const SEPARATOR_WIDTH = 19;
+const STYLE_WIDTH = 120;
+const MORE_WIDTH = SEPARATOR_WIDTH + BUTTON_WIDTH;
+
+/**
+ * Largura dos itens fixos (desfazer/refazer, estilo, formatação, listas,
+ * alinhamento e inserções acadêmicas essenciais). Tudo o que é ocasional fica
+ * no menu "Mais", que só devolve itens quando a janela é bem larga.
+ */
+const BASE_WIDTH =
+  BUTTON_WIDTH * 2 + SEPARATOR_WIDTH + STYLE_WIDTH + SEPARATOR_WIDTH +
+  BUTTON_WIDTH * 4 + 46 + BUTTON_WIDTH + SEPARATOR_WIDTH +
+  BUTTON_WIDTH * 2 + 46 + SEPARATOR_WIDTH +
+  BUTTON_WIDTH * 4 +
+  36; // padding horizontal
+
+/** Largura a partir da qual o menu "Mais" começa a devolver itens à barra. */
+const COMFORTABLE_WIDTH = 1400;
+
+const OPTIONAL_ORDER: OptionalItem[] = [
+  'pending',
+  'link',
+  'crossref',
+  'table',
+  'find',
+  'shortcuts',
+];
+/** Ordem em que os itens saem da barra quando o espaço aperta. */
+const HIDE_ORDER: OptionalItem[] = [
+  'find',
+  'shortcuts',
+  'pending',
+  'table',
+  'link',
+  'crossref',
+];
+
+function fits(available: number, hidden: ReadonlySet<OptionalItem>): boolean {
+  const visible = OPTIONAL_ORDER.filter((item) => !hidden.has(item));
+  const findGroup = visible.includes('find') || visible.includes('shortcuts');
+  const used =
+    BASE_WIDTH +
+    visible.length * BUTTON_WIDTH +
+    (findGroup ? SEPARATOR_WIDTH : 0) +
+    (hidden.size > 0 ? MORE_WIDTH : 0);
+  return used <= available;
+}
+
+/** Itens que não cabem na largura disponível, na ordem de prioridade de saída. */
+export function overflowItems(available: number): Set<OptionalItem> {
+  const hidden = new Set<OptionalItem>(OPTIONAL_ORDER);
+  // Em larguras normais a barra fica enxuta: só os itens essenciais e o "Mais".
+  if (available < COMFORTABLE_WIDTH) return hidden;
+
+  hidden.clear();
+  if (fits(available, hidden)) return hidden;
+  for (const item of HIDE_ORDER) {
+    hidden.add(item);
+    if (fits(available, hidden)) return hidden;
+  }
+  return hidden;
+}
+
 export function Toolbar({ editor, onOpenFind }: ToolbarProps) {
   const projectId = useProjectData((state) => state.projectId);
   const upload = useUploadImage(projectId ?? '');
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const [availableWidth, setAvailableWidth] = useState(1200);
+
+  // A largura disponível decide quais itens permanecem na barra.
+  useEffect(() => {
+    const element = toolbarRef.current;
+    if (!element) return;
+
+    const measure = () => setAvailableWidth(element.getBoundingClientRect().width);
+    measure();
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const hidden = useMemo(() => overflowItems(availableWidth), [availableWidth]);
+  const showPending = !hidden.has('pending');
+  const showLink = !hidden.has('link');
+  const showCrossRef = !hidden.has('crossref');
+  const showTable = !hidden.has('table');
+  const showFind = !hidden.has('find');
+  const showShortcuts = !hidden.has('shortcuts');
+  const showFindGroup = showFind || showShortcuts;
 
   const equationOpen = useEditorMenu((state) => state.equationOpen);
   const setEquationOpen = useEditorMenu((state) => state.setEquationOpen);
@@ -166,7 +262,12 @@ export function Toolbar({ editor, onOpenFind }: ToolbarProps) {
   };
 
   return (
-    <div className="toolbar" role="toolbar" aria-label="Formatação do texto">
+    <div
+      ref={toolbarRef}
+      className="toolbar"
+      role="toolbar"
+      aria-label="Formatação do texto"
+    >
       <button
         type="button"
         className="toolbar__button"
@@ -479,69 +580,178 @@ export function Toolbar({ editor, onOpenFind }: ToolbarProps) {
         <StickyNote size={18} />
       </button>
 
-      <button
-        type="button"
-        className={['toolbar__button', state.pending ? 'toolbar__button--active' : ''].join(' ')}
-        aria-label="Marcar como pendente"
-        title="Marcar como pendente (Ctrl+Shift+P)"
-        aria-pressed={state.pending}
-        onClick={() => editor.chain().focus().toggleMark('pending').run()}
-      >
-        <AlertTriangle size={18} />
-      </button>
+      {showPending ? (
+        <button
+          type="button"
+          className={['toolbar__button', state.pending ? 'toolbar__button--active' : ''].join(' ')}
+          aria-label="Marcar como pendente"
+          title="Marcar como pendente (Ctrl+Shift+P)"
+          aria-pressed={state.pending}
+          onClick={() => editor.chain().focus().toggleMark('pending').run()}
+        >
+          <Flag size={18} />
+        </button>
+      ) : null}
 
-      <button
-        type="button"
-        className={['toolbar__button', state.link ? 'toolbar__button--active' : ''].join(' ')}
-        aria-label="Inserir link"
-        title="Inserir link"
-        onClick={openLinkDialog}
-      >
-        <Link2 size={18} />
-      </button>
+      {showLink ? (
+        <button
+          type="button"
+          className={['toolbar__button', state.link ? 'toolbar__button--active' : ''].join(' ')}
+          aria-label="Inserir link"
+          title="Inserir link"
+          onClick={openLinkDialog}
+        >
+          <Link2 size={18} />
+        </button>
+      ) : null}
 
-      <button
-        type="button"
-        className="toolbar__button"
-        aria-label="Referência cruzada"
-        title="Referência cruzada"
-        onClick={() => openPicker('crossref', selectionAnchor(editor))}
-      >
-        <BookOpen size={18} />
-      </button>
+      {showCrossRef ? (
+        <button
+          type="button"
+          className="toolbar__button"
+          aria-label="Referência cruzada"
+          title="Referência cruzada"
+          onClick={() => openPicker('crossref', selectionAnchor(editor))}
+        >
+          <BookOpen size={18} />
+        </button>
+      ) : null}
 
-      <button
-        type="button"
-        className="toolbar__button"
-        aria-label="Inserir tabela"
-        title="Inserir tabela"
-        onClick={() =>
-          editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
-        }
-      >
-        <Table2 size={18} />
-      </button>
+      {showTable ? (
+        <button
+          type="button"
+          className="toolbar__button"
+          aria-label="Inserir tabela"
+          title="Inserir tabela"
+          onClick={() =>
+            editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+          }
+        >
+          <Table2 size={18} />
+        </button>
+      ) : null}
 
-      <span className="toolbar__separator" aria-hidden="true" />
+      {showFindGroup ? <span className="toolbar__separator" aria-hidden="true" /> : null}
 
-      <button
-        type="button"
-        className="toolbar__button"
-        aria-label="Localizar e substituir"
-        title="Localizar e substituir (Ctrl+F / Ctrl+H)"
-        onClick={() => onOpenFind('find')}
-      >
-        <Search size={18} />
-      </button>
-      <button
-        type="button"
-        className="toolbar__button"
-        aria-label="Atalhos de teclado"
-        title="Atalhos de teclado (Ctrl+/)"
-        onClick={() => setShortcutsOpen(true)}
-      >
-        <Keyboard size={18} />
-      </button>
+      {showFind ? (
+        <button
+          type="button"
+          className="toolbar__button"
+          aria-label="Localizar e substituir"
+          title="Localizar e substituir (Ctrl+F / Ctrl+H)"
+          onClick={() => onOpenFind('find')}
+        >
+          <Search size={18} />
+        </button>
+      ) : null}
+      {showShortcuts ? (
+        <button
+          type="button"
+          className="toolbar__button"
+          aria-label="Atalhos de teclado"
+          title="Atalhos de teclado (Ctrl+/)"
+          onClick={() => setShortcutsOpen(true)}
+        >
+          <Keyboard size={18} />
+        </button>
+      ) : null}
+
+      {hidden.size > 0 ? (
+        <>
+          <span className="toolbar__separator" aria-hidden="true" />
+          <Popover
+            align="end"
+            ariaLabel="Mais ferramentas"
+            trigger={(props) => (
+              <button
+                type="button"
+                className="toolbar__button"
+                aria-label="Mais ferramentas"
+                title="Mais ferramentas"
+                {...props}
+              >
+                <MoreHorizontal size={18} />
+              </button>
+            )}
+          >
+            {(close) => (
+              <Menu label="Mais ferramentas">
+                {!showPending ? (
+                  <MenuItem
+                    icon={<Flag size={16} />}
+                    checked={state.pending}
+                    onSelect={() => {
+                      editor.chain().focus().toggleMark('pending').run();
+                      close();
+                    }}
+                  >
+                    Marcar como pendente
+                  </MenuItem>
+                ) : null}
+                {!showLink ? (
+                  <MenuItem
+                    icon={<Link2 size={16} />}
+                    onSelect={() => {
+                      openLinkDialog();
+                      close();
+                    }}
+                  >
+                    Inserir link
+                  </MenuItem>
+                ) : null}
+                {!showCrossRef ? (
+                  <MenuItem
+                    icon={<BookOpen size={16} />}
+                    onSelect={() => {
+                      openPicker('crossref', selectionAnchor(editor));
+                      close();
+                    }}
+                  >
+                    Referência cruzada
+                  </MenuItem>
+                ) : null}
+                {!showTable ? (
+                  <MenuItem
+                    icon={<Table2 size={16} />}
+                    onSelect={() => {
+                      editor
+                        .chain()
+                        .focus()
+                        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                        .run();
+                      close();
+                    }}
+                  >
+                    Inserir tabela
+                  </MenuItem>
+                ) : null}
+                {!showFind ? (
+                  <MenuItem
+                    icon={<Search size={16} />}
+                    onSelect={() => {
+                      onOpenFind('find');
+                      close();
+                    }}
+                  >
+                    Localizar e substituir
+                  </MenuItem>
+                ) : null}
+                {!showShortcuts ? (
+                  <MenuItem
+                    icon={<Keyboard size={16} />}
+                    onSelect={() => {
+                      setShortcutsOpen(true);
+                      close();
+                    }}
+                  >
+                    Atalhos de teclado
+                  </MenuItem>
+                ) : null}
+              </Menu>
+            )}
+          </Popover>
+        </>
+      ) : null}
 
       <EquationDialog
         open={equationOpen}

@@ -122,8 +122,8 @@ describe('voltar no tempo', () => {
       ),
     ).toBeInTheDocument();
 
-    // O editor volta a ser montado depois de recarregar os dados do projeto.
-    expect(await screen.findByTestId('editor')).toBeInTheDocument();
+    // A visualização do ponto continua aberta até o usuário voltar ao presente.
+    expect(screen.queryByTestId('editor')).toBeNull();
     await waitFor(() => {
       const projectCalls = api.find(
         'GET',
@@ -136,6 +136,10 @@ describe('voltar no tempo', () => {
       expect(projectCalls).toBeGreaterThan(projectCallsBefore);
       expect(chapterCalls).toBeGreaterThan(chapterCallsBefore);
     });
+
+    // Ao voltar, o editor é remontado com os dados já recarregados.
+    await user.click(screen.getByRole('button', { name: 'Voltar ao presente' }));
+    expect(await screen.findByTestId('editor')).toBeInTheDocument();
 
     // O ponto de segurança recebe o nome citado no aviso.
     const rename = api.find('PATCH', (request) => request.url.endsWith('/commits/restauracao'));

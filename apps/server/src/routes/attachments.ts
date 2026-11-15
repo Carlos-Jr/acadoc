@@ -11,6 +11,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Config } from '../config.js';
 import type { Guards } from '../auth/guard.js';
 import { findBibEntry, setBibAttachment } from '../db/bib.js';
+import { discardBibAttachmentIfUnreferenced } from '../history/attachments.js';
 import { HttpError, notFoundError, validationError } from '../http/errors.js';
 import { sanitizeFilename } from '../storage/image-files.js';
 import {
@@ -150,8 +151,10 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: AttachmentR
     return { entry: findBibEntry(db, project.id, entry.id) ?? { ...entry, attachment: null } };
   });
 
-  // Excluir a referência também apaga o PDF anexado. O hook observa a rota de
-  // exclusão da bibliografia (registrada em outro módulo) sem acoplá-la a esta.
+  // Excluir a referência apaga o PDF anexado — a menos que um ponto do
+  // histórico ainda o referencie (aí o arquivo é mantido para a restauração).
+  // O hook observa a rota de exclusão da bibliografia (registrada em outro
+  // módulo) sem acoplá-la a esta.
   app.addHook('onResponse', async (request, reply) => {
     if (request.method !== 'DELETE') return;
     if (request.routeOptions?.url !== '/api/projects/:id/bib/:bid') return;
@@ -159,6 +162,6 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: AttachmentR
 
     const { id, bid } = request.params as { id?: string; bid?: string };
     if (!id || !bid) return;
-    await deleteBibAttachment(db, config, id, bid).catch(() => undefined);
+    discardBibAttachmentIfUnreferenced(db, config, id, bid);
   });
 }

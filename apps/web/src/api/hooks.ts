@@ -10,6 +10,8 @@ import type {
 } from '@acadoc/shared';
 import { authApi, bibApi, chaptersApi, compileApi, imagesApi, projectsApi, usersApi } from './client';
 import { queryKeys } from './keys';
+import { useProjectData } from '../editor/projectStore';
+import { resetUiPreferences } from '../sidebar/uiStore';
 
 // --- Autenticação ---------------------------------------------------------
 
@@ -38,6 +40,8 @@ export function useLogout() {
     mutationFn: authApi.logout,
     onSuccess: () => {
       client.clear();
+      useProjectData.getState().clear();
+      resetUiPreferences();
     },
   });
 }

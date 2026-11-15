@@ -616,8 +616,11 @@ describe('modos disparados por evento', () => {
     expect(await screen.findByRole('dialog', { name: 'Assistente de escrita' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Miniatura de arq.png' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Sugerir legenda' }));
+    // A legenda é sugerida assim que o popover abre, sem exigir instrução.
     expect(await screen.findByText('Arquitetura proposta para o sistema.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mais curta' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mais descritiva' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Em inglês' })).toBeInTheDocument();
     const assistantCall = fetchMock.mock.calls.find(([url]) =>
       String(url).endsWith('/api/projects/proj-1/assistant'),
     );

@@ -2,6 +2,7 @@ import {
   collectLabels,
   DOCUMENT_TERMS,
   docToMarkdown,
+  projectNumbering,
   type Acronym,
   type Chapter,
   type ChapterContent,
@@ -9,6 +10,7 @@ import {
   type ImageAsset,
   type LabelKind,
   type MarkdownContext,
+  type NumberedItem,
 } from '@acadoc/shared';
 
 export interface DocumentMarkdownOptions {
@@ -26,6 +28,24 @@ export interface DocumentMarkdown {
   markdown: string;
   /** Siglas efetivamente usadas, na ordem de compilação. */
   usedAcronyms: Acronym[];
+  /** Numeração por rótulo, na ordem de compilação (usada na exportação). */
+  numbering: Map<string, NumberedItem>;
+}
+
+/**
+ * Numeração dos capítulos na ordem de compilação (figuras, tabelas, equações e
+ * seções), com a mesma regra exibida no editor.
+ */
+export function documentNumbering(chapters: Chapter[]): Map<string, NumberedItem> {
+  return projectNumbering(
+    chapters.map((chapter) => ({
+      chapterId: chapter.id,
+      chapterTitle: chapter.title,
+      content: chapter.content,
+      included: true,
+      kind: chapter.kind,
+    })),
+  ).byLabel;
 }
 
 /**
@@ -51,10 +71,12 @@ export function buildDocumentMarkdown(
   const labelKinds = collectLabels(chapters.map((chapter) => chapter.content));
   collectSectionKinds(chapters, labelKinds);
 
+  const numbering = documentNumbering([...numbered, ...appendices, ...annexes]);
   const acronymState = { seen: new Set<string>() };
   const context: MarkdownContext = {
     images,
     labelKinds,
+    numbering,
     acronyms: options.acronyms ?? [],
     acronymState,
     language,
@@ -100,6 +122,7 @@ export function buildDocumentMarkdown(
   return {
     markdown: `${blocks.filter((block) => block.length > 0).join('\n\n')}\n`,
     usedAcronyms,
+    numbering,
   };
 }
 

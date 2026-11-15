@@ -66,8 +66,8 @@ const CSL_TYPES = {
  * Converte as entradas para o formato CSL JSON usado pelo `--citeproc`.
  *
  * O estilo de citação é necessário apenas para contornar uma particularidade
- * do CSL da ABNT: em `paper-conference` ele só imprime o nome do evento
- * (mapeado de `booktitle`) quando o campo `event` existe.
+ * do CSL da ABNT: em `paper-conference` o nome do evento sai uma única vez, e o
+ * `booktitle` vira o evento quando não há um campo `eventtitle`/`event`.
  */
 export function bibToCslJson(entries: BibEntry[], citationStyle: CitationStyle): string {
   const items = entries.map((entry) => entryToCsl(entry, citationStyle));
@@ -141,25 +141,27 @@ function applyContainer(
       ? fields.get('booktitle')
       : undefined;
 
+  const explicitEvent = fields.get('eventtitle') ?? fields.get('event');
+
   if (!container) {
     if (type === 'inproceedings') {
-      const event = fields.get('eventtitle') ?? fields.get('event') ?? fields.get('organization');
+      const event = explicitEvent ?? fields.get('organization');
       if (event) item.event = event;
     }
     return;
   }
 
   if (type === 'inproceedings' && citationStyle === 'abnt') {
-    const explicitEvent = fields.get('eventtitle') ?? fields.get('event');
-    // O CSL da ABNT só mostra o nome dos anais quando `event` existe. Sem um
-    // evento explícito, usamos o `booktitle` também como evento; o
-    // `container-title` continua presente para manter o texto original.
+    // No CSL da ABNT o nome do evento sai uma vez em caixa alta ("In: NOME DO
+    // EVENTO, ano. Anais [...]"). Quando não há um evento explícito, o próprio
+    // `booktitle` é o nome do evento: repetir em `container-title` duplicaria o
+    // texto. Com um evento explícito, o `booktitle` continua sendo os anais.
     item.event = explicitEvent ?? container;
-  } else if (type === 'inproceedings') {
-    const event = fields.get('eventtitle') ?? fields.get('event');
-    if (event) item.event = event;
+    if (explicitEvent) item['container-title'] = container;
+    return;
   }
 
+  if (type === 'inproceedings' && explicitEvent) item.event = explicitEvent;
   item['container-title'] = container;
 }
 

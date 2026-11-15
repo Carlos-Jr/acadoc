@@ -13,6 +13,7 @@ import {
 import { useComments } from '../api/comments';
 import { useAuth } from './AuthContext';
 import { GeneratePdfDialog } from '../dialogs/GeneratePdfDialog';
+import { ReviewDialog } from '../dialogs/ReviewDialog';
 import { SettingsDialog } from '../dialogs/SettingsDialog';
 import { ShareDialog } from '../dialogs/ShareDialog';
 import { ChapterEditor, type ChapterEditorHandle } from '../editor/ChapterEditor';
@@ -26,6 +27,7 @@ import {
   OPEN_READER_EVENT,
   OPEN_SHARE_EVENT,
   openHistory,
+  requestScrollTo,
 } from '../sidebar/events';
 import { FocusBar } from '../sidebar/FocusBar';
 import { ReferenceReader } from '../sidebar/ReferenceReader';
@@ -60,8 +62,18 @@ export function EditorPage() {
   const [pdfOpen, setPdfOpen] = useState(false);
   const [preparingPdf, setPreparingPdf] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [readerBibId, setReaderBibId] = useState<string | null>(null);
+  const [pendingTarget, setPendingTarget] = useState<{
+    chapterId: string;
+    target: string | null;
+  } | null>(null);
   const chapterRef = useRef<ChapterEditorHandle | null>(null);
+
+  const openSettings = useCallback((tab = 'modelo') => {
+    setSettingsTab(tab);
+    setSettingsOpen(true);
+  }, []);
 
   const focusMode = useUiStore((state) => state.focusMode);
   const typewriter = useUiStore((state) => state.typewriter);
@@ -182,6 +194,48 @@ export function EditorPage() {
     [activeChapterId],
   );
 
+  // Pedidos de navegação da verificação: abre o capítulo e destaca o ponto.
+  useEffect(() => {
+    const onNavigate = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ chapterId?: string; target?: string | null }>
+      ).detail;
+      if (!detail?.chapterId) return;
+      const chapterId = detail.chapterId;
+      setPendingTarget({ chapterId, target: detail.target ?? null });
+      void handleSelectChapter(chapterId);
+    };
+    const onOpenSettings = (event: Event) => {
+      const detail = (event as CustomEvent<{ tab?: string }>).detail;
+      openSettings(detail?.tab ?? 'modelo');
+    };
+    const onOpenReview = () => setReviewOpen(true);
+
+    window.addEventListener('acadoc:navigate', onNavigate);
+    window.addEventListener('acadoc:open-settings', onOpenSettings);
+    window.addEventListener('acadoc:open-review', onOpenReview);
+    return () => {
+      window.removeEventListener('acadoc:navigate', onNavigate);
+      window.removeEventListener('acadoc:open-settings', onOpenSettings);
+      window.removeEventListener('acadoc:open-review', onOpenReview);
+    };
+  }, [handleSelectChapter, openSettings]);
+
+  // O alvo só pode ser procurado quando o capítulo pedido já está aberto e o
+  // editor correspondente montou seus ouvintes de rolagem.
+  useEffect(() => {
+    if (!pendingTarget || !editor) return;
+    if (activeChapterId !== pendingTarget.chapterId) return;
+    if (chapterQuery.data?.id !== pendingTarget.chapterId) return;
+
+    const target = pendingTarget.target;
+    const timer = window.setTimeout(() => {
+      if (target) requestScrollTo({ label: target });
+      setPendingTarget(null);
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [pendingTarget, activeChapterId, chapterQuery.data, editor]);
+
   const handleEditorReady = useCallback((instance: Editor | null) => {
     setEditor(instance);
   }, []);
@@ -194,11 +248,6 @@ export function EditorPage() {
       setPreparingPdf(false);
       setPdfOpen(true);
     }
-  };
-
-  const openSettings = (tab = 'modelo') => {
-    setSettingsTab(tab);
-    setSettingsOpen(true);
   };
 
   if (!projectId) return <LoadingScreen />;
@@ -330,6 +379,12 @@ export function EditorPage() {
         projectId={project.id}
         canManage={canModerate}
         onClose={() => setShareOpen(false)}
+      />
+
+      <ReviewDialog
+        open={reviewOpen}
+        projectId={project.id}
+        onClose={() => setReviewOpen(false)}
       />
 
       <GeneratePdfDialog

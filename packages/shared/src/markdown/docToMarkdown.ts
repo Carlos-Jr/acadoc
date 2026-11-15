@@ -6,6 +6,7 @@
  * compilação; quem copia os arquivos é o compilador.
  */
 import { DOCUMENT_TERMS, type DocumentTerms } from '../defaults.js';
+import { formattedReference, type NumberedItem } from '../numbering.js';
 import type {
   Acronym,
   ChapterContent,
@@ -35,6 +36,11 @@ export interface MarkdownContext {
   images: ImageAsset[];
   /** Labels existentes no documento, para resolver referências cruzadas. */
   labelKinds: Map<string, LabelKind>;
+  /**
+   * Numeração do projeto por rótulo, usada na exportação (DOCX/ZIP) para
+   * escrever a referência com o mesmo número exibido no editor.
+   */
+  numbering?: Map<string, NumberedItem>;
   /** Siglas do projeto (chave e forma por extenso). */
   acronyms?: Acronym[];
   /** Estado da expansão de siglas; compartilhado entre os capítulos. */
@@ -443,14 +449,23 @@ function renderCitation(node: DocNode): string {
 
 function renderCrossRef(node: DocNode, ctx: MarkdownContext): string {
   const target = typeof node.attrs?.target === 'string' ? node.attrs.target.trim() : '';
-  const kind = target ? ctx.labelKinds.get(target) : undefined;
-
-  if (!kind) return '??';
+  if (!target) return '??';
 
   const terms = termsFor(ctx);
+  const format = node.attrs?.format === 'number-title' ? 'number-title' : 'number';
+
+  if (ctx.target === 'markdown') {
+    // Exportação: o número é escrito por extenso, com a mesma numeração do
+    // editor (o DOCX/ZIP não tem \ref nem numeração automática).
+    const item = findNumberedItem(ctx.numbering, target);
+    return item ? escapeMarkdownText(formattedReference(item, format, terms)) : '??';
+  }
+
+  const kind = ctx.labelKinds.get(target);
+  if (!kind) return '??';
+
   const reference = `\`\\ref{${target}}\`{=latex}`;
   const withTitle = `\`\\nameref{${target}}\`{=latex}`;
-  const format = node.attrs?.format === 'number-title' ? 'number-title' : 'number';
 
   if (kind === 'figure') return `${terms.figure} ${reference}`;
   if (kind === 'table') return `${terms.table} ${reference}`;
@@ -464,6 +479,21 @@ function renderCrossRef(node: DocNode, ctx: MarkdownContext): string {
 
   if (format === 'number-title') return `${prefix} ${reference} – ${withTitle}`;
   return `${prefix} ${reference}`;
+}
+
+/** Procura o alvo da referência tolerando diferenças de caixa. */
+function findNumberedItem(
+  numbering: Map<string, NumberedItem> | undefined,
+  target: string,
+): NumberedItem | null {
+  if (!numbering) return null;
+  const direct = numbering.get(target);
+  if (direct) return direct;
+  const lower = target.toLowerCase();
+  for (const [label, item] of numbering) {
+    if (label.toLowerCase() === lower) return item;
+  }
+  return null;
 }
 
 function renderFootnote(node: DocNode): string {

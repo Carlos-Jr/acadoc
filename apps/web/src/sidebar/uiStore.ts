@@ -152,6 +152,8 @@ export interface UiState extends UiPreferences {
   setFocusMode: (on: boolean) => void;
   toggleFocusMode: () => void;
   setTypewriter: (on: boolean) => void;
+  /** Volta às preferências padrão (ao sair da conta). */
+  reset: () => void;
 }
 
 function preferencesOf(state: UiPreferences): UiPreferences {
@@ -205,8 +207,17 @@ export const useUiStore = create<UiState>((set, get) => {
       set({ typewriter: on });
       persist();
     },
+    reset: () => {
+      set({ ...DEFAULT_PREFERENCES, focusMode: false });
+      persist();
+    },
   };
 });
+
+/** Restaura as preferências de layout para os valores padrão. */
+export function resetUiPreferences(): void {
+  useUiStore.getState().reset();
+}
 
 /** Painel visível? (existe um painel ativo e ele não está recolhido). */
 export function isPanelVisible(state: Pick<UiState, 'activePanel' | 'collapsed'>): boolean {

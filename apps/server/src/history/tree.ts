@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type {
+  BibAttachment,
   BibEntryInput,
   ChapterContent,
   ChapterKind,
@@ -43,6 +44,16 @@ export interface SnapshotAcronym {
   long: string;
 }
 
+/**
+ * Entrada da bibliografia no histórico: além dos campos da referência, guarda o
+ * identificador (o PDF anexado é gravado como `<id>.pdf`) e os metadados do
+ * anexo, para que a restauração e o fork recuperem o arquivo.
+ */
+export interface StoredBibEntry extends BibEntryInput {
+  id: string;
+  attachment: BibAttachment | null;
+}
+
 export interface StateChapter {
   id: string;
   title: string;
@@ -57,7 +68,7 @@ export interface CurrentState {
   title: string;
   settings: DocumentSettings;
   chapters: StateChapter[];
-  bib: BibEntryInput[];
+  bib: StoredBibEntry[];
   acronyms: SnapshotAcronym[];
 }
 
@@ -91,7 +102,13 @@ export function readCurrentState(db: DatabaseSync, projectId: string): CurrentSt
     );
 
   const bib = listBibEntries(db, projectId)
-    .map<BibEntryInput>((entry) => ({ key: entry.key, type: entry.type, fields: entry.fields }))
+    .map<StoredBibEntry>((entry) => ({
+      id: entry.id,
+      key: entry.key,
+      type: entry.type,
+      fields: entry.fields,
+      attachment: entry.attachment,
+    }))
     .sort((a, b) => compareText(a.key, b.key));
 
   const acronyms = listAcronyms(db, projectId)
@@ -171,8 +188,16 @@ export function readSettings(db: DatabaseSync, hash: string): DocumentSettings |
   return readBlob<DocumentSettings>(db, hash);
 }
 
-export function readBib(db: DatabaseSync, hash: string): BibEntryInput[] | null {
-  return readBlob<BibEntryInput[]>(db, hash);
+export function readBib(db: DatabaseSync, hash: string): StoredBibEntry[] | null {
+  const entries = readBlob<StoredBibEntry[]>(db, hash);
+  if (!entries) return null;
+  // Pontos antigos não guardavam o identificador nem o anexo; normalizamos o
+  // formato para que o restante do histórico não precise tratar os dois casos.
+  return entries.map((entry) => ({
+    ...entry,
+    id: typeof entry.id === 'string' ? entry.id : '',
+    attachment: entry.attachment ?? null,
+  }));
 }
 
 export function readAcronyms(db: DatabaseSync, hash: string): SnapshotAcronym[] | null {

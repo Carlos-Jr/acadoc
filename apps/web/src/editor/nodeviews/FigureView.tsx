@@ -6,6 +6,7 @@ import { DOCUMENT_TERMS } from '@acadoc/shared';
 import { imageFileUrl } from '../../api/client';
 import { FigureDialog, type FigureValue } from '../../dialogs/FigureDialog';
 import { IconButton, Menu, MenuItem, Popover } from '../../ui';
+import { AutoResizeTextArea } from '../components/AutoResizeTextArea';
 import { globalNumber, nodeNumberAtPosition } from '../numbering';
 import { useProjectData } from '../projectStore';
 import { useEditorMenu } from '../menus/editorMenuStore';
@@ -152,16 +153,18 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
         )}
       </div>
 
-      <div className="figure-node__caption">
+      <div
+        className="figure-node__caption"
+        style={{ width: `${Math.min(100, Math.max(10, attrs.width))}%` }}
+      >
         <span className="figure-node__caption-prefix">
           {terms.figure} {number ?? '—'}.
         </span>
-        <input
+        <AutoResizeTextArea
           className="figure-node__caption-input"
           aria-label="Legenda da figura"
           value={attrs.caption}
           placeholder={CAPTION_PLACEHOLDER[language]}
-          style={{ width: `${Math.max(attrs.caption.length + 2, 12)}ch` }}
           onChange={(event) => updateAttributes({ caption: event.target.value })}
           onMouseDown={(event) => event.stopPropagation()}
         />

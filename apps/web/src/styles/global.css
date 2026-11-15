@@ -356,8 +356,17 @@ code {
 .app-header__actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   justify-content: flex-end;
+}
+
+/* Botões compactos: preservam o texto em telas largas e só viram ícones
+   quando a largura realmente não comporta o rótulo. */
+.app-header__action {
+  gap: 6px;
+  padding-left: 12px;
+  padding-right: 12px;
+  font-size: 14px;
 }
 
 .app-header__divider {
@@ -426,6 +435,22 @@ code {
 
 .save-indicator--error svg {
   color: var(--danger);
+}
+
+.save-indicator--link {
+  cursor: pointer;
+  border-radius: 8px;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+
+.save-indicator--link:hover {
+  color: var(--text);
+  background: var(--surface-soft);
+}
+
+.save-indicator__detail {
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 /* --- Menu de usuário ---------------------------------------------------- */
@@ -972,54 +997,77 @@ code {
   flex: 0 0 auto;
 }
 
-/* Cabeçalho compacto: em telas menores os botões viram ícones (o rótulo
-   acessível continua no aria-label) para tudo caber em 1280 px. */
+/* Cabeçalho compacto: os rótulos secundários saem primeiro e o nome acessível
+   continua no aria-label. Histórico, Compartilhar e Verificar mantêm o texto
+   até 1360 px, quando só os ícones cabem sem quebrar a linha. */
 @media (max-width: 1600px) {
-  .app-header__settings .btn__label {
-    display: none;
+  .app-header {
+    gap: 16px;
+    padding-left: 28px;
+    padding-right: 28px;
   }
 
-  .app-header__settings {
-    padding-left: 12px;
-    padding-right: 12px;
+  .app-header__left {
+    gap: 16px;
+  }
+
+  .app-header__project--editable {
+    max-width: 240px;
   }
 }
 
-@media (max-width: 1440px) {
+@media (max-width: 1500px) {
+  .app-header {
+    gap: 12px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .app-header__project--editable {
+    max-width: 210px;
+  }
+
   .app-header__export .btn__label {
     display: none;
   }
 
   .app-header__export {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-
-  .app-header__project--editable {
-    max-width: 260px;
+    padding-left: 10px;
+    padding-right: 10px;
   }
 }
 
 @media (max-width: 1360px) {
   .app-header {
-    gap: 16px;
-    padding-left: 26px;
-    padding-right: 26px;
+    gap: 10px;
+    padding-left: 20px;
+    padding-right: 20px;
   }
 
   .app-header__left {
-    gap: 14px;
+    gap: 12px;
   }
 
   .app-header__actions {
-    gap: 10px;
+    gap: 8px;
   }
 
   .app-header__project--editable {
-    max-width: 220px;
+    max-width: 170px;
   }
 
-  .save-indicator__text {
+  .app-header__settings .btn__label {
+    display: none;
+  }
+
+  .app-header__settings {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+@media (max-width: 1150px) {
+  .save-indicator__detail {
     display: none;
   }
 

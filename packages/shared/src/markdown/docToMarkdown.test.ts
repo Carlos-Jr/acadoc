@@ -530,6 +530,51 @@ describe('docToMarkdown — seções e referências cruzadas', () => {
       attrs: { target: 'sec-method', format: 'number-title' },
     })), ctx)).toBe('Section `\\ref{sec-method}`{=latex} – `\\nameref{sec-method}`{=latex}');
   });
+
+  it('escreve o número por extenso na exportação (docx/zip)', () => {
+    const numbering = new Map([
+      ['fig-foto', { kind: 'figure' as const, label: 'fig-foto', number: 2 }],
+      ['tab-dados', { kind: 'table' as const, label: 'tab-dados', number: 1 }],
+      ['eq-energia', { kind: 'equation' as const, label: 'eq-energia', number: 1 }],
+      ['sec-metodo', {
+        kind: 'section' as const,
+        label: 'sec-metodo',
+        number: 1,
+        numberText: '3.1',
+        title: 'Metodologia',
+      }],
+      ['sec-anexo', { kind: 'annex' as const, label: 'sec-anexo', number: 1, numberText: 'A' }],
+    ]);
+    const ctx = context({ target: 'markdown', numbering });
+
+    expect(docToMarkdown(doc(paragraph(
+      text('Ver '),
+      { type: 'crossRef', attrs: { target: 'fig-foto' } },
+      text(', '),
+      { type: 'crossRef', attrs: { target: 'tab-dados' } },
+      text(', '),
+      { type: 'crossRef', attrs: { target: 'eq-energia' } },
+    )), ctx)).toBe('Ver Figura 2, Tabela 1, Equação (1)');
+
+    expect(docToMarkdown(doc(paragraph(
+      { type: 'crossRef', attrs: { target: 'sec-metodo' } },
+    )), ctx)).toBe('Seção 3.1');
+
+    expect(docToMarkdown(doc(paragraph(
+      { type: 'crossRef', attrs: { target: 'sec-metodo', format: 'number-title' } },
+    )), ctx)).toBe('Seção 3.1 – Metodologia');
+
+    expect(docToMarkdown(doc(paragraph(
+      { type: 'crossRef', attrs: { target: 'sec-anexo' } },
+    )), ctx)).toBe('Anexo A');
+  });
+
+  it('usa ?? na exportação quando o rótulo não está na numeração', () => {
+    const ctx = context({ target: 'markdown', numbering: new Map() });
+    expect(docToMarkdown(doc(paragraph(
+      { type: 'crossRef', attrs: { target: 'fig-foto' } },
+    )), ctx)).toBe('??');
+  });
 });
 
 describe('collectLabels', () => {

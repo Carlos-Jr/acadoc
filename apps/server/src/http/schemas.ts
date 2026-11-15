@@ -190,6 +190,12 @@ export const updateChapterSchema = z
       .string()
       .max(20_000, 'As notas devem ter no máximo 20.000 caracteres.')
       .optional(),
+    baseUpdatedAt: z
+      .string()
+      .trim()
+      .min(1, 'A versão de origem do capítulo é inválida.')
+      .max(64, 'A versão de origem do capítulo é inválida.')
+      .optional(),
   }) satisfies z.ZodType<UpdateChapterRequest>;
 
 

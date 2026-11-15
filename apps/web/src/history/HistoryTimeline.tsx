@@ -265,6 +265,11 @@ export function HistoryTimeline({
           placeholder="Versão enviada ao orientador"
           value={label}
           onChange={(event) => setLabel(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            if (!saving) submitSave();
+          }}
           maxLength={80}
           autoFocus
         />

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, createUserViaApi, doc, editorContent, h, login, p, t, uniq } from './support/helpers';
+import { api, createUserViaApi, doc, editorContent, h, headerAction, login, p, t, uniq } from './support/helpers';
 
 test.describe('Histórico do projeto', () => {
   test('salvar ponto nomeado, ver versão antiga com diferenças e restaurar', async ({ page, request }) => {
@@ -13,7 +13,7 @@ test.describe('Histórico do projeto', () => {
 
     await page.goto(`/projeto/${project.id}`);
     await expect(editorContent(page).getByText('Versão A do texto')).toBeVisible();
-    await page.getByRole('button', { name: 'Histórico', exact: true }).click();
+    await headerAction(page, 'Histórico');
     const panel = page.getByRole('dialog', { name: /histórico do projeto/i }).or(page.getByRole('complementary', { name: /histórico do projeto/i })).first();
     await expect(panel).toBeVisible();
     await panel.getByRole('button', { name: /salvar ponto/i }).first().click();
@@ -27,7 +27,7 @@ test.describe('Histórico do projeto', () => {
     await page.reload();
     await expect(editorContent(page).getByText('Versão B reescrita')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Histórico', exact: true }).click();
+    await headerAction(page, 'Histórico');
     await page.getByText('Enviado ao orientador').first().click();
     const view = page.getByRole('region', { name: /projeto no ponto selecionado/i }).or(page.getByLabel('Projeto no ponto selecionado')).first();
     await expect(view.getByText('Versão A do texto, enviada ao orientador.')).toBeVisible();
@@ -66,7 +66,7 @@ test.describe('Revisão pelo orientador', () => {
     });
 
     await page.goto(`/projeto/${project.id}`);
-    await page.getByRole('button', { name: 'Compartilhar', exact: true }).click();
+    await headerAction(page, 'Compartilhar');
     const share = page.getByRole('dialog', { name: /compartilhar/i });
     await share.getByLabel('Nome de usuário').fill(advisor.username);
     await share.getByLabel('Papel').selectOption({ label: /revisor/i as unknown as string }).catch(async () => {

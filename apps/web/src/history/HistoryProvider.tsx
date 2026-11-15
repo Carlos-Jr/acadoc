@@ -131,11 +131,14 @@ export function HistoryProvider({
   }, []);
 
   const handleRestored = useCallback(async () => {
-    // Recarrega projeto, capítulos, imagens e bibliografia antes de remontar o editor.
+    // Recarrega projeto, capítulos, imagens e bibliografia antes de qualquer
+    // remontagem do editor.
     await client.invalidateQueries({ queryKey: ['project', projectId], refetchType: 'all' });
     void client.invalidateQueries({ queryKey: historyKeys.all(projectId) });
     void client.invalidateQueries({ queryKey: ['projects'] });
-    setSelectedCommitId(null);
+    // A visualização do ponto continua aberta: o usuário compara o resultado e
+    // volta ao presente pelo botão próprio, quando o editor é remontado já com
+    // os dados restaurados.
     window.dispatchEvent(
       new CustomEvent(HISTORY_EVENTS.restored, { detail: { projectId } }),
     );

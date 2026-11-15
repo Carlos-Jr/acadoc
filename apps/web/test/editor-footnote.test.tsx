@@ -71,6 +71,59 @@ describe('notas de rodapé', () => {
     });
 
     expect(await screen.findByRole('button', { name: 'Nota de rodapé 3' })).toBeInTheDocument();
-    expect(await screen.findByLabelText('Texto da nota de rodapé')).toBeInTheDocument();
+    const field = await screen.findByLabelText('Texto da nota de rodapé');
+    await waitFor(() => expect(field).toHaveFocus());
+  });
+
+  it('abre a nota nova focada, salva com Enter e deixa o cursor depois dela', async () => {
+    const editor = renderEditor();
+
+    act(() => {
+      editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+      editor.chain().insertContent({ type: 'footnote', attrs: { text: '' } }).run();
+    });
+
+    const field = await screen.findByLabelText('Texto da nota de rodapé');
+    await waitFor(() => expect(field).toHaveFocus());
+
+    let notePos = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'footnote' && node.attrs.text === '') {
+        notePos = pos;
+        return false;
+      }
+      return true;
+    });
+
+    fireEvent.change(field, { target: { value: 'Texto digitado na nota.' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+
+    await waitFor(() => {
+      expect(JSON.stringify(editor.getJSON())).toContain('Texto digitado na nota.');
+    });
+    expect(screen.queryByLabelText('Texto da nota de rodapé')).not.toBeInTheDocument();
+    await waitFor(() => expect(editor.state.selection.from).toBeGreaterThan(notePos));
+  });
+
+  it('remove a nota vazia ao confirmar', async () => {
+    const editor = renderEditor();
+
+    act(() => {
+      editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+      editor.chain().insertContent({ type: 'footnote', attrs: { text: '' } }).run();
+    });
+
+    const field = await screen.findByLabelText('Texto da nota de rodapé');
+    fireEvent.keyDown(field, { key: 'Enter' });
+
+    await waitFor(() => {
+      const notes: string[] = [];
+      editor.state.doc.descendants((node) => {
+        if (node.type.name === 'footnote') notes.push(String(node.attrs.text));
+        return true;
+      });
+      expect(notes).toEqual(['Uma observação', 'Outra observação']);
+    });
+    expect(screen.queryByLabelText('Texto da nota de rodapé')).not.toBeInTheDocument();
   });
 });

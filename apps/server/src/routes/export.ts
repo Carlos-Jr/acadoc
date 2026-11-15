@@ -1,20 +1,21 @@
 /**
  * Exportação do projeto em DOCX ou ZIP.
  *
- * A geração fica em `compiler/export.ts` (`exportDocx`/`exportZip`). As funções
- * podem ser injetadas em `deps.exporters` (usado pelos testes); sem injeção,
- * o módulo do compilador é carregado sob demanda.
+ * A geração fica em `compiler/export.ts` (`exportDocx`/`exportZip`), que recebe
+ * o mesmo `CompileInput` da compilação do PDF. As funções podem ser injetadas
+ * em `deps.exporters` (usado pelos testes); sem injeção, o compilador é usado.
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
-import type { BibEntry, Chapter, ImageAsset, Project } from '@acadoc/shared';
 
 import { projectDataDir, type Config } from '../config.js';
 import type { Guards } from '../auth/guard.js';
-import type { CompilerConfig } from '../compiler/types.js';
+import { exportDocx, exportZip } from '../compiler/export.js';
+import type { CompileInput, CompilerConfig } from '../compiler/types.js';
+import { listAcronyms } from '../db/acronyms.js';
 import { listBibEntries } from '../db/bib.js';
 import { listChapters } from '../db/chapters.js';
 import { listImages, toImageAsset } from '../db/images.js';
@@ -24,24 +25,17 @@ import { currentUser, loadProjectForUser } from './helpers.js';
 
 export type ExportFormat = 'docx' | 'zip';
 
-/** Dados entregues ao exportador (mesmo conjunto usado na compilação do PDF). */
-export interface ExportInput {
-  project: Project;
-  chapters: Chapter[];
-  images: (ImageAsset & { path: string })[];
-  bib: BibEntry[];
-  config: CompilerConfig;
-  /** Diretório de trabalho exclusivo desta exportação */
-  workDir: string;
-}
+/** Dados entregues ao exportador: o mesmo `CompileInput` da compilação. */
+export type ExportInput = CompileInput;
 
 /**
  * Resultado aceito do exportador:
- * - `{ ok: true, path }` grava o arquivo no disco;
+ * - `{ ok: true, filePath }` (formato de `compiler/export.ts`) ou `{ ok: true, path }`;
  * - `{ ok: true, buffer }` devolve os bytes diretamente;
  * - `Buffer`/`Uint8Array`/`string` (caminho) também são aceitos.
  */
 export type ExportResult =
+  | { ok: true; filePath: string; filename?: string }
   | { ok: true; path: string }
   | { ok: true; buffer: Buffer }
   | { ok: false; message: string }
@@ -86,32 +80,10 @@ function compilerConfig(config: Config): CompilerConfig {
   };
 }
 
-async function resolveExporter(
-  format: ExportFormat,
-  deps: ExportRoutesDeps,
-): Promise<Exporter> {
+function resolveExporter(format: ExportFormat, deps: ExportRoutesDeps): Exporter {
   const injected = format === 'docx' ? deps.exporters?.exportDocx : deps.exporters?.exportZip;
   if (injected) return injected;
-
-  let loaded: { exportDocx?: Exporter; exportZip?: Exporter };
-  try {
-    // O módulo é carregado em tempo de execução para que a rota continue
-    // funcionando quando apenas um dos formatos estiver disponível.
-    const modulePath = '../compiler/export.js';
-    loaded = (await import(modulePath)) as { exportDocx?: Exporter; exportZip?: Exporter };
-  } catch {
-    throw new HttpError(
-      500,
-      'export_failed',
-      'A exportação não está disponível neste servidor.',
-    );
-  }
-
-  const exporter = format === 'docx' ? loaded.exportDocx : loaded.exportZip;
-  if (typeof exporter !== 'function') {
-    throw new HttpError(500, 'export_failed', 'A exportação não está disponível neste servidor.');
-  }
-  return exporter;
+  return format === 'docx' ? exportDocx : exportZip;
 }
 
 /** Normaliza o retorno do exportador (buffer, caminho ou objeto de status). */
@@ -125,6 +97,7 @@ async function readExportOutput(output: unknown): Promise<Buffer> {
       ok?: unknown;
       message?: unknown;
       path?: unknown;
+      filePath?: unknown;
       buffer?: unknown;
       data?: unknown;
     };
@@ -142,6 +115,8 @@ async function readExportOutput(output: unknown): Promise<Buffer> {
     if (result.buffer instanceof Uint8Array) return Buffer.from(result.buffer);
     if (Buffer.isBuffer(result.data)) return result.data;
     if (result.data instanceof Uint8Array) return Buffer.from(result.data);
+    // `compiler/export.ts` devolve `filePath`; versões anteriores usavam `path`.
+    if (typeof result.filePath === 'string') return readFile(result.filePath);
     if (typeof result.path === 'string') return readFile(result.path);
   }
 
@@ -174,12 +149,13 @@ export function registerExportRoutes(app: FastifyInstance, deps: ExportRoutesDep
       path: imageFilePath(config, project.id, image.storedName),
     }));
     const bib = listBibEntries(db, project.id);
+    const acronyms = listAcronyms(db, project.id);
     const workDir = path.join(projectDataDir(config, project.id), 'exports', randomUUID());
 
     await mkdir(workDir, { recursive: true });
 
     try {
-      const exporter = await resolveExporter(format, deps);
+      const exporter = resolveExporter(format, deps);
       let output: unknown;
       try {
         output = await exporter({
@@ -187,6 +163,7 @@ export function registerExportRoutes(app: FastifyInstance, deps: ExportRoutesDep
           chapters,
           images,
           bib,
+          acronyms,
           config: compilerConfig(config),
           workDir,
         });

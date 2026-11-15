@@ -111,7 +111,7 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   {
     id: 'equation',
     label: 'Equação',
-    description: 'fórmula numerada em destaque',
+    description: 'Fórmula numerada em destaque',
     group: 'Inserir',
     keywords: ['formula', 'latex', 'matematica'],
   },
@@ -133,14 +133,14 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   {
     id: 'crossref',
     label: 'Referência cruzada',
-    description: 'cita uma seção, figura, tabela ou equação com número automático',
+    description: 'Cita uma seção, figura, tabela ou equação com número automático',
     group: 'Acadêmico',
     keywords: ['ref', 'secao', 'figura', 'tabela', 'equacao'],
   },
   {
     id: 'footnote',
     label: 'Nota de rodapé',
-    description: 'observação no pé da página',
+    description: 'Observação no pé da página',
     group: 'Acadêmico',
     shortcut: 'Ctrl+Enter',
     keywords: ['nota', 'rodape', 'footnote'],
@@ -155,14 +155,14 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   {
     id: 'assistant',
     label: 'Assistente',
-    description: 'escreve ou continua o texto a partir do cursor',
+    description: 'Escreve ou continua o texto a partir do cursor',
     group: 'Acadêmico',
     keywords: ['ia', 'deepseek', 'continuar', 'ajuda'],
   },
   {
     id: 'focus',
     label: 'Modo foco',
-    description: 'mostra só o texto, sem distrações',
+    description: 'Mostra só o texto, sem distrações',
     group: 'Texto',
     keywords: ['concentrar', 'zen', 'typewriter'],
   },
