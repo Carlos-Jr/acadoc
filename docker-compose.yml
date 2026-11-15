@@ -4,11 +4,13 @@ services:
     image: acadoc:latest
     restart: unless-stopped
     ports:
-      - "${PORT:-3000}:3000"
+      # Em produção atrás de proxy, publique só na interface interna (ex.: BIND_ADDR=172.16.0.1)
+      - "${BIND_ADDR:-127.0.0.1}:${PORT:-3000}:3000"
     environment:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Defina ADMIN_PASSWORD no arquivo .env}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      APP_SECRET: ${APP_SECRET:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}

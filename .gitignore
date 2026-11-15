@@ -14,3 +14,6 @@ e2e/.data*/
 test-results*/
 playwright-report*/
 apps/web/dist-e2e-*/
+PRIVADO-*
+*.pem
+*.key
