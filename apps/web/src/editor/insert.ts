@@ -1,0 +1,123 @@
+import type { Editor } from '@tiptap/core';
+import { NodeSelection } from '@tiptap/pm/state';
+import type { ChapterContent, DocNode, ImageAsset } from '@acadoc/shared';
+import type { CitationMode } from '../lib/citation';
+import { labelFromFilename } from '../lib/labels';
+
+/**
+ * Quando um nó atômico (figura, equação ou tabela) está selecionado, o cursor
+ * fica fora de qualquer texto e inserções inline acabariam por substituí-lo.
+ * Move o cursor para o parágrafo seguinte antes de inserir.
+ */
+function ensureTextCursor(editor: Editor): void {
+  const { selection } = editor.state;
+  if (!(selection instanceof NodeSelection) || !selection.node.isBlock) return;
+
+  const after = editor.state.doc.resolve(selection.to).nodeAfter;
+  if (after?.isTextblock) {
+    editor.commands.setTextSelection(selection.to + 1);
+    return;
+  }
+  const position = selection.to;
+  editor
+    .chain()
+    .focus()
+    .insertContentAt(position, { type: 'paragraph' })
+    .setTextSelection(position + 1)
+    .run();
+}
+
+export function insertFigure(editor: Editor, image: ImageAsset): void {
+  const caption = image.defaultCaption || image.filename.replace(/\.[^.]+$/, '');
+  const label = image.defaultLabel || labelFromFilename(image.filename);
+  ensureTextCursor(editor);
+  editor
+    .chain()
+    .focus()
+    .insertContent([
+      { type: 'figure', attrs: { imageId: image.id, caption, label, width: 80 } },
+      { type: 'paragraph' },
+    ])
+    .run();
+}
+
+export function insertEquation(
+  editor: Editor,
+  value: { latex: string; label: string | null },
+  inline = false,
+): void {
+  ensureTextCursor(editor);
+  editor
+    .chain()
+    .focus()
+    .insertContent(
+      inline
+        ? { type: 'mathInline', attrs: { latex: value.latex } }
+        : [
+            { type: 'mathBlock', attrs: { latex: value.latex, label: value.label } },
+            { type: 'paragraph' },
+          ],
+    )
+    .run();
+}
+
+export function insertCitation(
+  editor: Editor,
+  value: { keys: string[]; mode: CitationMode; locator: string | null },
+): void {
+  ensureTextCursor(editor);
+  editor
+    .chain()
+    .focus()
+    .insertContent({
+      type: 'citation',
+      attrs: { keys: value.keys, mode: value.mode, locator: value.locator },
+    })
+    .run();
+}
+
+export function insertCrossRef(editor: Editor, target: string): void {
+  ensureTextCursor(editor);
+  editor
+    .chain()
+    .focus()
+    .insertContent({ type: 'crossRef', attrs: { target } })
+    .run();
+}
+
+/** Texto do primeiro título de capítulo (heading nível 1). */
+export function extractChapterTitle(content: ChapterContent | DocNode): string {
+  const nodes = content.content ?? [];
+  for (const node of nodes) {
+    if (node.type === 'heading' && node.attrs?.level === 1) {
+      return textContent(node).trim();
+    }
+  }
+  return '';
+}
+
+function textContent(node: DocNode): string {
+  if (node.type === 'text') return node.text ?? '';
+  return (node.content ?? []).map(textContent).join('');
+}
+
+/** Garante que o capítulo comece com um título de nível 1. */
+export function ensureChapterHeading(
+  content: ChapterContent,
+  title: string,
+): { content: ChapterContent; changed: boolean } {
+  const nodes = content.content ?? [];
+  const first = nodes[0];
+  if (first && first.type === 'heading' && first.attrs?.level === 1) {
+    return { content, changed: false };
+  }
+  const heading: DocNode = {
+    type: 'heading',
+    attrs: { level: 1 },
+    content: title ? [{ type: 'text', text: title }] : undefined,
+  };
+  return {
+    content: { type: 'doc', content: [heading, ...(nodes.length > 0 ? nodes : [{ type: 'paragraph' }])] },
+    changed: true,
+  };
+}

@@ -25,7 +25,8 @@ export interface User {
 // ---------------------------------------------------------------------------
 
 export interface DocMark {
-  type: 'bold' | 'italic' | 'underline' | 'strike' | 'code' | 'link' | 'highlight' | 'textStyle' | 'subscript' | 'superscript';
+  /** 'pending': trecho marcado pelo autor como pendente de revisão (não altera o PDF; aparece na verificação) */
+  type: 'bold' | 'italic' | 'underline' | 'strike' | 'code' | 'link' | 'highlight' | 'textStyle' | 'subscript' | 'superscript' | 'pending';
   attrs?: Record<string, unknown>;
 }
 
@@ -40,16 +41,26 @@ export interface DocNode {
 /**
  * Nós personalizados (atributos obrigatórios):
  *
- * - `figure`        (bloco)  { imageId: string; caption: string; label: string; width: number /* % da largura, 10-100 *\/ }
+ * - `figure`        (bloco)  { imageId: string; caption: string; label: string; width: number /* % da largura, 10-100 *\/; source: string /* "Fonte:" ABNT; vazio = "Elaborado pelo autor" *\/ }
  * - `mathBlock`     (bloco)  { latex: string; label: string | null }
  * - `mathInline`    (inline) { latex: string }
  * - `citation`      (inline) { keys: string[]; mode: 'parenthetical' | 'narrative'; locator: string | null }
- * - `crossRef`      (inline) { target: string } // label de figura, tabela ou equação
- * - `table`         (bloco)  nó padrão do TipTap; atributos extras { caption: string; label: string | null }
+ * - `crossRef`      (inline) { target: string; format: 'number' | 'number-title' }
+ *                     target = label de figura (fig-), tabela (tab-), equação (eq-) ou seção (sec-).
+ *                     Seção: 'number' → "Seção 3.2"; 'number-title' → "Seção 3.2 – Título". Apêndice/anexo: "Apêndice A".
+ *                     format é ignorado para figura/tabela/equação (sempre número).
+ * - `footnote`      (inline) { text: string }   // nota de rodapé (texto simples)
+ * - `hint`          (bloco)  { text: string }   // dica de escrita da estrutura guiada; NUNCA vai para o PDF/exportação
+ * - `acronym`       (inline) { key: string }    // sigla do projeto (Acronym.key); 1ª ocorrência no documento expande "Forma longa (SIGLA)"
+ * - `table`         (bloco)  nó padrão do TipTap; atributos extras { caption: string; label: string | null; source: string }
  *
  * Nós padrão: doc, paragraph, heading{level 1-4}, text, bulletList, orderedList,
  * listItem, blockquote, codeBlock, hardBreak, horizontalRule, tableRow,
  * tableHeader, tableCell. O nível 1 de heading é o título do capítulo.
+ * `heading` tem attrs { level: 1-4; label: string | null } — label estável "sec-<slug>" atribuído automaticamente
+ * pelo editor na criação (único no projeto) e que NÃO muda ao renomear o título; usado por crossRef.
+ * Numeração de seções: capítulos (kind 'chapter') incluídos numerados 1, 2, 3…; subseções 3.1, 3.1.1…;
+ * apêndices "Apêndice A", anexos "Anexo A". A mesma regra vale no editor e no PDF.
  */
 export type ChapterContent = DocNode; // sempre { type: 'doc', content: [...] }
 
@@ -64,15 +75,26 @@ export interface ProjectSummary {
   title: string;
   template: TemplateId;
   updatedAt: string;
+  /** Papel do usuário atual neste projeto */
+  role: ProjectRole;
+  ownerName: string;
 }
+
+/** Tipo de seção: capítulo numerado, apêndice (elaborado pelo autor) ou anexo (de terceiros). */
+export type ChapterKind = 'chapter' | 'appendix' | 'annex';
 
 export interface Chapter {
   id: string;
   projectId: string;
   title: string;
+  kind: ChapterKind;
   position: number;
   /** Incluir este capítulo no PDF. */
   included: boolean;
+  /** Meta de palavras definida pelo usuário (null = sem meta) */
+  wordGoal: number | null;
+  /** Notas privadas do autor sobre o capítulo (texto simples; não vão para o PDF) */
+  notes: string;
   content: ChapterContent;
   updatedAt: string;
 }
@@ -97,9 +119,19 @@ export type BibEntryType =
   | 'article' | 'book' | 'inbook' | 'incollection' | 'inproceedings'
   | 'mastersthesis' | 'phdthesis' | 'techreport' | 'misc' | 'online' | 'unpublished';
 
+export interface BibAttachment {
+  filename: string;
+  size: number;
+  uploadedAt: string;
+}
+
+export interface BibEntryInput { key: string; type: BibEntryType; fields: Record<string, string> }
+
 export interface BibEntry {
   id: string;
   projectId: string;
+  /** PDF do trabalho anexado pelo usuário para leitura ao lado do editor */
+  attachment: BibAttachment | null;
   /** Chave de citação BibTeX única no projeto, ex.: vaswani2017 */
   key: string;
   type: BibEntryType;
@@ -114,10 +146,19 @@ export interface BibEntry {
 
 export type TemplateId = 'artigo' | 'tcc' | 'dissertacao' | 'tese';
 
+export interface AuthorDetail {
+  name: string;
+  affiliation: string; // ex.: "Instituto de Computação – Universidade X"
+  email: string;
+}
+
 export interface AcademicInfo {
   title: string;
   subtitle: string;
+  /** Nomes dos autores; mantido em sincronia com authorDetails[].name */
   authors: string[];
+  /** Detalhes por autor (usados principalmente em artigos) */
+  authorDetails: AuthorDetail[];
   advisor: string;
   coAdvisor: string;
   institution: string;
@@ -140,15 +181,33 @@ export interface DocumentElements {
   toc: boolean;            // sumário
   listOfFigures: boolean;  // lista de figuras
   listOfTables: boolean;   // lista de tabelas
+  listOfAcronyms: boolean; // lista de abreviaturas e siglas
   bibliography: boolean;   // referências
+}
+
+/** Elementos pré-textuais opcionais; entram no PDF quando preenchidos. */
+export interface PretextualElements {
+  dedication: string;      // dedicatória
+  acknowledgments: string; // agradecimentos
+  epigraph: string;        // epígrafe
+  epigraphAuthor: string;
 }
 
 export type CitationStyle = 'abnt' | 'apa' | 'ieee';
 
+/** Layout do artigo (só vale para template 'artigo') */
+export type ArticleLayout = 'abnt' | 'sbc' | 'ieee';
+
+/** Idioma do texto do documento (a interface do Acadoc é sempre em português) */
+export type DocumentLanguage = 'pt-BR' | 'en';
+
 export interface DocumentSettings {
   template: TemplateId;
+  language: DocumentLanguage;
+  articleLayout: ArticleLayout;
   info: AcademicInfo;
   elements: DocumentElements;
+  pretextual: PretextualElements;
   citationStyle: CitationStyle;
   fontSize: 10 | 11 | 12;
   lineSpacing: 1 | 1.5 | 2;
@@ -174,4 +233,144 @@ export interface CompileJob {
   message: string | null;
   createdAt: string;
   finishedAt: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Histórico do projeto
+// ---------------------------------------------------------------------------
+
+/** idle: pausa na escrita; switch: troca de capítulo; leave: saída da página; compile: antes de gerar PDF;
+ *  manual: salvo pelo usuário; restore: estado anterior a uma restauração; auto: criado pelo servidor */
+export type CommitTrigger = 'idle' | 'switch' | 'leave' | 'compile' | 'manual' | 'restore' | 'auto';
+
+export interface CommitChapterChange {
+  chapterId: string;
+  title: string;
+  change: 'added' | 'removed' | 'modified' | 'renamed' | 'moved';
+  wordsAdded: number;
+  wordsRemoved: number;
+}
+
+export interface ProjectCommit {
+  id: string;
+  projectId: string;
+  authorId: string;
+  authorName: string;
+  trigger: CommitTrigger;
+  /** Nome dado pelo usuário ("Versão enviada ao orientador"); nomeados nunca são podados */
+  label: string | null;
+  createdAt: string;
+  totalWords: number;
+  /** Mudanças em relação ao ponto anterior */
+  changes: CommitChapterChange[];
+  settingsChanged: boolean;
+  bibChanged: boolean;
+}
+
+export interface SnapshotChapter {
+  id: string;
+  title: string;
+  kind: ChapterKind;
+  position: number;
+  included: boolean;
+  content?: ChapterContent; // presente só na rota de capítulo
+}
+
+export interface ProjectSnapshot {
+  commit: ProjectCommit;
+  title: string;
+  settings: DocumentSettings;
+  chapters: SnapshotChapter[];
+  bib: BibEntryInput[];
+  acronyms: { key: string; long: string }[];
+}
+
+// ---------------------------------------------------------------------------
+// Siglas
+// ---------------------------------------------------------------------------
+
+export interface Acronym {
+  id: string;
+  projectId: string;
+  /** Sigla, única no projeto, ex.: LLM */
+  key: string;
+  /** Forma por extenso, ex.: Large Language Model */
+  long: string;
+  createdAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Compartilhamento e comentários (revisão do orientador)
+// ---------------------------------------------------------------------------
+
+/** owner: dono; editor: edita conteúdo; reviewer: lê e comenta, não edita */
+export type ProjectRole = 'owner' | 'editor' | 'reviewer';
+
+export interface ProjectMember {
+  userId: string;
+  username: string;
+  displayName: string;
+  role: ProjectRole;
+}
+
+/** Âncora por citação de texto (independe de alterar o conteúdo do capítulo) */
+export interface TextAnchor {
+  quote: string;   // trecho exato comentado
+  prefix: string;  // até 32 caracteres antes
+  suffix: string;  // até 32 caracteres depois
+}
+
+export interface CommentReply {
+  id: string;
+  authorId: string;
+  authorName: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface Comment {
+  id: string;
+  projectId: string;
+  chapterId: string;
+  authorId: string;
+  authorName: string;
+  anchor: TextAnchor;
+  body: string;
+  resolved: boolean;
+  replies: CommentReply[];
+  createdAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Verificação do documento
+// ---------------------------------------------------------------------------
+
+export type IssueSeverity = 'error' | 'warning' | 'info';
+
+export interface DocumentIssue {
+  /** Código estável, ex.: 'broken_crossref', 'missing_bib_entry', 'figure_without_source', 'abstract_length' */
+  code: string;
+  severity: IssueSeverity;
+  message: string;        // em português, acionável
+  chapterId: string | null;
+  /** label, chave de citação ou sigla relacionada, para navegar até o ponto */
+  target: string | null;
+  /** Aba de configurações que resolve o problema, quando aplicável */
+  settingsTab: 'modelo' | 'informacoes' | 'elementos' | 'pretextuais' | 'arquivos' | 'formatacao' | null;
+}
+
+// ---------------------------------------------------------------------------
+// Estatísticas de escrita
+// ---------------------------------------------------------------------------
+
+export interface WritingDay {
+  date: string;   // AAAA-MM-DD (fuso do servidor)
+  words: number;  // saldo líquido de palavras escritas no dia (pode ser negativo)
+}
+
+export interface WritingStats {
+  totalWords: number;      // palavras atuais de todos os capítulos incluídos
+  days: WritingDay[];      // últimos 90 dias com atividade
+  streak: number;          // dias consecutivos (até hoje ou ontem) com saldo > 0
+  dailyGoal: number | null;
 }

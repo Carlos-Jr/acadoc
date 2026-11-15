@@ -1,0 +1,684 @@
+/* --- Barra de ferramentas ----------------------------------------------- */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+  min-height: 62px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.toolbar__style {
+  height: 38px;
+  min-width: 118px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background-color: var(--surface);
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 17px, calc(100% - 12px) 17px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  appearance: none;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.toolbar__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 36px;
+  height: 38px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #3f3f4d;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.toolbar__button:hover:not(:disabled) {
+  background: var(--bg-alt);
+}
+
+.toolbar__button--active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.toolbar__button--split {
+  width: 46px;
+}
+
+.toolbar__button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.toolbar__separator {
+  width: 1px;
+  height: 26px;
+  margin: 0 9px;
+  background: var(--border-strong);
+  flex: 0 0 auto;
+}
+
+.toolbar__spacer {
+  flex: 1;
+}
+
+.toolbar__color-icon {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.toolbar__color-line {
+  width: 16px;
+  height: 3px;
+  margin-top: 1px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.toolbar-glyph {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.color-palette {
+  display: grid;
+  grid-template-columns: repeat(4, 26px);
+  gap: 8px;
+  padding: 6px;
+  min-width: 0;
+}
+
+.color-palette__swatch {
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(27, 27, 35, 0.12);
+  border-radius: 7px;
+  padding: 0;
+}
+
+.color-palette__swatch:hover {
+  transform: scale(1.08);
+}
+
+.color-palette__clear {
+  grid-column: 1 / -1;
+  border: none;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--muted);
+  padding: 3px;
+  text-align: left;
+}
+
+.color-palette__clear:hover {
+  color: var(--text);
+}
+
+/* --- Conteúdo do editor ------------------------------------------------- */
+
+.acadoc-editor {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 40px 64px 96px;
+  min-height: 520px;
+  font-size: 16.5px;
+  line-height: 1.7;
+  color: #26262f;
+  caret-color: var(--accent);
+}
+
+.acadoc-editor:focus {
+  outline: none;
+}
+
+.acadoc-editor > *:first-child {
+  margin-top: 0;
+}
+
+.acadoc-editor h1 {
+  margin: 0 0 22px;
+  font-size: 33px;
+  line-height: 1.22;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  color: var(--text-strong);
+}
+
+.acadoc-editor h2 {
+  margin: 32px 0 12px;
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text-strong);
+}
+
+.acadoc-editor h3 {
+  margin: 26px 0 10px;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.acadoc-editor h4 {
+  margin: 22px 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.acadoc-editor p {
+  margin: 0 0 18px;
+}
+
+.acadoc-editor ul,
+.acadoc-editor ol {
+  margin: 0 0 18px;
+  padding-left: 26px;
+}
+
+.acadoc-editor li {
+  margin-bottom: 6px;
+}
+
+.acadoc-editor li p {
+  margin-bottom: 4px;
+}
+
+.acadoc-editor blockquote {
+  margin: 0 0 18px;
+  padding: 2px 0 2px 18px;
+  border-left: 3px solid var(--accent-soft-strong);
+  color: #4f4f5f;
+  font-style: italic;
+}
+
+.acadoc-editor a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.acadoc-editor mark {
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: #fef08a;
+}
+
+.acadoc-editor hr {
+  margin: 30px 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.acadoc-editor code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-alt);
+  font-size: 0.9em;
+}
+
+.acadoc-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--muted-soft);
+  pointer-events: none;
+}
+
+.acadoc-editor ::selection {
+  background: rgba(91, 75, 219, 0.16);
+}
+
+.ProseMirror-selectednode {
+  outline: 2px solid var(--accent-soft-strong);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* --- Equações ----------------------------------------------------------- */
+
+.katex-wrap {
+  display: inline-block;
+}
+
+.katex-wrap--display {
+  display: block;
+  width: 100%;
+}
+
+.katex-wrap .katex-display {
+  margin: 0;
+}
+
+.katex-error-text {
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.math-inline {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+}
+
+.math-inline__content {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.math-inline__content:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-soft);
+}
+
+.math-block {
+  position: relative;
+  margin: 20px 0;
+  padding: 4px 2px;
+  border-radius: 10px;
+  transition: background 0.15s ease;
+}
+
+.math-block:hover {
+  background: #fbfbfe;
+}
+
+.math-block__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+
+.math-block__content {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  text-align: center;
+  font-size: 17px;
+}
+
+.math-block:hover .math-block__content {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.math-block__number {
+  flex: 0 0 auto;
+  min-width: 46px;
+  padding-right: 8px;
+  font-size: 15px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.math-block__actions {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.math-block:hover .math-block__actions,
+.math-block:focus-within .math-block__actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.math-block__label {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted-soft);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.math-block:hover .math-block__label {
+  opacity: 1;
+}
+
+/* --- Citações e referências --------------------------------------------- */
+
+.citation-node,
+.cross-ref-node {
+  display: inline;
+}
+
+.citation-chip {
+  display: inline;
+  padding: 1px 5px;
+  border: none;
+  border-radius: 6px;
+  background: #e9e5ff;
+  color: var(--accent-ink);
+  font-size: 0.92em;
+  font-weight: 500;
+  line-height: inherit;
+  white-space: nowrap;
+  transition: background 0.14s ease;
+}
+
+.citation-chip:hover {
+  background: #ddd6ff;
+}
+
+.citation-chip--narrative {
+  background: #efedff;
+}
+
+.citation-chip--warning {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.citation-chip--preview {
+  cursor: default;
+  font-size: 0.95rem;
+}
+
+.cross-ref {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cross-ref:hover {
+  text-decoration-style: solid;
+}
+
+.cross-ref--broken {
+  color: var(--danger);
+  text-decoration-color: var(--danger);
+}
+
+/* --- Figuras ------------------------------------------------------------ */
+
+.figure-node {
+  margin: 24px 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  text-align: center;
+}
+
+.figure-node__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.figure-node__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.figure-node__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+}
+
+.figure-node__media img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.figure-node__missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 150px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.figure-node__caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #4c4c5c;
+}
+
+.figure-node__caption-prefix {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.figure-node__caption-input {
+  flex: 0 1 auto;
+  min-width: 8ch;
+  max-width: 100%;
+  field-sizing: content;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 14px;
+  color: #4c4c5c;
+  text-align: left;
+}
+
+.figure-node__caption-input:hover {
+  border-color: var(--border);
+}
+
+.figure-node__caption-input:focus {
+  border-color: var(--border-focus);
+  background: var(--surface);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* --- Tabelas ------------------------------------------------------------ */
+
+.table-node {
+  margin: 24px 0;
+  padding: 8px 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.table-node__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.table-node__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  font-size: 14.5px;
+}
+
+.table-node__table th,
+.table-node__table td {
+  position: relative;
+  min-width: 70px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+  text-align: left;
+}
+
+.table-node__table th {
+  background: var(--bg-alt);
+  font-weight: 600;
+}
+
+.table-node__table .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(91, 75, 219, 0.12);
+  pointer-events: none;
+}
+
+.table-node__table .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: 0;
+  width: 4px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.table-node__caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #4c4c5c;
+  text-align: center;
+}
+
+.table-node__caption-prefix {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table-node__add-caption {
+  padding: 3px 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.table-node__add-caption:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* --- MathLive ----------------------------------------------------------- */
+
+math-field.mathfield {
+  display: block;
+  width: 100%;
+  min-height: 74px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 1.35rem;
+}
+
+math-field.mathfield::part(menu-toggle),
+math-field.mathfield::part(virtual-keyboard-toggle) {
+  display: none;
+}
+
+math-field.mathfield:focus,
+math-field.mathfield:focus-within {
+  border-color: var(--border-focus);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 900px) {
+  .toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    min-height: 56px;
+    padding: 8px 12px;
+  }
+
+  .toolbar__style {
+    flex: 0 0 auto;
+  }
+
+  .toolbar__button {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .figure-node__caption,
+  .table-node__caption {
+    flex-wrap: wrap;
+  }
+
+  .figure-node__caption-input {
+    width: 100% !important;
+    text-align: center;
+  }
+}
+
+@media (max-width: 720px) {
+  .acadoc-editor {
+    padding: 28px 22px 64px;
+  }
+}

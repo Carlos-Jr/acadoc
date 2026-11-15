@@ -1,6 +1,8 @@
 /**
- * Rótulo curto de citação usado no editor e na interface.
+ * Rótulos de citação usados no editor e na interface.
  */
+import type { BibEntryInput } from '../api.js';
+import type { CitationStyle } from '../types.js';
 import { decodeLatexText } from './parse.js';
 
 export type CitationMode = 'narrative' | 'parenthetical';
@@ -9,8 +11,17 @@ export interface CitationSource {
   fields: Record<string, string>;
 }
 
+export interface FormatCitationOptions {
+  mode: CitationMode;
+  style: CitationStyle;
+  /** Localização na obra, ex.: "p. 10". */
+  locator?: string | null;
+  /** Número de cada chave pela ordem da primeira citação (estilo IEEE). */
+  numbers?: Map<string, number>;
+}
+
 /**
- * Monta o rótulo de citação de uma entrada.
+ * Monta o rótulo curto de citação de uma entrada.
  *
  * - narrativa: `Vaswani et al. (2017)`, `Silva (2024)`, `Silva e Souza (2024)`
  * - parentética: `(Vaswani et al., 2017)`, `(Silva, 2024)`
@@ -21,6 +32,86 @@ export function citationLabel(entry: CitationSource, mode: CitationMode): string
   const names = formatAuthorNames(authors);
 
   return mode === 'narrative' ? `${names} (${year})` : `(${names}, ${year})`;
+}
+
+/**
+ * Monta a citação completa conforme o estilo do documento.
+ *
+ * - ABNT: até três autores separados por `;`, `et al.` a partir de quatro;
+ *   narrativa com vírgulas e `e` antes do último autor.
+ * - APA: `&` na parentética e `e` na narrativa; `et al.` a partir de três.
+ * - IEEE: `[n]` pela ordem da primeira citação no documento.
+ */
+export function formatCitation(
+  entries: BibEntryInput[],
+  options: FormatCitationOptions,
+): string {
+  if (entries.length === 0) return '';
+
+  const locator = options.locator?.trim() ?? '';
+
+  if (options.style === 'ieee') {
+    return formatIeee(entries, locator, options.numbers);
+  }
+
+  const lastIndex = entries.length - 1;
+  const items = entries.map((entry, index) => {
+    const names = formatAuthorList(authorNames(entry.fields), options.style, options.mode);
+    const year = entryYear(entry.fields);
+    const location = index === lastIndex && locator ? `, ${locator}` : '';
+
+    return options.mode === 'narrative'
+      ? `${names} (${year}${location})`
+      : `${names}, ${year}${location}`;
+  });
+
+  if (options.mode === 'narrative') return items.join('; ');
+  return `(${items.join('; ')})`;
+}
+
+function formatIeee(
+  entries: BibEntryInput[],
+  locator: string,
+  numbers: Map<string, number> | undefined,
+): string {
+  const values = entries.map((entry, index) => numbers?.get(entry.key) ?? index + 1);
+  const labels = values.map((value) => `[${value}]`);
+
+  if (locator) {
+    const last = labels.length - 1;
+    labels[last] = `[${values[last]}, ${locator}]`;
+  }
+
+  return labels.join(', ');
+}
+
+/**
+ * Lista de autores conforme estilo e modo.
+ *
+ * Os nomes já chegam como sobrenomes (ou nomes institucionais).
+ */
+function formatAuthorList(
+  authors: string[],
+  style: CitationStyle,
+  mode: CitationMode,
+): string {
+  const hasOthers = authors.some((author) => author.toLowerCase() === 'others');
+  const names = authors.filter((author) => author.toLowerCase() !== 'others');
+
+  if (names.length === 0) return 'Anônimo';
+
+  const limit = style === 'apa' ? 2 : 3;
+  if (hasOthers || names.length > limit) return `${names[0]!} et al.`;
+
+  if (names.length === 1) return names[0]!;
+
+  if (mode === 'narrative') {
+    if (names.length === 2) return `${names[0]!} e ${names[1]!}`;
+    return `${names[0]!}, ${names[1]!} e ${names[2]!}`;
+  }
+
+  if (style === 'apa') return `${names[0]!} & ${names[1]!}`;
+  return names.join('; ');
 }
 
 function authorNames(fields: Record<string, string>): string[] {

@@ -1,0 +1,60 @@
+:root {
+  --accent: #5b4bdb;
+  --accent-hover: #4a3bc9;
+  --accent-pressed: #3f31b3;
+  --accent-soft: #ece8fd;
+  --accent-soft-strong: #e2dcfc;
+  --accent-ink: #4338a8;
+
+  --bg: #f7f7fc;
+  --bg-alt: #f1f1f8;
+  --surface: #ffffff;
+  --surface-soft: #fbfbfe;
+
+  --text: #1b1b23;
+  --text-strong: #101018;
+  --muted: #6b6b7b;
+  --muted-soft: #9292a5;
+
+  --border: #e8e8f1;
+  --border-strong: #d9d9e6;
+  --border-focus: #b8aef7;
+
+  --danger: #d64545;
+  --danger-soft: #fdecec;
+  --success: #2f8f5b;
+  --success-soft: #e8f6ee;
+  --warning: #b7791f;
+  --warning-soft: #fdf3e3;
+  --info-soft: #eef4ff;
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  --shadow-xs: 0 1px 2px rgba(27, 27, 35, 0.05);
+  --shadow-sm: 0 2px 6px rgba(27, 27, 35, 0.06);
+  --shadow-md: 0 10px 28px rgba(27, 27, 35, 0.1);
+  --shadow-lg: 0 24px 64px rgba(27, 27, 35, 0.16);
+
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --header-height: 84px;
+  --sidebar-width: 320px;
+  --content-max: 1680px;
+
+  --focus-ring: 0 0 0 3px rgba(91, 75, 219, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

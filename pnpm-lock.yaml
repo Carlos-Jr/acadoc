@@ -38,6 +38,9 @@ importers:
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
+      katex:
+        specifier: ^0.19.1
+        version: 0.19.1
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -63,6 +66,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.107.1
         version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
+      '@tiptap/core':
+        specifier: ^3.34.0
+        version: 3.34.0(@tiptap/pm@3.34.0)
       '@tiptap/extension-color':
         specifier: ^3.34.0
         version: 3.34.0(@tiptap/extension-text-style@3.34.0(@tiptap/core@3.34.0(@tiptap/pm@3.34.0)))

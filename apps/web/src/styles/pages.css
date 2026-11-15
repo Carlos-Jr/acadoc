@@ -1,0 +1,547 @@
+/* --- Estrutura geral ---------------------------------------------------- */
+
+.page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-content {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 40px 64px;
+  flex: 1;
+}
+
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 16px 0 32px;
+}
+
+.page-heading h1 {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text-strong);
+}
+
+.page-heading p {
+  margin-top: 8px;
+  font-size: 15.5px;
+  color: var(--muted);
+}
+
+/* --- Login -------------------------------------------------------------- */
+
+.login-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 32px;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(91, 75, 219, 0.1), transparent 34%),
+    radial-gradient(circle at 88% 82%, rgba(91, 75, 219, 0.08), transparent 36%),
+    var(--bg);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.login-card .logo {
+  margin-bottom: 30px;
+}
+
+.login-card__heading {
+  margin-bottom: 24px;
+}
+
+.login-card__heading h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.login-card__heading p {
+  margin-top: 8px;
+  font-size: 14.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.login-card__hint {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--muted-soft);
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* --- Projetos ----------------------------------------------------------- */
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.project-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 190px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.project-card:hover {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-sm);
+}
+
+.project-card__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.project-card__overlay:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.project-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.project-card--clickable .project-card__top,
+.project-card--clickable .project-card__body,
+.project-card--clickable .project-card__footer {
+  pointer-events: none;
+}
+
+.project-card--clickable .popover {
+  pointer-events: auto;
+  position: relative;
+  z-index: 2;
+}
+
+.project-card__body {
+  display: block;
+  color: inherit;
+  flex: 1;
+}
+
+.project-card__body:hover {
+  text-decoration: none;
+}
+
+.project-card__title {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--text-strong);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.project-card__meta {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.project-card__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.project-card__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.project-card:hover .project-card__open {
+  gap: 8px;
+}
+
+.project-card--new {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.project-card--new:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.project-card--skeleton {
+  min-height: 190px;
+  background: linear-gradient(90deg, #f2f2f9 25%, #fafafe 50%, #f2f2f9 75%);
+  background-size: 200% 100%;
+  animation: skeleton 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* --- Administração ------------------------------------------------------ */
+
+.users-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.users-table th {
+  padding: 13px 20px;
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  text-align: left;
+}
+
+.users-table td {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.users-table tr:last-child td {
+  border-bottom: none;
+}
+
+.users-table__name {
+  font-weight: 500;
+}
+
+.users-table__self {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12.5px;
+}
+
+.users-table__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.role-badge {
+  display: inline-flex;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.role-badge--admin {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.role-badge--user {
+  background: var(--bg-alt);
+  color: var(--muted);
+}
+
+/* --- Editor ------------------------------------------------------------- */
+
+.editor-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.editor-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 0 32px 32px 0;
+}
+
+.sidebar {
+  width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width);
+  padding: 6px 22px 24px 32px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  max-height: calc(100vh - var(--header-height));
+  position: sticky;
+  top: 0;
+}
+
+.editor-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.editor-card {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--header-height) - 32px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 6px 22px rgba(27, 27, 35, 0.05);
+  overflow: hidden;
+}
+
+.editor-surface {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.editor-scroll {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.editor-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 320px;
+  color: var(--accent);
+}
+
+.editor-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex: 1;
+  min-height: 420px;
+  padding: 40px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.editor-empty h2 {
+  font-size: 20px;
+  color: var(--text);
+}
+
+.editor-empty p {
+  max-width: 380px;
+  line-height: 1.55;
+}
+
+.editor-skeleton {
+  min-height: 400px;
+  background: linear-gradient(90deg, #f5f5fb 25%, #fbfbfe 50%, #f5f5fb 75%);
+  background-size: 200% 100%;
+  animation: skeleton 1.4s ease-in-out infinite;
+}
+
+/* --- Responsivo --------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .app-header {
+    padding: 10px 14px;
+    gap: 10px;
+    min-height: 64px;
+  }
+
+  .app-header__left {
+    gap: 10px;
+  }
+
+  .app-header__menu {
+    display: inline-flex;
+  }
+
+  .app-header__actions {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .app-header__divider {
+    display: none;
+  }
+
+  .app-header__action .btn__label {
+    display: none;
+  }
+
+  .app-header__action {
+    min-width: 42px;
+    padding: 0 10px;
+  }
+
+  .app-header__project {
+    max-width: 140px;
+    padding-left: 10px;
+  }
+
+  .user-menu__name,
+  .user-menu__trigger svg {
+    display: none;
+  }
+
+  .user-menu__trigger {
+    padding: 0 4px;
+  }
+
+  .editor-layout {
+    padding: 0 12px 12px;
+  }
+
+  .editor-card {
+    min-height: calc(100vh - 76px);
+  }
+
+  .page-content {
+    padding: 20px 20px 48px;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header__project {
+    display: none;
+  }
+
+  .save-indicator__text {
+    display: none;
+  }
+
+  .logo__text {
+    font-size: 23px;
+  }
+
+  .page-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .users-card {
+    overflow-x: auto;
+  }
+
+  .login-card {
+    padding: 28px 22px;
+  }
+}
+
+/* --- Gaveta da barra lateral ------------------------------------------- */
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  border: none;
+  padding: 0;
+  background: rgba(24, 24, 36, 0.36);
+  cursor: default;
+}
+
+@media (min-width: 901px) {
+  .sidebar-backdrop {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 120;
+    width: min(340px, 88vw);
+    max-height: none;
+    padding: 14px 16px 24px;
+    overflow-y: auto;
+    background: var(--bg);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+
+  .sidebar--open {
+    transform: translateX(0);
+  }
+
+  .sidebar__drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .sidebar__drawer-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .sidebar__divider {
+    display: block;
+  }
+}

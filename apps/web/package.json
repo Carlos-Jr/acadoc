@@ -12,6 +12,7 @@
   "dependencies": {
     "@acadoc/shared": "workspace:*",
     "@tanstack/react-query": "^5.107.1",
+    "@tiptap/core": "^3.34.0",
     "@tiptap/extension-color": "^3.34.0",
     "@tiptap/extension-highlight": "^3.34.0",
     "@tiptap/extension-placeholder": "^3.34.0",
