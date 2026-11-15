@@ -1,0 +1,21 @@
+# Termos do documento em inglês (equivalente a DOCUMENT_TERMS do projeto).
+language: en
+lang: en-US
+babelLang: english
+languageEnglish: true
+contentsTitle: Contents
+referencesTitle: References
+listOfFiguresTitle: List of figures
+listOfTablesTitle: List of tables
+listOfAcronymsTitle: List of abbreviations and acronyms
+dedicationTitle: Dedication
+acknowledgmentsTitle: Acknowledgments
+abstractPrimaryLabel: Abstract
+keywordsPrimaryLabel: Keywords
+abstractSecondaryLabel: Resumo
+keywordsSecondaryLabel: Palavras-chave
+sourceLabel: Source
+figureName: Figure
+tableName: Table
+appendixNameUpper: APPENDIX
+annexNameUpper: ANNEX

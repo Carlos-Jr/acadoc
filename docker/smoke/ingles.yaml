@@ -1,0 +1,36 @@
+# Documento em inglês (academic.latex em modo artigo, idioma inglês).
+title: PDF generation check with pdflatex
+subtitle: Example paper
+authors:
+  - Ana Silva
+  - Bruno Souza
+authorDetails:
+  - name: Ana Silva
+    affiliation: Institute of Computing – Federal University
+    email: ana@example.com
+  - name: Bruno Souza
+    affiliation: Institute of Computing – Federal University
+    email: bruno@example.com
+institution: Federal University
+faculty: Institute of Computing
+program: Graduate Program in Computing
+city: São Paulo
+year: '2026'
+preamble: >-
+  Paper submitted to the Graduate Program in Computing of the Federal
+  University as a partial requirement for the master's degree.
+abstract: true
+abstractPrimary: >-
+  Verification abstract: compilation with pdflatex, citations, figures, tables
+  and equations in English.
+keywordsPrimary:
+  - Pandoc
+  - LaTeX
+  - Unicode
+acronyms:
+  - key: PDF
+    long: Portable Document Format
+article: true
+toc: true
+lof: true
+lot: true

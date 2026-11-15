@@ -2,10 +2,12 @@ import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import type { Chapter } from '@acadoc/shared';
 import { computeTextStats, readingMinutes, wordGoalProgress } from './stats';
+import { useGoalCelebration } from '../lib/celebrate';
+import { useToast } from '../ui';
 
 export interface EditorStatusBarProps {
   editor: Editor;
-  chapter: Pick<Chapter, 'wordGoal'> & { title?: string };
+  chapter: Pick<Chapter, 'wordGoal'> & { id?: string; title?: string };
 }
 
 function formatNumber(value: number): string {
@@ -28,6 +30,18 @@ export function EditorStatusBar({ editor, chapter }: EditorStatusBarProps) {
   });
 
   const goal = wordGoalProgress(stats.words, chapter.wordGoal);
+  const toast = useToast();
+
+  // Confetes ao cruzar a meta do capítulo enquanto escreve (uma vez por meta).
+  useGoalCelebration(
+    chapter.id && chapter.wordGoal ? `capitulo:${chapter.id}:${chapter.wordGoal}` : null,
+    stats.words,
+    chapter.wordGoal,
+    () =>
+      toast.push(
+        `Meta atingida: ${formatNumber(chapter.wordGoal ?? 0)} palavras${chapter.title ? ` em “${chapter.title}”` : ''}. Parabéns!`,
+      ),
+  );
   const minutes = readingMinutes(stats.words);
 
   return (

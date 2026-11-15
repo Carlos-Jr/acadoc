@@ -94,7 +94,10 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
               onChange={(event) => setUsername(event.target.value)}
               error={error || undefined}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') submit();
+                if (event.key === 'Enter') {
+              event.preventDefault();
+              submit();
+            }
               }}
             />
             <Select

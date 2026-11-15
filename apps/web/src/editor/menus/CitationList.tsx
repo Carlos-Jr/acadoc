@@ -10,6 +10,7 @@ import type { BibEntry, CitationStyle } from '@acadoc/shared';
 import { Search } from 'lucide-react';
 import { citationDisplay, entrySummary, type CitationMode } from '../../lib/citation';
 import { normalizeTerm } from './slashCommands';
+import { useActiveOptionIntoView } from './useActiveOptionIntoView';
 
 export interface CitationChoice {
   keys: string[];
@@ -76,6 +77,7 @@ export const CitationList = forwardRef<CitationListHandle, CitationListProps>(
     const [selected, setSelected] = useState(0);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const listRef = useRef<HTMLDivElement | null>(null);
+    useActiveOptionIntoView(listRef, selected);
 
     useEffect(() => {
       setQuery(initialQuery);

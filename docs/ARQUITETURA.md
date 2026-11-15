@@ -85,7 +85,17 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
 - Template único `templates/academic.latex` com classe `abntex2` para `tcc`, `dissertacao` e `tese`,
   e `article` (com `abntex2` em modo `article`) para `artigo`. As variáveis do Pandoc vêm das
   configurações: capa, folha de rosto, resumo, sumário, listas, referências.
-- Motor: `xelatex` no Docker; `tectonic` em desenvolvimento local (`PDF_ENGINE`).
+- Artigos com leiaute próprio usam `templates/artigo-sbc.latex` ou `templates/artigo-ieee.latex`.
+- Os templates são independentes do motor: `\usepackage{iftex}` escolhe o preâmbulo do
+  pdflatex (`fontenc` T1, `inputenc` UTF-8, `lmodern`, `textcomp`) ou das fontes OpenType
+  (`fontspec`/`unicode-math`) para XeLaTeX e LuaTeX. Mesmo esquema do template do Pandoc.
+- No pdflatex, caracteres Unicode comuns em texto acadêmico são mapeados com
+  `\DeclareUnicodeCharacter`: aspas curvas, travessões, reticências, ≤ ≥ ≠ ± × ° µ → ← ∞,
+  letras gregas e afins. Um caractere sem representação vira uma mensagem amigável, nunca o
+  erro cru do LaTeX.
+- Motor: `pdflatex` na imagem Docker (TeX Live do apt), também o padrão em produção quando
+  `PDF_ENGINE` não é definido; `tectonic` no desenvolvimento local; `xelatex` continua aceito
+  e usa o mesmo TeX Live.
 - Citações via `--citeproc` com o CSL do estilo escolhido (`templates/csl`).
 - Erros do LaTeX nunca são exibidos crus ao usuário; o log fica salvo no build.
 
@@ -130,3 +140,10 @@ citação; edição de equação; configuração de modelo; geração e download
 
 `Dockerfile` multi-estágio (build do frontend + runtime com Node 24, Pandoc e TeX Live com abnTeX2)
 e `docker-compose.yml` com volume persistente para `DATA_DIR`.
+
+A imagem gera os PDFs com `pdflatex` (`PDF_ENGINE`), usando o TeX Live do apt. Além dos pacotes
+de LaTeX das classes e templates (`texlive-publishers`, `texlive-latex-extra`), a imagem inclui
+`texlive-plain-generic`, que fornece o `soul` (`\hl`, `\ul`, `\st` do Pandoc). Ainda no build, a
+etapa `docker/smoke` compila documentos de exemplo (dissertação ABNT, artigo SBC, artigo IEEE e
+documento em inglês) com os mesmos templates e o `pdflatex` da imagem; o build falha se algum
+PDF não for gerado, e os artefatos são apagados em seguida.

@@ -239,7 +239,10 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
             onChange={(event) => setLong(event.target.value)}
             error={error || undefined}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') submit();
+              if (event.key === 'Enter') {
+              event.preventDefault();
+              submit();
+            }
             }}
           />
         </div>

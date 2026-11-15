@@ -1,5 +1,8 @@
 import { decodeLatexText } from '@acadoc/shared';
 
+const ENGINE_NOT_FOUND =
+  'O motor de PDF não foi encontrado. Verifique a instalação do pdflatex, do XeLaTeX ou do Tectonic.';
+
 export interface FriendlyErrorInput {
   /** Saída combinada (stdout + stderr) da ferramenta que falhou. */
   log: string;
@@ -22,7 +25,7 @@ export function friendlyCompileError(input: FriendlyErrorInput): string {
 
   if (input.spawnFailed) {
     return input.tool === 'engine'
-      ? 'O motor de PDF não foi encontrado. Verifique a instalação do Tectonic ou do XeLaTeX.'
+      ? ENGINE_NOT_FOUND
       : 'O Pandoc não foi encontrado. Verifique a instalação do Pandoc.';
   }
 
@@ -38,15 +41,20 @@ export function friendlyCompileError(input: FriendlyErrorInput): string {
   }
 
   if (/(xelatex|tectonic|lualatex|pdflatex).*(not found|não encontrad)|(not found|não encontrad).*(xelatex|tectonic|lualatex|pdflatex)/.test(lower)) {
-    return 'O motor de PDF não foi encontrado. Verifique a instalação do Tectonic ou do XeLaTeX.';
+    return ENGINE_NOT_FOUND;
   }
 
   if (/--pdf-engine|pdf engine/.test(lower) && /(must be one of|unknown|not found|does not exist|inválid)/.test(lower)) {
-    return 'O motor de PDF não foi encontrado. Verifique a instalação do Tectonic ou do XeLaTeX.';
+    return ENGINE_NOT_FOUND;
   }
 
   if (/font.*not found|fontspec error|the font .* cannot be found/.test(lower)) {
     return 'Uma fonte necessária para gerar o PDF não foi encontrada. Verifique a instalação das fontes do sistema.';
+  }
+
+  // Caractere sem representação na codificação usada pelo motor.
+  if (/unicode character|not set up for use with latex|u\+[0-9a-f]{4}/.test(lower)) {
+    return `O texto contém um caractere que não pôde ser representado no PDF${suffix}. Substitua-o por um caractere comum e tente novamente.`;
   }
 
   if (/(file|package|class).*(not found|não encontrad)|can't find file|cannot find file|\.sty' not found|\.cls' not found/.test(lower)) {
@@ -54,7 +62,7 @@ export function friendlyCompileError(input: FriendlyErrorInput): string {
   }
 
   if (input.stage === 'pdf' && /createprocess|posix_spawn|does not exist|no such file|cannot execute|could not execute/.test(lower)) {
-    return 'O motor de PDF não foi encontrado. Verifique a instalação do Tectonic ou do XeLaTeX.';
+    return ENGINE_NOT_FOUND;
   }
 
   if (/undefined control sequence|command .* undefined|missing \$ inserted|runaway argument|extra \}|paragraph ended before|misplaced alignment|double superscript|double subscript/.test(lower)) {

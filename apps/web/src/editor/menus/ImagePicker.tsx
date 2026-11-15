@@ -3,6 +3,7 @@ import type { ImageAsset } from '@acadoc/shared';
 import { ImageOff, Search, Upload } from 'lucide-react';
 import { imageFileUrl } from '../../api/client';
 import { normalizeTerm } from './slashCommands';
+import { useActiveOptionIntoView } from './useActiveOptionIntoView';
 
 export interface ImagePickerProps {
   projectId: string;
@@ -24,6 +25,8 @@ export function ImagePicker({
 }: ImagePickerProps) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  useActiveOptionIntoView(listRef, selected);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -113,7 +116,7 @@ export function ImagePicker({
             : `Nenhuma imagem encontrada para “${query}”.`}
         </p>
       ) : (
-        <div className="selector__list selector__list--images" role="listbox" aria-label="Imagens do projeto">
+        <div className="selector__list selector__list--images" ref={listRef} role="listbox" aria-label="Imagens do projeto">
           {filtered.map((image, index) => (
             <button
               key={image.id}

@@ -9,7 +9,11 @@ import { fileURLToPath } from 'node:url';
 export const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
 export type NodeEnv = 'development' | 'production' | 'test';
-export type PdfEngine = 'xelatex' | 'tectonic';
+/**
+ * Motores aceitos: `pdflatex` (TeX Live do Docker), `xelatex` (TeX Live) e
+ * `tectonic` (desenvolvimento local, que compila com XeTeX).
+ */
+export type PdfEngine = 'pdflatex' | 'xelatex' | 'tectonic';
 
 export interface Config {
   nodeEnv: NodeEnv;
@@ -60,6 +64,16 @@ function resolveNodeEnv(value: string | undefined): NodeEnv {
   return 'development';
 }
 
+function parsePdfEngine(value: string | undefined, isProduction: boolean): PdfEngine {
+  const normalized = value?.trim().toLowerCase();
+  if (normalized === 'pdflatex' || normalized === 'xelatex' || normalized === 'tectonic') {
+    return normalized;
+  }
+  // Sem PDF_ENGINE: pdflatex em produção (TeX Live da imagem) e Tectonic no
+  // desenvolvimento local.
+  return isProduction ? 'pdflatex' : 'tectonic';
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const nodeEnv = resolveNodeEnv(env.NODE_ENV);
   const isProduction = nodeEnv === 'production';
@@ -89,7 +103,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     appSecret: env.APP_SECRET?.trim() || null,
     cookieSecure,
     pandocBin: env.PANDOC_BIN?.trim() || 'pandoc',
-    pdfEngine: env.PDF_ENGINE?.trim() === 'xelatex' ? 'xelatex' : 'tectonic',
+    pdfEngine: parsePdfEngine(env.PDF_ENGINE, isProduction),
     tectonicBin: env.TECTONIC_BIN?.trim() || 'tectonic',
     compileTimeoutMs: parseInteger(env.COMPILE_TIMEOUT_MS, 180_000),
   };

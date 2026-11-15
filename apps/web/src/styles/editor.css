@@ -457,7 +457,8 @@
   margin-bottom: 8px;
 }
 
-.figure-node__actions {
+.figure-node__actions,
+.table-node__actions {
   display: flex;
   align-items: center;
   gap: 2px;

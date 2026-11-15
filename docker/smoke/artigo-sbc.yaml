@@ -1,0 +1,31 @@
+# Artigo no leiaute da SBC (artigo-sbc.latex).
+title: Verificação de compilação com pdflatex
+subtitle: Artigo de exemplo
+authors:
+  - Ana Silva
+  - Bruno Souza
+authorDetails:
+  - name: Ana Silva
+    affiliation: Instituto de Computação – Universidade Federal
+    email: ana@exemplo.com
+  - name: Bruno Souza
+    affiliation: Instituto de Computação – Universidade Federal
+    email: bruno@exemplo.com
+institution: Universidade Federal
+program: Computação
+year: '2026'
+abstract: true
+abstractPrimary: >-
+  Artigo de verificação gerado com pdflatex, citações, figuras, tabelas e
+  equações.
+keywordsPrimary:
+  - Pandoc
+  - LaTeX
+abstractSecondary: >-
+  Verification paper built with pdflatex, citations, figures, tables and
+  equations.
+keywordsSecondary:
+  - Pandoc
+  - LaTeX
+article: true
+toc: false

@@ -41,7 +41,6 @@ export function ModelPanel({
             >
               <span className="template-card__title">{TEMPLATE_LABELS[id]}</span>
               <span className="template-card__description">{TEMPLATE_DESCRIPTIONS[id]}</span>
-              {selected ? <span className="template-card__check">Selecionado</span> : null}
             </button>
           );
         })}

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { WritingStats } from '@acadoc/shared';
 import { StatsPanel } from '../src/writing/StatsPanel';
 import { localDateKey } from '../src/writing/statsData';
+import { ToastProvider } from '../src/ui';
 
 const today = new Date();
 const todayKey = localDateKey(today);
@@ -50,7 +51,7 @@ afterEach(() => {
 describe('StatsPanel', () => {
   it('mostra total, saldo de hoje, sequência e progresso da meta', async () => {
     stubFetch(response({ stats: stats() }));
-    render(<StatsPanel projectId="p1" />);
+    render(<ToastProvider><StatsPanel projectId="p1" /></ToastProvider>);
 
     expect(await screen.findByText('24.680')).toBeInTheDocument();
     expect(screen.getByLabelText('+150 palavras hoje')).toBeInTheDocument();
@@ -64,7 +65,7 @@ describe('StatsPanel', () => {
 
   it('desenha 30 barras no gráfico em SVG', async () => {
     stubFetch(response({ stats: stats() }));
-    const { container } = render(<StatsPanel projectId="p1" />);
+    const { container } = render(<ToastProvider><StatsPanel projectId="p1" /></ToastProvider>);
 
     await screen.findByText('24.680');
     expect(container.querySelectorAll('rect.stats__bar')).toHaveLength(30);
@@ -76,7 +77,7 @@ describe('StatsPanel', () => {
       response({ stats: stats() }),
       response({ stats: stats({ dailyGoal: 300 }) }),
     );
-    render(<StatsPanel projectId="p1" />);
+    render(<ToastProvider><StatsPanel projectId="p1" /></ToastProvider>);
     await screen.findByText('24.680');
 
     const input = screen.getByLabelText('Meta diária (palavras)');
@@ -98,7 +99,7 @@ describe('StatsPanel', () => {
       response({ stats: stats() }),
       response({ stats: stats({ dailyGoal: null }) }),
     );
-    render(<StatsPanel projectId="p1" />);
+    render(<ToastProvider><StatsPanel projectId="p1" /></ToastProvider>);
     await screen.findByText('24.680');
 
     fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
@@ -111,7 +112,7 @@ describe('StatsPanel', () => {
 
   it('valida a meta digitada', async () => {
     const fetchMock = stubFetch(response({ stats: stats() }));
-    render(<StatsPanel projectId="p1" />);
+    render(<ToastProvider><StatsPanel projectId="p1" /></ToastProvider>);
     await screen.findByText('24.680');
 
     const input = screen.getByLabelText('Meta diária (palavras)');
@@ -130,7 +131,7 @@ describe('StatsPanel', () => {
       new Error('offline'),
       response({ stats: stats({ totalWords: 0, days: [], streak: 0, dailyGoal: null }) }),
     );
-    render(<StatsPanel projectId="p1" />);
+    render(<ToastProvider><StatsPanel projectId="p1" /></ToastProvider>);
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Não foi possível conectar ao servidor.');
@@ -145,7 +146,7 @@ describe('StatsPanel', () => {
       response({ stats: stats() }),
       response({ stats: stats({ totalWords: 25000 }) }),
     );
-    render(<StatsPanel projectId="p1" />);
+    render(<ToastProvider><StatsPanel projectId="p1" /></ToastProvider>);
     await screen.findByText('24.680');
 
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar estatísticas' }));

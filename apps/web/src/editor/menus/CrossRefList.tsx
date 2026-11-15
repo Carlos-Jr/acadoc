@@ -10,6 +10,7 @@ import {
   type Numbering,
 } from '../numbering';
 import { normalizeTerm } from './slashCommands';
+import { useActiveOptionIntoView } from './useActiveOptionIntoView';
 
 export interface CrossRefChoice {
   target: string;
@@ -87,6 +88,8 @@ export function CrossRefList({
   const [query, setQuery] = useState('');
   const [format, setFormat] = useState<CrossRefFormat>(initialFormat);
   const [selected, setSelected] = useState(0);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  useActiveOptionIntoView(listRef, selected);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -183,7 +186,7 @@ export function CrossRefList({
             : `Nenhum elemento encontrado para “${query}”.`}
         </p>
       ) : (
-        <div className="selector__list" role="listbox" aria-label="Alvos da referência">
+        <div className="selector__list" ref={listRef} role="listbox" aria-label="Alvos da referência">
           {filtered.map((option, index) => {
             const current = option.item.label === initialTarget;
             return (

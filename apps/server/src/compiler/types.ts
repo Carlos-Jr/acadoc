@@ -1,8 +1,10 @@
 import type { Acronym, BibEntry, Chapter, ImageAsset, Project } from '@acadoc/shared';
+import type { PdfEngine } from '../config.js';
 
 export interface CompilerConfig {
   pandocBin: string;
-  pdfEngine: 'xelatex' | 'tectonic';
+  /** Motor usado pelo Pandoc: pdflatex, xelatex ou tectonic (XeTeX). */
+  pdfEngine: PdfEngine;
   tectonicBin: string;
   /** Diretório com academic.latex e csl/ */
   templatesDir: string;

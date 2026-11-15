@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Acronym } from '@acadoc/shared';
 import { Hash, Search } from 'lucide-react';
 import { normalizeTerm } from './slashCommands';
+import { useActiveOptionIntoView } from './useActiveOptionIntoView';
 
 export interface AcronymListProps {
   acronyms: Acronym[];
@@ -13,6 +14,8 @@ export interface AcronymListProps {
 export function AcronymList({ acronyms, onSelect, onClose }: AcronymListProps) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  useActiveOptionIntoView(listRef, selected);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -82,7 +85,7 @@ export function AcronymList({ acronyms, onSelect, onClose }: AcronymListProps) {
             : `Nenhuma sigla encontrada para “${query}”.`}
         </p>
       ) : (
-        <div className="selector__list" role="listbox" aria-label="Siglas do projeto">
+        <div className="selector__list" ref={listRef} role="listbox" aria-label="Siglas do projeto">
           {filtered.map((acronym, index) => (
             <button
               key={acronym.id}

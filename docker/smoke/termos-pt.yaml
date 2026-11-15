@@ -1,0 +1,20 @@
+# Termos do documento em português (equivalente a DOCUMENT_TERMS do projeto).
+language: pt-BR
+lang: pt-BR
+babelLang: brazilian
+contentsTitle: Sumário
+referencesTitle: Referências
+listOfFiguresTitle: Lista de figuras
+listOfTablesTitle: Lista de tabelas
+listOfAcronymsTitle: Lista de abreviaturas e siglas
+dedicationTitle: Dedicatória
+acknowledgmentsTitle: Agradecimentos
+abstractPrimaryLabel: Resumo
+keywordsPrimaryLabel: Palavras-chave
+abstractSecondaryLabel: Abstract
+keywordsSecondaryLabel: Keywords
+sourceLabel: Fonte
+figureName: Figura
+tableName: Tabela
+appendixNameUpper: APÊNDICE
+annexNameUpper: ANEXO

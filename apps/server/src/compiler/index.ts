@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { type Chapter, type ChapterContent, type DocumentSettings, type ImageAsset } from '@acadoc/shared';
+import type { PdfEngine } from '../config.js';
 import { bibToCslJson } from './bibliography.js';
 import { buildDocumentMarkdown, countContentKinds } from './chapters.js';
 import { friendlyCompileError } from './errors.js';
@@ -31,6 +32,18 @@ function templateFile(settings: DocumentSettings): string {
     if (settings.articleLayout === 'sbc') return 'artigo-sbc.latex';
   }
   return 'academic.latex';
+}
+
+/**
+ * Argumento `--pdf-engine` conforme o motor configurado.
+ *
+ * O Tectonic é um executável próprio (compila via XeTeX); `pdflatex` e
+ * `xelatex` são os nomes dos binários do TeX Live, resolvidos pelo Pandoc no
+ * PATH da imagem.
+ */
+export function pdfEngineArgument(engine: PdfEngine, tectonicBin: string): string {
+  if (engine === 'tectonic') return `--pdf-engine=${tectonicBin || 'tectonic'}`;
+  return `--pdf-engine=${engine}`;
 }
 
 export async function compileProject(input: CompileInput): Promise<CompileResult> {
@@ -162,9 +175,7 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     const engineArgs = [
       ...commonArgs,
       '--output', pdfPath,
-      config.pdfEngine === 'tectonic'
-        ? `--pdf-engine=${config.tectonicBin || 'tectonic'}`
-        : '--pdf-engine=xelatex',
+      pdfEngineArgument(config.pdfEngine, config.tectonicBin),
     ];
 
     log += formatCommand(config.pandocBin, engineArgs);

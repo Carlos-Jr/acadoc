@@ -83,7 +83,10 @@ export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps)
           }}
           error={error || undefined}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') submit();
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              submit();
+            }
           }}
         />
 
@@ -105,7 +108,6 @@ export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps)
                 >
                   <span className="template-card__title">{TEMPLATE_LABELS[id]}</span>
                   <span className="template-card__description">{DESCRIPTIONS[id]}</span>
-                  {selected ? <span className="template-card__check">Selecionado</span> : null}
                 </button>
               );
             })}

@@ -355,7 +355,10 @@ export function ProjectsPage() {
           onChange={(event) => setRenameTitle(event.target.value)}
           error={renameError || undefined}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') handleRename();
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              handleRename();
+            }
           }}
         />
       </Dialog>

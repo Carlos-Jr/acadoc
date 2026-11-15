@@ -15,6 +15,7 @@ import { CommentsPanel } from './CommentsPanel';
 import { DocumentsPanel } from './DocumentsPanel';
 import { ImagesPanel } from './ImagesPanel';
 import { OutlinePanel } from './OutlinePanel';
+import { useProjectChapterContents } from './useProjectChapterContents';
 import { PanelRail } from './PanelRail';
 import type { ProjectUsage } from './projectUsage';
 import { SidebarPanel } from './SidebarPanel';
@@ -80,6 +81,7 @@ export function Sidebar({
   const setResourceTab = useUiStore((state) => state.setResourceTab);
   const setWritingTab = useUiStore((state) => state.setWritingTab);
   const offsets = useProjectData((state) => state.chapterOffsets);
+  const chapterContents = useProjectChapterContents(projectId, chapters, activeChapterId, activeContent);
 
   const openComments = useMemo(
     () => comments.filter((comment) => !comment.resolved).length,
@@ -143,7 +145,7 @@ export function Sidebar({
           <OutlinePanel
             chapters={chapters}
             activeChapterId={activeChapterId}
-            content={activeContent}
+            contents={chapterContents}
             offsets={offsets}
           />
         );

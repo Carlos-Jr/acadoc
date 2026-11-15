@@ -1,0 +1,50 @@
+# Dissertação (ABNT): template academic.latex com classe abntex2.
+title: Verificação de compilação com pdflatex
+subtitle: Dissertação de exemplo
+authors:
+  - Ana Silva
+  - Bruno Souza
+authorDetails:
+  - name: Ana Silva
+    affiliation: Instituto de Computação – Universidade Federal
+    email: ana@exemplo.com
+  - name: Bruno Souza
+    affiliation: Instituto de Computação – Universidade Federal
+    email: bruno@exemplo.com
+institution: Universidade Federal
+faculty: Instituto de Computação
+program: Programa de Pós-Graduação em Computação
+city: São Paulo
+year: '2026'
+preamble: >-
+  Dissertação apresentada ao Programa de Pós-Graduação em Computação da
+  Universidade Federal como requisito parcial para a obtenção do título de
+  Mestre em Computação.
+abstract: true
+abstractPrimary: >-
+  Resumo de verificação: compilação com pdflatex, citações, figuras, tabelas e
+  equações.
+keywordsPrimary:
+  - Pandoc
+  - LaTeX
+  - acentuação
+abstractSecondary: >-
+  Verification abstract: compilation with pdflatex, citations, figures, tables
+  and equations.
+keywordsSecondary:
+  - Pandoc
+  - LaTeX
+cover: true
+titlePage: true
+toc: true
+lof: true
+lot: true
+acronyms:
+  - key: ABNT
+    long: Associação Brasileira de Normas Técnicas
+  - key: PDF
+    long: Portable Document Format
+article: false
+fontsize: 12
+paper: a4
+linespacing: '1.5'

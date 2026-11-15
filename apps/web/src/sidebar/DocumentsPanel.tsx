@@ -471,7 +471,10 @@ export function DocumentsPanel({
             onChange={(event) => setTitle(event.target.value)}
             error={formError || undefined}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') handleCreate();
+              if (event.key === 'Enter') {
+              event.preventDefault();
+              handleCreate();
+            }
             }}
           />
           <Select
@@ -506,7 +509,10 @@ export function DocumentsPanel({
           onChange={(event) => setTitle(event.target.value)}
           error={formError || undefined}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') handleRename();
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              handleRename();
+            }
           }}
         />
       </Dialog>
@@ -539,7 +545,10 @@ export function DocumentsPanel({
           error={formError || undefined}
           hint="Deixe em branco para remover a meta."
           onKeyDown={(event) => {
-            if (event.key === 'Enter') handleGoal();
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              handleGoal();
+            }
           }}
         />
       </Dialog>

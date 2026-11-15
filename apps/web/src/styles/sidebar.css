@@ -1163,6 +1163,24 @@
   padding-left: 40px;
 }
 
+/* Estrutura do documento inteiro: cada capítulo abre um bloco */
+.outline-item--chapter:not(:first-child) {
+  margin-top: 8px;
+}
+
+.outline-item--chapter .outline-item__button {
+  font-weight: 600;
+}
+
+.outline-item--chapter.outline-item--active {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.outline-item--chapter.outline-item--active .outline-item__button,
+.outline-item--chapter.outline-item--active .outline-item__number {
+  color: var(--accent);
+}
+
 .outline-item__number {
   flex: 0 0 auto;
   min-width: 26px;

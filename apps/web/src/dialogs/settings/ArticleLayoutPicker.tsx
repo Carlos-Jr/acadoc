@@ -92,7 +92,6 @@ export function ArticleLayoutPicker({ value, onChange }: ArticleLayoutPickerProp
               <LayoutThumbnail layout={option.id} />
               <span className="layout-card__title">{option.label}</span>
               <span className="layout-card__description">{option.description}</span>
-              {selected ? <span className="layout-card__check">Selecionado</span> : null}
             </button>
           );
         })}

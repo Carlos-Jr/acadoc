@@ -1,3 +1,4 @@
+import { useGoalCelebration } from '../lib/celebrate';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import type { WritingStats } from '@acadoc/shared';
 import { CalendarCheck, FileText, RefreshCw, Target, TrendingUp } from 'lucide-react';
@@ -11,6 +12,7 @@ import {
   goalProgress,
   wordsOn,
 } from './statsData';
+import { useToast } from '../ui';
 
 export interface StatsPanelProps {
   projectId: string;
@@ -72,6 +74,16 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
 
   const todayWords = stats ? wordsOn(stats.days, today) : 0;
   const progress = stats ? goalProgress(todayWords, stats.dailyGoal) : 0;
+
+  const toast = useToast();
+  // Confetes quando a meta diária é cruzada com o painel aberto (uma vez por dia e meta).
+  const todayKey = today.toISOString().slice(0, 10);
+  useGoalCelebration(
+    stats?.dailyGoal ? `diaria:${projectId}:${todayKey}:${stats.dailyGoal}` : null,
+    todayWords,
+    stats?.dailyGoal,
+    () => toast.push(`Meta diária atingida: ${todayWords.toLocaleString('pt-BR')} palavras hoje. Parabéns!`),
+  );
 
   const submitGoal = async (value: number | null) => {
     setSavingGoal(true);

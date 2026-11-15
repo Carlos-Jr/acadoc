@@ -13,6 +13,7 @@ import type { HighlightRange } from '../../commands/search';
 import type { Editor } from '@tiptap/core';
 import { exitSuggestion } from '@tiptap/suggestion';
 import { slashSuggestionKey } from './suggestionKeys';
+import { useActiveOptionIntoView } from './useActiveOptionIntoView';
 
 export interface SlashMenuHandle {
   onKeyDown: (event: KeyboardEvent) => boolean;
@@ -62,6 +63,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
   const [selected, setSelected] = useState(0);
   const selectedRef = useRef(0);
   const flatRef = useRef<SlashMatch[]>([]);
+  const listRef = useRef<HTMLDivElement | null>(null);
 
   selectedRef.current = selected;
 
@@ -72,6 +74,8 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
   useEffect(() => {
     if (selected > items.length - 1) setSelected(0);
   }, [items.length, selected]);
+
+  useActiveOptionIntoView(listRef, selected);
 
   const groups = useMemo(() => groupSlashMatches(items), [items]);
   const flat = useMemo(() => groups.flatMap((group) => group.items), [groups]);
@@ -130,7 +134,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
       {items.length === 0 ? (
         <p className="slash-menu__empty">Nenhum comando encontrado.</p>
       ) : (
-        <div className="slash-menu__list">
+        <div className="slash-menu__list" ref={listRef}>
           {groups.map((group) => (
             <div
               key={group.group}
