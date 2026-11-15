@@ -140,7 +140,14 @@ function textContent(node: DocNode): string {
   return (node.content ?? []).map(textContent).join('');
 }
 
-/** Garante que o capítulo comece com um título de nível 1. */
+/**
+ * Garante que o capítulo comece com um título de nível 1.
+ *
+ * Se o conteúdo já tem um título de nível 1 mais abaixo (documento antigo ou
+ * conteúdo que começou com um parágrafo vazio), esse título é o título do
+ * capítulo: ele sobe para o começo em vez de ser criado um segundo título
+ * igual — era assim que o título acabava duplicado depois de recarregar.
+ */
 export function ensureChapterHeading(
   content: ChapterContent,
   title: string,
@@ -149,6 +156,19 @@ export function ensureChapterHeading(
   const first = nodes[0];
   if (first && first.type === 'heading' && first.attrs?.level === 1) {
     return { content, changed: false };
+  }
+  const index = nodes.findIndex(
+    (node) => node.type === 'heading' && node.attrs?.level === 1,
+  );
+  const existing = index > 0 ? nodes[index] : undefined;
+  if (existing) {
+    return {
+      content: {
+        type: 'doc',
+        content: [existing, ...nodes.slice(0, index), ...nodes.slice(index + 1)],
+      },
+      changed: true,
+    };
   }
   const heading: DocNode = {
     type: 'heading',

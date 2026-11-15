@@ -21,6 +21,8 @@ import { Hint } from './hint';
 import { Pending } from './pending';
 import { HeadingLabels } from './headingLabels';
 import { Typography } from './typography';
+import { SelectionSync } from './selectionSync';
+import { ChapterStructure } from './structure';
 import { FindReplace } from '../find/findReplace';
 import { CommentHighlights } from '../comments/commentHighlights';
 import { SlashCommands, CitationSuggestions } from '../menus/suggestions';
@@ -50,6 +52,11 @@ function hasWritingHint(editor: Editor): boolean {
  */
 export function createEditorExtensions(options: EditorExtensionsOptions = {}): Extensions {
   return [
+    // As duas extensões usam `priority` alta para tratar o teclado antes dos
+    // atalhos do StarterKit: primeiro a seleção é acertada com o cursor do DOM
+    // e só depois as regras de estrutura (título e dicas) agem.
+    SelectionSync,
+    ChapterStructure,
     StarterKit.configure({
       heading: { levels: [1, 2, 3, 4] },
       link: {
@@ -58,6 +65,9 @@ export function createEditorExtensions(options: EditorExtensionsOptions = {}): E
         HTMLAttributes: { rel: 'noopener noreferrer' },
       },
       codeBlock: false,
+      // `trailingNode` (padrão do StarterKit) garante um parágrafo no fim do
+      // capítulo: o Ctrl+End e o clique após o último bloco atômico sempre têm
+      // um bloco de texto editável onde colocar o cursor.
     }),
     Highlight.configure({ multicolor: true }),
     TextStyle,
@@ -109,6 +119,8 @@ export {
   Pending,
   HeadingLabels,
   Typography,
+  SelectionSync,
+  ChapterStructure,
   FindReplace,
   CommentHighlights,
 };
