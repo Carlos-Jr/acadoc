@@ -1,0 +1,161 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import type { FastifyInstance } from 'fastify';
+
+import { projectImagesDir, type Config } from '../config.js';
+import type { Guards } from '../auth/guard.js';
+import {
+  deleteImage,
+  findImage,
+  insertImage,
+  listImages,
+  toImageAsset,
+  updateImage,
+} from '../db/images.js';
+import { HttpError, notFoundError, validationError } from '../http/errors.js';
+import { imageUpdateSchema } from '../http/schemas.js';
+import { parseInput } from '../http/validation.js';
+import {
+  captionFromFilename,
+  detectImageType,
+  imageFilePath,
+  labelFromFilename,
+  sanitizeFilename,
+} from '../storage/image-files.js';
+import { currentUser, requireOwnedProject } from './helpers.js';
+
+export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+
+export interface ImagesRoutesDeps {
+  db: DatabaseSync;
+  config: Config;
+  guards: Guards;
+}
+
+export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDeps): void {
+  const { db, config, guards } = deps;
+  const authenticated = { preHandler: guards.requireUser };
+
+  app.get('/api/projects/:id/images', authenticated, async (request) => {
+    const user = currentUser(request);
+    const { id } = request.params as { id: string };
+    const project = requireOwnedProject(db, id, user.id);
+    return { images: listImages(db, project.id).map(toImageAsset) };
+  });
+
+  app.post('/api/projects/:id/images', authenticated, async (request, reply) => {
+    const user = currentUser(request);
+    const { id } = request.params as { id: string };
+    const project = requireOwnedProject(db, id, user.id);
+
+    const upload = await request.file();
+    if (!upload) {
+      throw validationError('Envie um arquivo no campo "file".');
+    }
+    if (upload.fieldname !== 'file') {
+      throw validationError('Envie o arquivo no campo "file".');
+    }
+
+    const buffer = await upload.toBuffer();
+    if (buffer.length === 0) {
+      throw validationError('O arquivo enviado está vazio.');
+    }
+    if (buffer.length > MAX_IMAGE_BYTES) {
+      throw new HttpError(413, 'file_too_large', 'O arquivo excede o limite de 15 MB.');
+    }
+
+    const detected = detectImageType(buffer);
+    if (!detected) {
+      throw new HttpError(
+        400,
+        'invalid_file_type',
+        'Envie um arquivo PNG, JPEG, SVG ou PDF.',
+      );
+    }
+
+    const filename = sanitizeFilename(upload.filename || 'arquivo');
+    const imageId = randomUUID();
+    const storedName = `${imageId}${detected.extension}`;
+    const imagesDir = projectImagesDir(config, project.id);
+    const filePath = path.join(imagesDir, storedName);
+
+    await mkdir(imagesDir, { recursive: true });
+    await writeFile(filePath, buffer);
+
+    try {
+      const image = insertImage(db, {
+        id: imageId,
+        projectId: project.id,
+        filename,
+        storedName,
+        mimeType: detected.mimeType,
+        defaultLabel: labelFromFilename(filename),
+        defaultCaption: captionFromFilename(filename),
+        size: buffer.length,
+      });
+      return reply.status(201).send({ image: toImageAsset(image) });
+    } catch (error) {
+      await rm(filePath, { force: true }).catch(() => undefined);
+      throw error;
+    }
+  });
+
+  app.patch('/api/projects/:id/images/:iid', authenticated, async (request) => {
+    const user = currentUser(request);
+    const { id, iid } = request.params as { id: string; iid: string };
+    const project = requireOwnedProject(db, id, user.id);
+    const body = parseInput(imageUpdateSchema, request.body, 'Dados da imagem inválidos.');
+
+    const existing = findImage(db, project.id, iid);
+    if (!existing) throw notFoundError('Imagem não encontrada.');
+
+    const image = updateImage(db, project.id, iid, body);
+    return { image: toImageAsset(image ?? existing) };
+  });
+
+  app.delete('/api/projects/:id/images/:iid', authenticated, async (request, reply) => {
+    const user = currentUser(request);
+    const { id, iid } = request.params as { id: string; iid: string };
+    const project = requireOwnedProject(db, id, user.id);
+
+    const existing = findImage(db, project.id, iid);
+    if (!existing) throw notFoundError('Imagem não encontrada.');
+
+    deleteImage(db, project.id, iid);
+    await rm(imageFilePath(config, project.id, existing.storedName), { force: true }).catch(
+      () => undefined,
+    );
+
+    return reply.status(204).send();
+  });
+
+  app.get('/api/projects/:id/images/:iid/file', authenticated, async (request, reply) => {
+    const user = currentUser(request);
+    const { id, iid } = request.params as { id: string; iid: string };
+    const project = requireOwnedProject(db, id, user.id);
+
+    const image = findImage(db, project.id, iid);
+    if (!image) throw notFoundError('Imagem não encontrada.');
+
+    let buffer: Buffer;
+    try {
+      buffer = await readFile(imageFilePath(config, project.id, image.storedName));
+    } catch {
+      throw notFoundError('Arquivo da imagem não encontrado.');
+    }
+
+    const asciiName = image.filename.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+    reply
+      .header('Content-Type', image.mimeType)
+      .header(
+        'Content-Disposition',
+        `inline; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(image.filename)}`,
+      )
+      .header('Content-Length', buffer.length)
+      .header('Cache-Control', 'private, max-age=3600');
+
+    return reply.send(buffer);
+  });
+}

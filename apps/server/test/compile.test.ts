@@ -1,0 +1,282 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CompileJob } from '@acadoc/shared';
+
+import {
+  createProject,
+  createTestContext,
+  createUserViaAdmin,
+  delay,
+  login,
+  loginAs,
+  type TestContext,
+} from './helpers.js';
+import { compileProject } from '../src/compiler/index.js';
+import type { CompileInput, CompileResult } from '../src/compiler/types.js';
+
+vi.mock('../src/compiler/index.js', () => ({
+  compileProject: vi.fn(),
+}));
+
+const compileMock = vi.mocked(compileProject);
+
+async function waitForJob(
+  context: TestContext,
+  cookie: string,
+  projectId: string,
+  jobId: string,
+): Promise<CompileJob> {
+  for (let attempt = 0; attempt < 300; attempt += 1) {
+    const response = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${projectId}/compile/${jobId}`,
+      headers: { cookie },
+    });
+    expect(response.statusCode).toBe(200);
+    const job = response.json<{ job: CompileJob }>().job;
+    if (job.status === 'success' || job.status === 'error') return job;
+    await delay(10);
+  }
+  throw new Error('Tempo esgotado aguardando a compilação.');
+}
+
+async function waitForStatus(
+  context: TestContext,
+  cookie: string,
+  projectId: string,
+  jobId: string,
+  status: CompileJob['status'],
+): Promise<CompileJob> {
+  for (let attempt = 0; attempt < 300; attempt += 1) {
+    const response = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${projectId}/compile/${jobId}`,
+      headers: { cookie },
+    });
+    const job = response.json<{ job: CompileJob }>().job;
+    if (job.status === status) return job;
+    await delay(10);
+  }
+  throw new Error(`Tempo esgotado aguardando o status ${status}.`);
+}
+
+describe('compilação', () => {
+  let context: TestContext;
+
+  beforeEach(async () => {
+    context = await createTestContext();
+    compileMock.mockReset();
+  });
+
+  afterEach(async () => {
+    compileMock.mockReset();
+    await context.close();
+  });
+
+  it('cria o job, compila em segundo plano e disponibiliza o PDF', async () => {
+    const { cookie } = await login(context.app);
+    const project = await createProject(context.app, cookie, { title: 'Compilável' });
+
+    const chaptersResponse = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/chapters`,
+      headers: { cookie },
+    });
+    const chapterList = chaptersResponse.json<{
+      chapters: { id: string; included: boolean }[];
+    }>().chapters;
+    const excluded = chapterList[0];
+    expect(excluded).toBeTruthy();
+    const excludedResponse = await context.app.inject({
+      method: 'PATCH',
+      url: `/api/projects/${project.id}/chapters/${excluded?.id ?? ''}`,
+      headers: { cookie },
+      payload: { included: false },
+    });
+    expect(excludedResponse.statusCode).toBe(200);
+
+    let received: CompileInput | null = null;
+    compileMock.mockImplementation(async (input) => {
+      received = input;
+      await mkdir(input.workDir, { recursive: true });
+      const pdfPath = path.join(input.workDir, 'documento.pdf');
+      await writeFile(pdfPath, Buffer.from('%PDF-1.4\nconteudo-falso\n'));
+      return { ok: true, pdfPath };
+    });
+
+    const started = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/compile`,
+      headers: { cookie },
+    });
+    expect(started.statusCode).toBe(202);
+    const startedJob = started.json<{ job: CompileJob }>().job;
+    expect(startedJob.projectId).toBe(project.id);
+    expect(startedJob.status).toBe('queued');
+
+    const job = await waitForJob(context, cookie, project.id, startedJob.id);
+    expect(job.status).toBe('success');
+    expect(job.message).toBeNull();
+    expect(job.finishedAt).not.toBeNull();
+
+    const input = received as CompileInput | null;
+    expect(input).not.toBeNull();
+    expect(input?.project.id).toBe(project.id);
+    expect(input?.chapters).toHaveLength(4);
+    expect(input?.chapters.every((chapter) => chapter.included)).toBe(true);
+    expect(input?.chapters.some((chapter) => chapter.id === excluded?.id)).toBe(false);
+    expect(input?.workDir).toBe(
+      path.join(context.dataDir, 'projects', project.id, 'builds', startedJob.id),
+    );
+    expect(input?.bib).toEqual([]);
+
+    const pdf = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/compile/${startedJob.id}/pdf`,
+      headers: { cookie },
+    });
+    expect(pdf.statusCode).toBe(200);
+    expect(pdf.headers['content-type']).toBe('application/pdf');
+    expect(pdf.headers['content-disposition']).toContain('inline');
+    expect(pdf.rawPayload.subarray(0, 4).toString()).toBe('%PDF');
+
+    const download = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/compile/${startedJob.id}/pdf?download=1`,
+      headers: { cookie },
+    });
+    expect(download.statusCode).toBe(200);
+    expect(download.headers['content-disposition']).toContain('attachment');
+  });
+
+  it('registra a mensagem amigável quando a compilação falha', async () => {
+    const { cookie } = await login(context.app);
+    const project = await createProject(context.app, cookie);
+
+    compileMock.mockResolvedValue({
+      ok: false,
+      message: 'Não foi possível gerar o PDF por causa de uma equação inválida.',
+      logPath: '/tmp/build.log',
+    });
+
+    const started = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/compile`,
+      headers: { cookie },
+    });
+    expect(started.statusCode).toBe(202);
+    const jobId = started.json<{ job: CompileJob }>().job.id;
+
+    const job = await waitForJob(context, cookie, project.id, jobId);
+    expect(job.status).toBe('error');
+    expect(job.message).toBe('Não foi possível gerar o PDF por causa de uma equação inválida.');
+
+    const pdf = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/compile/${jobId}/pdf`,
+      headers: { cookie },
+    });
+    expect(pdf.statusCode).toBe(409);
+    expect(pdf.json()).toMatchObject({ error: 'not_ready' });
+  });
+
+  it('converte exceções inesperadas do compilador em mensagem amigável', async () => {
+    const { cookie } = await login(context.app);
+    const project = await createProject(context.app, cookie);
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    compileMock.mockRejectedValue(new Error('falha inesperada'));
+
+    try {
+      const started = await context.app.inject({
+        method: 'POST',
+        url: `/api/projects/${project.id}/compile`,
+        headers: { cookie },
+      });
+      const jobId = started.json<{ job: CompileJob }>().job.id;
+
+      const job = await waitForJob(context, cookie, project.id, jobId);
+      expect(job.status).toBe('error');
+      expect(job.message).toBe(
+        'Não foi possível gerar o PDF. Revise o documento e tente novamente.',
+      );
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('mantém no máximo um job ativo por projeto', async () => {
+    const { cookie } = await login(context.app);
+    const project = await createProject(context.app, cookie);
+
+    let finish: ((result: CompileResult) => void) | null = null;
+    compileMock.mockImplementation(
+      () =>
+        new Promise<CompileResult>((resolve) => {
+          finish = resolve;
+        }),
+    );
+
+    const first = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/compile`,
+      headers: { cookie },
+    });
+    const firstJob = first.json<{ job: CompileJob }>().job;
+    await waitForStatus(context, cookie, project.id, firstJob.id, 'running');
+
+    const second = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/compile`,
+      headers: { cookie },
+    });
+    expect(second.statusCode).toBe(202);
+    expect(second.json<{ job: CompileJob }>().job.id).toBe(firstJob.id);
+    expect(compileMock).toHaveBeenCalledTimes(1);
+
+    finish!({ ok: true, pdfPath: path.join(context.dataDir, 'inexistente.pdf') });
+    const finished = await waitForJob(context, cookie, project.id, firstJob.id);
+    expect(finished.status).toBe('success');
+  });
+
+  it('não permite acessar jobs ou PDFs de outro usuário', async () => {
+    const { cookie: adminCookie } = await login(context.app);
+    await createUserViaAdmin(context.app, adminCookie, {
+      username: 'maria',
+      password: 'senha1234',
+    });
+    const mariaCookie = await loginAs(context.app, 'maria', 'senha1234');
+    const project = await createProject(context.app, mariaCookie);
+
+    let pdfPath = '';
+    compileMock.mockImplementation(async (input) => {
+      await mkdir(input.workDir, { recursive: true });
+      pdfPath = path.join(input.workDir, 'documento.pdf');
+      await writeFile(pdfPath, Buffer.from('%PDF-1.4\n'));
+      return { ok: true, pdfPath };
+    });
+
+    const started = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/compile`,
+      headers: { cookie: mariaCookie },
+    });
+    const jobId = started.json<{ job: CompileJob }>().job.id;
+    await waitForJob(context, mariaCookie, project.id, jobId);
+
+    const foreignJob = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/compile/${jobId}`,
+      headers: { cookie: adminCookie },
+    });
+    expect(foreignJob.statusCode).toBe(404);
+
+    const foreignPdf = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/compile/${jobId}/pdf`,
+      headers: { cookie: adminCookie },
+    });
+    expect(foreignPdf.statusCode).toBe(404);
+  });
+});

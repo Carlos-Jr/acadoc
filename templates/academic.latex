@@ -1,0 +1,209 @@
+% Template LaTeX do Acadoc (Pandoc + abntex2)
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[%
+$if(article)$article,%$endif$brazilian,%
+$if(fontsize)$$fontsize$pt,$else$12pt,$endif$%
+$if(paper)$$paper$paper,$else$a4paper,$endif$%
+oneside
+]{abntex2}
+
+% ---------------------------------------------------------------------------
+% Fontes (Latin Modern, disponível no Tectonic e no TeX Live)
+% ---------------------------------------------------------------------------
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+\setmainfont{Latin Modern Roman}
+\setsansfont{Latin Modern Sans}
+\setmonofont{Latin Modern Mono}
+\usepackage{unicode-math}
+\setmathfont{Latin Modern Math}
+
+% ---------------------------------------------------------------------------
+% Pacotes utilitários
+% ---------------------------------------------------------------------------
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{calc}
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none}
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+\usepackage{framed}
+\usepackage{fancyvrb}
+\usepackage{soul}
+\sethlcolor{yellow}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{}
+\urlstyle{same}
+\usepackage{bookmark}
+\hypersetup{hidelinks}
+
+\setlength{\emergencystretch}{3em}
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+% ---------------------------------------------------------------------------
+% Imagens: limita ao espaço disponível
+% ---------------------------------------------------------------------------
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{%
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi}
+\def\fps@figure{htbp}
+\makeatother
+
+% ---------------------------------------------------------------------------
+% Realce de código emitido pelo Pandoc
+% ---------------------------------------------------------------------------
+$if(highlighting-macros)$
+$highlighting-macros$
+\definecolor{shadecolor}{RGB}{248,248,248}
+\renewenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+$endif$
+
+% ---------------------------------------------------------------------------
+% Citações (CSL/citeproc)
+% ---------------------------------------------------------------------------
+\NewDocumentCommand\citeproctext{}{}
+\NewDocumentCommand\citeproc{mm}{%
+  \begingroup\def\citeproctext{#2}\cite{#1}\endgroup}
+\makeatletter
+\let\@cite@ofmt\@firstofone
+\def\@biblabel#1{}
+\def\@cite#1#2{{#1\if@tempswa , #2\fi}}
+\makeatother
+\newlength{\cslhangindent}
+\setlength{\cslhangindent}{1.5em}
+\newlength{\csllabelwidth}
+\setlength{\csllabelwidth}{3em}
+\newenvironment{CSLReferences}[2]%
+ {\begin{list}{}{%
+  \setlength{\itemindent}{0pt}%
+  \setlength{\leftmargin}{0pt}%
+  \setlength{\parsep}{0pt}%
+  \ifodd #1%
+   \setlength{\leftmargin}{\cslhangindent}%
+   \setlength{\itemindent}{-1\cslhangindent}%
+  \fi
+  \setlength{\itemsep}{#2\baselineskip}}}
+ {\end{list}}
+\newcommand{\CSLBlock}[1]{\hfill\break\parbox[t]{\linewidth}{\strut\ignorespaces#1\strut}}
+\newcommand{\CSLLeftMargin}[1]{\parbox[t]{\csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLRightInline}[1]{\parbox[t]{\linewidth - \csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+
+% ---------------------------------------------------------------------------
+% Metadados do PDF
+% ---------------------------------------------------------------------------
+\hypersetup{%
+  hidelinks,
+  pdftitle={$if(title)$$title$$endif$},
+  pdfauthor={$for(authors)$$authors$$sep$; $endfor$}
+}
+
+\begin{document}
+\linespread{$if(linespacing)$$linespacing$$else$1.5$endif$}\selectfont
+
+$if(cover)$
+\begin{titlingpage}
+\thispagestyle{empty}
+\begin{center}
+$if(institution)${\large $institution$}\\[0.5em]$endif$
+$if(faculty)${\large $faculty$}\\[0.5em]$endif$
+$if(program)${\large $program$ \par}$endif$
+\vspace*{\fill}
+$if(title)${\Large\bfseries $title$ \par}$endif$
+$if(subtitle)$\vspace{0.5em}{\large $subtitle$ \par}$endif$
+\vspace*{\fill}
+$for(authors)${\large $authors$ \par}$endfor$
+\vspace*{\fill}
+$if(city)$$city$ \par$endif$
+$if(year)$$year$ \par$endif$
+\end{center}
+\end{titlingpage}
+$endif$
+
+$if(titlePage)$
+\begin{titlingpage}
+\thispagestyle{empty}
+\begin{center}
+$for(authors)${\large $authors$ \par}$endfor$
+\vspace*{2cm}
+$if(title)${\Large\bfseries $title$ \par}$endif$
+$if(subtitle)$\vspace{0.5em}{\large $subtitle$ \par}$endif$
+\end{center}
+\vspace*{\fill}
+\begin{flushright}
+\begin{minipage}{0.55\textwidth}
+\small
+$if(preamble)$$preamble$\par$endif$
+$if(advisor)$\vspace{1em}\textbf{Orientador:} $advisor$\par$endif$
+$if(coAdvisor)$\textbf{Coorientador:} $coAdvisor$\par$endif$
+\end{minipage}
+\end{flushright}
+\vspace*{\fill}
+\begin{center}
+$if(city)$$city$ \par$endif$
+$if(year)$$year$ \par$endif$
+\end{center}
+\end{titlingpage}
+$endif$
+
+$if(article)$
+$if(cover)$$else$$if(titlePage)$$else$
+\begin{center}
+$if(title)${\Large\bfseries $title$ \par}$endif$
+$if(subtitle)$\vspace{0.5em}{\large $subtitle$ \par}$endif$
+\vspace{1em}
+$for(authors)${\large $authors$ \par}$endfor$
+$if(institution)$\vspace{0.5em}{\small $institution$ \par}$endif$
+$if(faculty)${\small $faculty$ \par}$endif$
+$if(program)${\small $program$ \par}$endif$
+$if(city)$\vspace{0.5em}{\small $city$ \par}$endif$
+$if(year)${\small $year$ \par}$endif$
+\end{center}
+\vspace{2em}
+$endif$$endif$
+$endif$
+
+$if(abstract)$
+$if(abstractPt)$
+$if(article)$\section*{Resumo}$else$\chapter*{Resumo}\addcontentsline{toc}{chapter}{Resumo}$endif$
+$abstractPt$
+$if(keywordsPt)$\vspace{0.5em}\noindent\textbf{Palavras-chave}: $for(keywordsPt)$$keywordsPt$$sep$; $endfor$.\par$endif$
+\clearpage
+$endif$
+$if(abstractEn)$
+$if(article)$\section*{Abstract}$else$\chapter*{Abstract}\addcontentsline{toc}{chapter}{Abstract}$endif$
+$abstractEn$
+$if(keywordsEn)$\vspace{0.5em}\noindent\textbf{Keywords}: $for(keywordsEn)$$keywordsEn$$sep$; $endfor$.\par$endif$
+\clearpage
+$endif$
+$endif$
+
+$if(toc)$
+\tableofcontents
+\cleardoublepage
+$endif$
+$if(lof)$
+\listoffigures
+\cleardoublepage
+$endif$
+$if(lot)$
+\listoftables
+\cleardoublepage
+$endif$
+
+$body$
+
+\end{document}

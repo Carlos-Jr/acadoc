@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/dist
+.git
+.tools
+.opencode
+AGENTS.md
+data
+e2e
+test-results
+playwright-report
+docs/qa

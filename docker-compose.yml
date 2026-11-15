@@ -1,0 +1,16 @@
+services:
+  acadoc:
+    build: .
+    image: acadoc:latest
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Defina ADMIN_PASSWORD no arquivo .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - acadoc-data:/data
+
+volumes:
+  acadoc-data:
