@@ -28,7 +28,7 @@ import { errorMessage, exportUrl } from '../api/client';
 import { useProject, useUpdateProject } from '../api/hooks';
 import { useHistory } from '../history/context';
 import { formatRelativeDate } from '../lib/format';
-import { Button, IconButton, Menu, MenuItem, Popover } from '../ui';
+import { Button, IconButton, Menu, MenuItem, MenuSeparator, Popover } from '../ui';
 import { Logo } from './Logo';
 import { UserMenu } from './UserMenu';
 
@@ -231,6 +231,7 @@ export function AppHeader({
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
   const [renameError, setRenameError] = useState('');
+  const [exportOpen, setExportOpen] = useState(false);
   const committingRef = useRef(false);
 
   const openHistory = () => {
@@ -377,22 +378,9 @@ export function AppHeader({
             className="app-header__role"
             title="Você pode ler e comentar, mas não editar o conteúdo."
           >
-            <Eye size={14} aria-hidden="true" />
+            <Eye size={13} aria-hidden="true" />
             Modo revisão
           </span>
-        ) : null}
-
-        {routeProjectId ? (
-          <Button
-            variant="outline"
-            className="app-header__action app-header__verify"
-            aria-label="Verificar documento"
-            title="Verificar documento"
-            iconLeft={<ShieldCheck size={17} aria-hidden="true" />}
-            onClick={openReview}
-          >
-            Verificar
-          </Button>
         ) : null}
 
         {onOpenSettings ? (
@@ -420,9 +408,7 @@ export function AppHeader({
                 title="Mais ações"
                 iconLeft={<MoreHorizontal size={18} aria-hidden="true" />}
                 {...props}
-              >
-                Mais
-              </Button>
+              />
             )}
           >
             {(close) => (
@@ -456,54 +442,52 @@ export function AppHeader({
                     Compartilhar
                   </MenuItem>
                 ) : null}
-              </Menu>
-            )}
-          </Popover>
-        ) : null}
-
-        {routeProjectId ? (
-          <Popover
-            align="end"
-            ariaLabel="Exportar"
-            trigger={(props) => (
-              <Button
-                variant="outline"
-                className="app-header__action app-header__export"
-                aria-label="Exportar"
-                title="Exportar"
-                iconLeft={<Download size={17} aria-hidden="true" />}
-                {...props}
-              >
-                Exportar
-              </Button>
-            )}
-          >
-            {(close) => (
-              <Menu label="Exportar">
-                <a
-                  className="menu__item"
+                <MenuSeparator />
+                <button
+                  type="button"
                   role="menuitem"
-                  href={exportUrl(routeProjectId, 'docx')}
-                  download
-                  onClick={close}
+                  className="menu__item"
+                  aria-label="Exportar"
+                  aria-haspopup="menu"
+                  aria-expanded={exportOpen}
+                  onClick={() => setExportOpen((value) => !value)}
                 >
                   <span className="menu__icon">
-                    <FileText size={16} />
+                    <Download size={16} />
                   </span>
-                  <span className="menu__label">Word (.docx)</span>
-                </a>
-                <a
-                  className="menu__item"
-                  role="menuitem"
-                  href={exportUrl(routeProjectId, 'zip')}
-                  download
-                  onClick={close}
-                >
-                  <span className="menu__icon">
-                    <FileArchive size={16} />
+                  <span className="menu__label">Exportar</span>
+                  <span className="menu__check" aria-hidden="true">
+                    ▸
                   </span>
-                  <span className="menu__label">Fontes (.zip)</span>
-                </a>
+                </button>
+                {exportOpen ? (
+                  <div className="menu__submenu" role="group" aria-label="Exportar">
+                    <a
+                      className="menu__item menu__item--sub"
+                      role="menuitem"
+                      href={exportUrl(routeProjectId, 'docx')}
+                      download
+                      onClick={close}
+                    >
+                      <span className="menu__icon">
+                        <FileText size={16} />
+                      </span>
+                      <span className="menu__label">Word (.docx)</span>
+                    </a>
+                    <a
+                      className="menu__item menu__item--sub"
+                      role="menuitem"
+                      href={exportUrl(routeProjectId, 'zip')}
+                      download
+                      onClick={close}
+                    >
+                      <span className="menu__icon">
+                        <FileArchive size={16} />
+                      </span>
+                      <span className="menu__label">Fontes (.zip)</span>
+                    </a>
+                  </div>
+                ) : null}
                 <p className="menu__caption">O arquivo é gerado na hora, com o conteúdo atual.</p>
               </Menu>
             )}

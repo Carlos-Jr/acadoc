@@ -13,14 +13,14 @@ const SHORTCUTS: Array<{ group: string; items: Array<[string, string]> }> = [
       ['Ctrl+Shift+7', 'Lista numerada'],
       ['Ctrl+Shift+8', 'Lista com marcadores'],
       ['Ctrl+B / Ctrl+I / Ctrl+U', 'Negrito, itálico e sublinhado'],
-      ['Ctrl+Shift+P', 'Marcar o trecho como pendente'],
       ['Ctrl+Z / Ctrl+Shift+Z', 'Desfazer e refazer'],
     ],
   },
   {
-    group: 'Elementos',
+    group: 'Comandos',
     items: [
-      ['/', 'Menu de comandos (títulos, figura, tabela, equação…)'],
+      ['Ctrl+K / Ctrl+Shift+P', 'Abrir a paleta de comandos'],
+      ['/', 'Menu de comandos no texto (figura, tabela, equação…)'],
       ['@', 'Citar a bibliografia'],
       ['Ctrl+Enter', 'Inserir nota de rodapé'],
     ],

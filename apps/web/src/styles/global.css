@@ -980,16 +980,18 @@ code {
   color: var(--danger);
 }
 
+/* Indicador discreto de papel: informa sem competir com o texto. */
 .app-header__role {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-size: 12.5px;
-  font-weight: 600;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -997,9 +999,10 @@ code {
   flex: 0 0 auto;
 }
 
-/* Cabeçalho compacto: os rótulos secundários saem primeiro e o nome acessível
-   continua no aria-label. Histórico, Compartilhar e Verificar mantêm o texto
-   até 1360 px, quando só os ícones cabem sem quebrar a linha. */
+/* Cabeçalho compacto: o nome do projeto encolhe e os espaçamentos diminuem,
+   mas os rótulos "Configurações do documento" e "Gerar PDF" continuam visíveis
+   (são os dois caminhos principais). Histórico, Compartilhar, Verificar e
+   Exportar vivem no menu "⋯", que não gasta largura. */
 @media (max-width: 1600px) {
   .app-header {
     gap: 16px;
@@ -1026,15 +1029,6 @@ code {
   .app-header__project--editable {
     max-width: 210px;
   }
-
-  .app-header__export .btn__label {
-    display: none;
-  }
-
-  .app-header__export {
-    padding-left: 10px;
-    padding-right: 10px;
-  }
 }
 
 @media (max-width: 1360px) {
@@ -1056,10 +1050,7 @@ code {
     max-width: 170px;
   }
 
-  .app-header__settings .btn__label {
-    display: none;
-  }
-
+  /* O rótulo do botão continua; só o espaçamento interno diminui. */
   .app-header__settings {
     padding-left: 10px;
     padding-right: 10px;
@@ -1074,4 +1065,59 @@ code {
   .user-menu__name {
     display: none;
   }
+}
+
+/* --- Cabeçalho: menu "⋯" e itens ricos ---------------------------------- */
+
+/* O menu "Mais ações" agrupa Histórico, Compartilhar, Verificar documento e
+   Exportar; o cabeçalho fica com seis botões no máximo. */
+.menu__item--sub {
+  padding-left: 30px;
+  font-size: 14px;
+}
+
+.menu__submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 4px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+}
+
+.menu__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.menu__description {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.menu__shortcut {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--bg-alt);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+}
+
+.menu--rich {
+  min-width: 280px;
+}
+
+.menu__item--rich {
+  align-items: flex-start;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.menu__item--rich .menu__icon {
+  margin-top: 2px;
 }

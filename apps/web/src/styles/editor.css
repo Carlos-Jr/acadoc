@@ -682,3 +682,102 @@ math-field.mathfield:focus-within {
     padding: 28px 22px 64px;
   }
 }
+
+/* --- Barra de ferramentas enxuta (uma linha) ---------------------------- */
+
+/* Visível por padrão: estilo do parágrafo, B, I, U, listas, alinhamento,
+   "+ Inserir", desfazer/refazer e o campo "Buscar comando". A barra nunca
+   quebra linha: em janelas estreitas ela rola na horizontal. */
+.toolbar {
+  flex-wrap: nowrap;
+  gap: 2px;
+  min-height: 52px;
+  padding: 7px 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.toolbar__insert {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.toolbar__insert:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Desfazer/refazer ficam discretos: aparecem sem disputar atenção. */
+.toolbar__button--quiet {
+  color: var(--muted-soft, #9a9aab);
+}
+
+.toolbar__button--quiet:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.toolbar__search {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  margin-left: 8px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-alt);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13.5px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.toolbar__search:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+  background: var(--surface);
+}
+
+.toolbar__search-key {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11px;
+}
+
+@media (max-width: 1180px) {
+  .toolbar__search-label {
+    display: none;
+  }
+
+  .toolbar__search {
+    padding-left: 8px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .toolbar__insert-label {
+    display: none;
+  }
+
+  .toolbar__insert {
+    padding: 0 8px;
+  }
+}

@@ -66,8 +66,9 @@ const CSL_TYPES = {
  * Converte as entradas para o formato CSL JSON usado pelo `--citeproc`.
  *
  * O estilo de citação é necessário apenas para contornar uma particularidade
- * do CSL da ABNT: em `paper-conference` o nome do evento sai uma única vez, e o
- * `booktitle` vira o evento quando não há um campo `eventtitle`/`event`.
+ * do CSL da ABNT: em `paper-conference` o nome do evento sai uma única vez (em
+ * caixa alta, pelo próprio CSL), e o `booktitle` vira o evento quando não há um
+ * campo `eventtitle`/`event` que o substitua.
  */
 export function bibToCslJson(entries: BibEntry[], citationStyle: CitationStyle): string {
   const items = entries.map((entry) => entryToCsl(entry, citationStyle));
@@ -135,17 +136,17 @@ function applyContainer(
   item: CslItem,
   citationStyle: CitationStyle,
 ): void {
-  const container = type === 'article'
+  const container = optionalText(type === 'article'
     ? fields.get('journal') ?? fields.get('journaltitle')
     : type === 'inbook' || type === 'incollection' || type === 'inproceedings'
       ? fields.get('booktitle')
-      : undefined;
+      : undefined);
 
-  const explicitEvent = fields.get('eventtitle') ?? fields.get('event');
+  const explicitEvent = optionalText(fields.get('eventtitle') ?? fields.get('event'));
 
   if (!container) {
     if (type === 'inproceedings') {
-      const event = explicitEvent ?? fields.get('organization');
+      const event = explicitEvent ?? optionalText(fields.get('organization'));
       if (event) item.event = event;
     }
     return;
@@ -156,8 +157,10 @@ function applyContainer(
     // EVENTO, ano. Anais [...]"). Quando não há um evento explícito, o próprio
     // `booktitle` é o nome do evento: repetir em `container-title` duplicaria o
     // texto. Com um evento explícito, o `booktitle` continua sendo os anais.
-    item.event = explicitEvent ?? container;
-    if (explicitEvent) item['container-title'] = container;
+    // Se `eventtitle` apenas repete o `booktitle`, vale a mesma regra.
+    const event = explicitEvent && sameText(explicitEvent, container) ? undefined : explicitEvent;
+    item.event = event ?? container;
+    if (event) item['container-title'] = container;
     return;
   }
 
@@ -195,6 +198,17 @@ function assignText<K extends keyof CslItem>(
 
 function cleanText(raw: string): string {
   return decodeLatexText(raw).replace(/\s+/g, ' ').trim();
+}
+
+/** Texto limpo ou `undefined` quando o campo está vazio. */
+function optionalText(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  return cleanText(raw) || undefined;
+}
+
+/** Compara dois campos ignorando diferenças de caixa e espaçamento. */
+function sameText(left: string, right: string): boolean {
+  return cleanText(left).toLocaleLowerCase('pt-BR') === cleanText(right).toLocaleLowerCase('pt-BR');
 }
 
 // ---------------------------------------------------------------------------

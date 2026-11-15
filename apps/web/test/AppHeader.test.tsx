@@ -121,13 +121,14 @@ describe('AppHeader: título do projeto', () => {
 });
 
 describe('AppHeader: exportar e compartilhar', () => {
-  it('oferece Word e fontes do projeto no menu Exportar', async () => {
+  it('oferece Word e fontes do projeto no item Exportar do menu "⋯"', async () => {
     const userEventSetup = userEvent.setup();
     mockProject(buildProject());
     renderHeader();
 
     await screen.findByRole('button', { name: 'Renomear projeto: Meu trabalho' });
-    await userEventSetup.click(screen.getByRole('button', { name: 'Exportar' }));
+    await userEventSetup.click(screen.getByRole('button', { name: 'Mais ações' }));
+    await userEventSetup.click(screen.getByRole('menuitem', { name: 'Exportar' }));
 
     expect(screen.getByRole('menuitem', { name: 'Word (.docx)' })).toHaveAttribute(
       'href',
@@ -179,21 +180,36 @@ describe('AppHeader: exportar e compartilhar', () => {
     window.removeEventListener('acadoc:open-history', listener);
   });
 
-  it('abre a verificação do documento', async () => {
+  it('abre a verificação do documento pelo menu "⋯"', async () => {
     const userEventSetup = userEvent.setup();
     mockProject(buildProject());
     const listener = vi.fn();
     window.addEventListener('acadoc:open-review', listener);
     renderHeader();
 
-    await userEventSetup.click(
-      await screen.findByRole('button', { name: 'Verificar documento' }),
-    );
+    await userEventSetup.click(await screen.findByRole('button', { name: 'Mais ações' }));
+    await userEventSetup.click(screen.getByRole('menuitem', { name: 'Verificar documento' }));
 
     expect(listener).toHaveBeenCalledTimes(1);
     const event = listener.mock.calls[0]?.[0] as CustomEvent<{ projectId: string }>;
     expect(event.detail.projectId).toBe('p1');
     window.removeEventListener('acadoc:open-review', listener);
+  });
+
+  it('mantém o cabeçalho com no máximo seis botões, como pede a regra 4', async () => {
+    mockProject(buildProject());
+    renderHeader('/projeto/p1', { saveState: 'saved', onOpenSettings: () => undefined, onGeneratePdf: () => undefined });
+
+    await screen.findByRole('button', { name: 'Renomear projeto: Meu trabalho' });
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.length).toBeLessThanOrEqual(6);
+    expect(screen.getByRole('button', { name: 'Configurações do documento' })).toHaveTextContent(
+      'Configurações do documento',
+    );
+    expect(screen.getByRole('button', { name: 'Gerar PDF' })).toBeInTheDocument();
+    // Ações secundárias ficam no menu, não como botões soltos.
+    expect(screen.queryByRole('button', { name: 'Exportar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Verificar documento' })).not.toBeInTheDocument();
   });
 });
 
@@ -204,7 +220,6 @@ describe('AppHeader: estado de salvamento', () => {
 
     expect(screen.getByRole('status', { name: 'Salvo' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mais ações' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Exportar' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Verificar documento' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gerar PDF' })).not.toBeInTheDocument();
   });
 });

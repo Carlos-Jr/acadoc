@@ -102,6 +102,34 @@ describe('bibToCslJson', () => {
     expect(item?.['container-title']).toBe('Proceedings of CVPR');
   });
 
+  it('não duplica o evento quando eventtitle repete o booktitle (ABNT)', () => {
+    const [item] = convert(
+      entry('sbrn', 'inproceedings', {
+        title: 'Redes neurais aplicadas',
+        booktitle: 'Simpósio Brasileiro de Redes Neurais',
+        eventtitle: '  simpósio brasileiro de redes neurais ',
+        year: '2021',
+        pages: '10--20',
+      }),
+    );
+
+    expect(item?.event).toBe('Simpósio Brasileiro de Redes Neurais');
+    expect(item?.['container-title']).toBeUndefined();
+  });
+
+  it('preserva acentos e siglas do nome do evento (a caixa alta é do estilo)', () => {
+    const [item] = convert(
+      entry('sbrn', 'inproceedings', {
+        title: 'Redes neurais aplicadas',
+        booktitle: "Simp{\\'o}sio Brasileiro de Redes Neurais e {IA}",
+        year: '2021',
+      }),
+    );
+
+    expect(item?.event).toBe('Simpósio Brasileiro de Redes Neurais e IA');
+    expect(item?.['container-title']).toBeUndefined();
+  });
+
   it('mantém o booktitle como container-title nos estilos APA e IEEE', () => {
     for (const style of ['apa', 'ieee'] as const) {
       const [item] = JSON.parse(

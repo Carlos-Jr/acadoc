@@ -5,34 +5,11 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from 'react';
-import {
-  BookMarked,
-  BookOpen,
-  Focus,
-  Hash,
-  Heading1,
-  Heading2,
-  Heading3,
-  List,
-  ListOrdered,
-  Minus,
-  Quote,
-  Sigma,
-  Sparkles,
-  SquareFunction,
-  StickyNote,
-  Table2,
-  Image as ImageIcon,
-} from 'lucide-react';
 import { FloatingMenu } from './FloatingMenu';
 import { documentRect } from './anchor';
-import {
-  groupSlashMatches,
-  type SlashCommandId,
-  type SlashMatch,
-} from './slashCommands';
+import { groupSlashMatches, type SlashMatch } from './slashCommands';
+import type { HighlightRange } from '../../commands/search';
 import type { Editor } from '@tiptap/core';
 import { exitSuggestion } from '@tiptap/suggestion';
 import { slashSuggestionKey } from './suggestionKeys';
@@ -49,30 +26,13 @@ export interface SlashMenuProps {
   clientRect?: (() => DOMRect | null) | null;
 }
 
-const ICONS: Record<SlashCommandId, ReactNode> = {
-  heading1: <Heading1 size={18} />,
-  heading2: <Heading2 size={18} />,
-  heading3: <Heading3 size={18} />,
-  bulletList: <List size={18} />,
-  orderedList: <ListOrdered size={18} />,
-  blockquote: <Quote size={18} />,
-  table: <Table2 size={18} />,
-  figure: <ImageIcon size={18} />,
-  equation: <Sigma size={18} />,
-  inlineEquation: <SquareFunction size={18} />,
-  citation: <BookMarked size={18} />,
-  crossref: <BookOpen size={18} />,
-  footnote: <StickyNote size={18} />,
-  separator: <Minus size={18} />,
-  acronym: <Hash size={18} />,
-  assistant: <Sparkles size={18} />,
-  focus: <Focus size={18} />,
-};
-
 /** Destaca as letras do rótulo que casam com a busca. */
-function HighlightedLabel({ label, indices }: { label: string; indices: number[] }) {
-  if (indices.length === 0) return <>{label}</>;
-  const marks = new Set(indices);
+function HighlightedLabel({ label, ranges }: { label: string; ranges: HighlightRange[] }) {
+  if (ranges.length === 0) return <>{label}</>;
+  const marks = new Set<number>();
+  for (const range of ranges) {
+    for (let index = range.start; index < range.end; index += 1) marks.add(index);
+  }
   return (
     <>
       {Array.from(label).map((char, index) =>
@@ -171,7 +131,12 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
       ) : (
         <div className="slash-menu__list">
           {groups.map((group) => (
-            <div key={group.group} className="slash-menu__group" role="group" aria-label={group.group}>
+            <div
+              key={group.group}
+              className="slash-menu__group"
+              role="group"
+              aria-label={group.group}
+            >
               <div className="slash-menu__group-label">{group.group}</div>
               {group.items.map((match) => {
                 flatIndex += 1;
@@ -191,14 +156,11 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
                     onClick={() => command(match)}
                   >
                     <span className="slash-menu__icon" aria-hidden="true">
-                      {ICONS[match.command.id]}
+                      {match.command.icon ? <match.command.icon size={18} /> : null}
                     </span>
                     <span className="slash-menu__text">
                       <span className="slash-menu__label">
-                        <HighlightedLabel
-                          label={match.command.label}
-                          indices={match.indices}
-                        />
+                        <HighlightedLabel label={match.command.title} ranges={match.ranges} />
                       </span>
                       <span className="slash-menu__description">{match.command.description}</span>
                     </span>

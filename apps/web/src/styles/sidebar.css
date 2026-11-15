@@ -1590,3 +1590,22 @@
 .editor-page--focus .editor-scroll {
   overflow-y: auto;
 }
+
+/* --- Abas internas dos painéis (Recursos e Escrita) --------------------- */
+
+/* O painel já tem um título; as abas ficam compactas e coladas ao conteúdo,
+   para que a busca de cada aba apareça sem rolagem. */
+.panel .tabs {
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.panel .tabs__tab {
+  padding: 7px 9px 8px;
+  font-size: 13px;
+}
+
+.panel .tabs__tab--active::after {
+  left: 6px;
+  right: 6px;
+}

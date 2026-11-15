@@ -54,24 +54,24 @@ describe('estado da interface', () => {
   });
 
   it('clicar no ícone ativo recolhe o painel e clicar de novo reabre', () => {
-    useUiStore.getState().togglePanel('images');
-    expect(useUiStore.getState().activePanel).toBe('images');
+    useUiStore.getState().togglePanel('resources');
+    expect(useUiStore.getState().activePanel).toBe('resources');
     expect(useUiStore.getState().collapsed).toBe(false);
-    expect(storedPreferences()).toMatchObject({ activePanel: 'images', collapsed: false });
+    expect(storedPreferences()).toMatchObject({ activePanel: 'resources', collapsed: false });
 
-    useUiStore.getState().togglePanel('images');
+    useUiStore.getState().togglePanel('resources');
     expect(useUiStore.getState().collapsed).toBe(true);
 
-    useUiStore.getState().togglePanel('images');
+    useUiStore.getState().togglePanel('resources');
     expect(useUiStore.getState().collapsed).toBe(false);
-    expect(useUiStore.getState().activePanel).toBe('images');
+    expect(useUiStore.getState().activePanel).toBe('resources');
   });
 
   it('Ctrl+\\ recolhe e expande sem trocar o painel ativo', () => {
-    useUiStore.getState().togglePanel('bibliography');
+    useUiStore.getState().togglePanel('resources');
     useUiStore.getState().toggleCollapsed();
     expect(useUiStore.getState().collapsed).toBe(true);
-    expect(useUiStore.getState().activePanel).toBe('bibliography');
+    expect(useUiStore.getState().activePanel).toBe('resources');
 
     useUiStore.getState().toggleCollapsed();
     expect(useUiStore.getState().collapsed).toBe(false);
@@ -79,14 +79,14 @@ describe('estado da interface', () => {
   });
 
   it('mantém o painel e a largura ao entrar e sair do modo foco', () => {
-    useUiStore.getState().openPanel('outline');
+    useUiStore.getState().openPanel('structure');
     useUiStore.getState().setPanelWidth(360);
     useUiStore.getState().setFocusMode(true);
-    expect(useUiStore.getState().activePanel).toBe('outline');
+    expect(useUiStore.getState().activePanel).toBe('structure');
     expect(useUiStore.getState().panelWidth).toBe(360);
 
     useUiStore.getState().setFocusMode(false);
-    expect(useUiStore.getState().activePanel).toBe('outline');
+    expect(useUiStore.getState().activePanel).toBe('structure');
     expect(useUiStore.getState().panelWidth).toBe(360);
   });
 
@@ -105,5 +105,56 @@ describe('estado da interface', () => {
     } finally {
       window.localStorage.setItem = original;
     }
+  });
+});
+
+describe('abas internas dos painéis', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    useUiStore.setState({ ...DEFAULT_PREFERENCES });
+  });
+
+  it('abre Recursos na aba pedida e lembra a escolha', () => {
+    useUiStore.getState().openResource('acronyms');
+    expect(useUiStore.getState().activePanel).toBe('resources');
+    expect(useUiStore.getState().resourceTab).toBe('acronyms');
+    expect(useUiStore.getState().collapsed).toBe(false);
+    expect(storedPreferences()).toMatchObject({ activePanel: 'resources', resourceTab: 'acronyms' });
+
+    useUiStore.getState().setResourceTab('bibliography');
+    expect(loadUiPreferences().resourceTab).toBe('bibliography');
+  });
+
+  it('abre Escrita na aba pedida e lembra a escolha', () => {
+    useUiStore.getState().openWriting('stats');
+    expect(useUiStore.getState().activePanel).toBe('writing');
+    expect(useUiStore.getState().writingTab).toBe('stats');
+    expect(storedPreferences()).toMatchObject({ activePanel: 'writing', writingTab: 'stats' });
+  });
+
+  it('traz painéis antigos salvos no navegador para os cinco itens atuais', () => {
+    expect(parseUiPreferences(JSON.stringify({ activePanel: 'images' }))).toMatchObject({
+      activePanel: 'resources',
+      resourceTab: 'images',
+    });
+    expect(parseUiPreferences(JSON.stringify({ activePanel: 'bibliography' }))).toMatchObject({
+      activePanel: 'resources',
+      resourceTab: 'bibliography',
+    });
+    expect(parseUiPreferences(JSON.stringify({ activePanel: 'outline' }))).toMatchObject({
+      activePanel: 'structure',
+    });
+    expect(parseUiPreferences(JSON.stringify({ activePanel: 'stats' }))).toMatchObject({
+      activePanel: 'writing',
+      writingTab: 'stats',
+    });
+    expect(parseUiPreferences(JSON.stringify({ activePanel: 'inexistente' })).activePanel).toBe(
+      DEFAULT_PREFERENCES.activePanel,
+    );
+  });
+
+  it('guarda as abas válidas e descarta valores inválidos', () => {
+    expect(parseUiPreferences(JSON.stringify({ resourceTab: 'siglas' })).resourceTab).toBe('images');
+    expect(parseUiPreferences(JSON.stringify({ writingTab: 'frases' })).writingTab).toBe('notes');
   });
 });

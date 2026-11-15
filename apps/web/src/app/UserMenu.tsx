@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ChevronDown, KeyRound, LogOut, Settings, Users } from 'lucide-react';
 import { useLogout } from '../api/hooks';
@@ -7,14 +7,17 @@ import { Menu, MenuItem, MenuSeparator, Popover, useToast } from '../ui';
 import { useAuth } from './AuthContext';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
 
+/** Eventos usados pelos comandos de conta (paleta e atalhos). */
+const PASSWORD_EVENT = 'acadoc:account-password';
+const LOGOUT_EVENT = 'acadoc:account-logout';
+const ADMIN_EVENT = 'acadoc:account-admin';
+
 export function UserMenu() {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const logout = useLogout();
   const toast = useToast();
   const [passwordOpen, setPasswordOpen] = useState(false);
-
-  if (!user) return null;
 
   const handleLogout = () => {
     logout.mutate(undefined, {
@@ -24,6 +27,26 @@ export function UserMenu() {
       onError: () => toast.push('Não foi possível sair. Tente novamente.', 'error'),
     });
   };
+
+  // Os comandos de conta publicam eventos; o menu é quem conhece as ações.
+  const actions = useRef({ handleLogout });
+  actions.current.handleLogout = handleLogout;
+
+  useEffect(() => {
+    const onPassword = () => setPasswordOpen(true);
+    const onLogout = () => actions.current.handleLogout();
+    const onAdmin = () => navigate('/admin/usuarios');
+    window.addEventListener(PASSWORD_EVENT, onPassword);
+    window.addEventListener(LOGOUT_EVENT, onLogout);
+    window.addEventListener(ADMIN_EVENT, onAdmin);
+    return () => {
+      window.removeEventListener(PASSWORD_EVENT, onPassword);
+      window.removeEventListener(LOGOUT_EVENT, onLogout);
+      window.removeEventListener(ADMIN_EVENT, onAdmin);
+    };
+  }, [navigate]);
+
+  if (!user) return null;
 
   return (
     <>

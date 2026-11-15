@@ -157,17 +157,17 @@ describe('modo foco', () => {
 
   it('restaura o painel ativo e a largura ao sair', async () => {
     const user = userEvent.setup();
-    useUiStore.setState({ activePanel: 'images', panelWidth: 350, collapsed: false });
+    useUiStore.setState({ activePanel: 'resources', panelWidth: 350, collapsed: false });
     setup();
 
-    expect(screen.getByRole('complementary', { name: 'Painel: Imagens' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Painel: Recursos' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Modo foco (Ctrl+Shift+F)' }));
     await user.keyboard('{Escape}');
 
-    expect(screen.getByRole('complementary', { name: 'Painel: Imagens' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Painel: Recursos' })).toBeInTheDocument();
     expect(useUiStore.getState().panelWidth).toBe(350);
-    expect(useUiStore.getState().activePanel).toBe('images');
+    expect(useUiStore.getState().activePanel).toBe('resources');
   });
 
   it('mostra o contador de palavras e persiste a linha centralizada', async () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import type { Editor } from '@tiptap/core';
+import { registerCommands } from '../src/commands/registry';
 import { EditorHarness, cursorRect } from './editorHarness';
 
 function renderEditor(content?: Parameters<typeof EditorHarness>[0]['content']) {
@@ -33,11 +34,35 @@ describe('menu de comandos "/"', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Observação no pé da página')).toBeInTheDocument();
-    expect(screen.getByText('Texto', { selector: '.slash-menu__group-label' })).toBeInTheDocument();
     expect(screen.getByText('Inserir', { selector: '.slash-menu__group-label' })).toBeInTheDocument();
-    expect(
-      screen.getByText('Acadêmico', { selector: '.slash-menu__group-label' }),
-    ).toBeInTheDocument();
+  });
+
+  it('lê os comandos do registro único (com slash)', async () => {
+    const dispose = registerCommands('teste-slash', [
+      {
+        id: 'teste.citacao-rapida',
+        title: 'Citação rápida',
+        description: 'Comando vindo de outra fonte do registro',
+        group: 'Inserir',
+        slash: true,
+        run: () => undefined,
+      },
+    ]);
+    const editor = renderEditor();
+
+    try {
+      act(() => {
+        editor.commands.insertContent('/');
+      });
+      act(() => {
+        editor.commands.insertContent('rapida');
+      });
+
+      await screen.findByRole('listbox', { name: 'Inserir elemento' });
+      expect(screen.getByText('Comando vindo de outra fonte do registro')).toBeInTheDocument();
+    } finally {
+      dispose();
+    }
   });
 
   it('filtra pelo texto digitado depois da barra', async () => {

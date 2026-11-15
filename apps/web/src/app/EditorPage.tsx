@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import { FileText } from 'lucide-react';
 import type { Editor } from '@tiptap/core';
 import { ApiError } from '../api/client';
@@ -34,7 +34,10 @@ import { ReferenceReader } from '../sidebar/ReferenceReader';
 import { useProjectContents, useProjectUsage } from '../sidebar/projectUsage';
 import { getUiState, useUiStore } from '../sidebar/uiStore';
 import { Button } from '../ui';
+import type { CommandContext } from '../commands/types';
+import { CommandContextProvider } from '../commands/registry';
 import { AppHeader } from './AppHeader';
+import { EditorCommandBridge } from './EditorCommandBridge';
 import { LoadingScreen } from './LoadingScreen';
 
 /** Ação fixa do atalho de recolher/expandir o painel (Ctrl+\). */
@@ -48,6 +51,7 @@ function isFocusShortcut(event: KeyboardEvent): boolean {
 
 export function EditorPage() {
   const { id: projectId } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const projectQuery = useProject(projectId);
   const chaptersQuery = useChapters(projectId);
   const imagesQuery = useImages(projectId);
@@ -57,6 +61,7 @@ export function EditorPage() {
   const [activeChapterId, setActiveChapterId] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [editor, setEditor] = useState<Editor | null>(null);
+  const [hasSelection, setHasSelection] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState('modelo');
   const [pdfOpen, setPdfOpen] = useState(false);
@@ -240,6 +245,43 @@ export function EditorPage() {
     setEditor(instance);
   }, []);
 
+  // Há texto selecionado? Os comandos que agem sobre o trecho só aparecem assim.
+  useEffect(() => {
+    if (!editor) {
+      setHasSelection(false);
+      return;
+    }
+    const update = () => setHasSelection(!editor.state.selection.empty);
+    update();
+    editor.on('selectionUpdate', update);
+    return () => {
+      editor.off('selectionUpdate', update);
+    };
+  }, [editor]);
+
+
+  // Contexto publicado para a paleta e para os menus de comando.
+  const commandContext = useMemo<CommandContext>(
+    () => ({
+      projectId: projectId ?? null,
+      chapterId: activeChapterId,
+      editor,
+      role: projectQuery.data?.role ?? null,
+      language: projectQuery.data?.settings.language ?? 'pt-BR',
+      hasSelection,
+      navigate,
+    }),
+    [
+      projectId,
+      activeChapterId,
+      editor,
+      projectQuery.data?.role,
+      projectQuery.data?.settings.language,
+      hasSelection,
+      navigate,
+    ],
+  );
+
   const handleGeneratePdf = async () => {
     setPreparingPdf(true);
     try {
@@ -366,6 +408,12 @@ export function EditorPage() {
 
       <ProjectIndexSync projectId={project.id} chapters={chapters} />
 
+      <EditorCommandBridge
+        projectId={project.id}
+        chapters={chapters}
+        onGeneratePdf={() => void handleGeneratePdf()}
+      />
+
       <SettingsDialog
         open={settingsOpen}
         project={project}
@@ -400,11 +448,11 @@ export function EditorPage() {
     </div>
   );
 
-  const HistoryWrapper = HistoryProvider;
-  if (!HistoryWrapper) return page;
   return (
-    <HistoryWrapper projectId={project.id} activeChapterId={activeChapterId}>
-      {page}
-    </HistoryWrapper>
+    <HistoryProvider projectId={project.id} activeChapterId={activeChapterId}>
+      <CommandContextProvider value={commandContext} userId={user?.id ?? null}>
+        {page}
+      </CommandContextProvider>
+    </HistoryProvider>
   );
 }

@@ -20,7 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl \
       texlive-xetex texlive-latex-recommended texlive-latex-extra \
       texlive-publishers texlive-lang-portuguese texlive-fonts-recommended \
-      texlive-fonts-extra lmodern fonts-lmodern librsvg2-bin poppler-utils \
+      lmodern fonts-lmodern librsvg2-bin poppler-utils \
  && curl -fsSL "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-linux-amd64.tar.gz" \
       | tar xz --strip-components=2 -C /usr/local/bin "pandoc-${PANDOC_VERSION}/bin/pandoc" \
  && apt-get purge -y curl && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*

@@ -5,6 +5,7 @@ import { PanelRail } from '../src/sidebar/PanelRail';
 import { SidebarPanel } from '../src/sidebar/SidebarPanel';
 import {
   DEFAULT_PANEL_WIDTH,
+  DEFAULT_PREFERENCES,
   PANEL_MAX_WIDTH,
   UI_STORAGE_KEY,
   useUiStore,
@@ -14,52 +15,57 @@ describe('trilho de ícones', () => {
   beforeEach(() => {
     window.localStorage.clear();
     useUiStore.setState({
+      ...DEFAULT_PREFERENCES,
       activePanel: 'documents',
-      panelWidth: DEFAULT_PANEL_WIDTH,
       collapsed: false,
-      typewriter: false,
-      readerWidth: 460,
       focusMode: false,
     });
   });
 
-  it('mostra tooltip e selo apenas nos comentários abertos', () => {
-    render(
-      <PanelRail
-        openComments={2}
-        onOpenHistory={() => undefined}
-      />,
-    );
+  it('tem cinco painéis, um assunto cada', () => {
+    render(<PanelRail openComments={0} onOpenHistory={() => undefined} />);
 
-    expect(screen.getByRole('button', { name: 'Documentos' })).toHaveAttribute(
-      'title',
+    const tabs = screen.getAllByRole('button').slice(0, 5);
+    expect(tabs).toHaveLength(5);
+    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual([
       'Documentos',
-    );
-    expect(screen.getByRole('button', { name: 'Imagens' })).toBeInTheDocument();
+      'Estrutura',
+      'Recursos (Imagens, referências e siglas)',
+      'Comentários',
+      'Escrita (Notas, frases e estatísticas)',
+    ]);
+    expect(screen.getByRole('button', { name: 'Documentos' })).toHaveAttribute('title', 'Documentos');
+  });
+
+  it('mostra selo apenas nos comentários abertos', () => {
+    render(<PanelRail openComments={2} onOpenHistory={() => undefined} />);
+
     expect(screen.getByRole('button', { name: 'Comentários (2)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Siglas' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Histórico do projeto' })).toBeInTheDocument();
     expect(document.querySelectorAll('.rail__badge')).toHaveLength(1);
+  });
+
+  it('não usa selo de contagem nos demais painéis', () => {
+    render(<PanelRail openComments={0} onOpenHistory={() => undefined} />);
+
+    expect(document.querySelectorAll('.rail__badge')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Documentos' })).toBeInTheDocument();
+    for (const label of ['Estrutura', 'Comentários', 'Escrita (Notas, frases e estatísticas)']) {
+      expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+    }
   });
 
   it('abre o painel e recolhe ao clicar de novo no ícone ativo', async () => {
     const user = userEvent.setup();
     render(<PanelRail onOpenHistory={() => undefined} />);
 
-    await user.click(screen.getByRole('button', { name: 'Bibliografia' }));
-    expect(useUiStore.getState().activePanel).toBe('bibliography');
+    await user.click(screen.getByRole('button', { name: /^Recursos/ }));
+    expect(useUiStore.getState().activePanel).toBe('resources');
     expect(useUiStore.getState().collapsed).toBe(false);
-    expect(screen.getByRole('button', { name: 'Bibliografia' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: /^Recursos/ })).toHaveAttribute('aria-pressed', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Bibliografia' }));
+    await user.click(screen.getByRole('button', { name: /^Recursos/ }));
     expect(useUiStore.getState().collapsed).toBe(true);
-    expect(screen.getByRole('button', { name: 'Bibliografia' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(screen.getByRole('button', { name: /^Recursos/ })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('dispara o histórico e alterna o modo foco', async () => {
@@ -79,12 +85,9 @@ describe('painel redimensionável', () => {
   beforeEach(() => {
     window.localStorage.clear();
     useUiStore.setState({
+      ...DEFAULT_PREFERENCES,
       activePanel: 'documents',
-      panelWidth: DEFAULT_PANEL_WIDTH,
       collapsed: false,
-      typewriter: false,
-      readerWidth: 460,
-      focusMode: false,
     });
   });
 

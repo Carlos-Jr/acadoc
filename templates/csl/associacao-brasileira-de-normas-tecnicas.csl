@@ -472,12 +472,17 @@ Nos trabalhos em anais (paper-conference) o bloco proprio imprime o nome do even
             <text macro="title" suffix=". "/>
             <!--Titulo-->
             <text macro="secondary-contributors" suffix=". "/>
-            <text term="in" font-style="italic" text-case="capitalize-first" suffix=": "/>
-            <!--In:-->
-            <text macro="container-contributors" suffix=". "/>
-            <!--Nomes de editores-->
-            <text macro="container-title" suffix=". "/>
-            <!--Titulo da conferencia-->
+            <!--Sem o titulo do livro nao existe "In:" a imprimir-->
+            <choose>
+              <if variable="container-title">
+                <text term="in" font-style="italic" text-case="capitalize-first" suffix=": "/>
+                <!--In:-->
+                <text macro="container-contributors" suffix=". "/>
+                <!--Nomes de editores-->
+                <text macro="container-title" suffix=". "/>
+                <!--Titulo do livro, em negrito-->
+              </if>
+            </choose>
             <text variable="collection-title" suffix=". "/>
             <text macro="translator" suffix=". "/>
             <!--Traducao-->
@@ -627,9 +632,9 @@ Nos trabalhos em anais (paper-conference) o bloco proprio imprime o nome do even
               <!--Nomes dos editores-->
               <choose>
                 <if variable="event">
-                  <!--Nome do evento (uma vez, na grafia original) e o ano-->
+                  <!--Nome do evento (uma vez, em caixa alta conforme a NBR 6023) e o ano-->
                   <group delimiter=", ">
-                    <text variable="event"/>
+                    <text variable="event" text-case="uppercase"/>
                     <text macro="issued-year"/>
                   </group>
                   <group delimiter=". " prefix=". ">

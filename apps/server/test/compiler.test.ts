@@ -430,6 +430,89 @@ describe('compileProject', () => {
     }
   }, genericTimeout * 3);
 
+  it.skipIf(!hasTools || !hasPdftotext)(
+    'ABNT: evento em caixa alta com acentos, uma única vez, e título do livro em negrito',
+    async () => {
+      const workDir = await makeWorkDir('abnt-evento');
+      const project = makeProject('artigo', {
+        info: { title: 'Referências de evento', authors: ['Ana Silva'], year: '2026' },
+        citationStyle: 'abnt',
+        elements: {
+          cover: false,
+          titlePage: false,
+          abstract: false,
+          toc: false,
+          listOfFigures: false,
+          listOfTables: false,
+          bibliography: true,
+        },
+      });
+
+      const bib = [
+        makeReference('sbrn', 'inproceedings', {
+          author: 'Lima, Carla',
+          title: 'Redes neurais aplicadas',
+          booktitle: "Simp{\\'o}sio Brasileiro de Redes Neurais e {IA}",
+          year: '2021',
+          pages: '10--20',
+        }),
+        makeReference('capitulo', 'inbook', {
+          author: 'Souza, Bruno',
+          title: 'Um capítulo de livro',
+          booktitle: 'Livro maior',
+          publisher: 'Editora Beta',
+          address: 'Rio de Janeiro',
+          year: '2018',
+          pages: '5--20',
+        }),
+        makeReference('coletanea', 'incollection', {
+          author: 'Costa, Diego',
+          title: 'Uma contribuição',
+          booktitle: 'Coletânea',
+          publisher: 'Editora Gama',
+          address: 'Brasília',
+          year: '2017',
+        }),
+      ];
+
+      const citations = bib.flatMap((reference) => [
+        { type: 'citation', attrs: { keys: [reference.key], mode: 'parenthetical', locator: null } } as DocNode,
+        text(' '),
+      ]);
+
+      const result = await compileProject({
+        project,
+        chapters: [makeChapter('Referências', { type: 'doc', content: [paragraph(...citations)] })],
+        images: [],
+        bib,
+        workDir,
+        config: makeConfig(),
+      });
+
+      if (!result.ok) throw new Error(result.message);
+
+      const extracted = await extractText(result.pdfPath);
+      if (!extracted) throw new Error('pdftotext não está disponível');
+      const documentText = normalizeSpace(extracted);
+
+      // NBR 6023: "In: NOME DO EVENTO, ano. Anais [...]. p. x-y", com o nome em
+      // caixa alta e uma única vez.
+      expect(documentText).toContain('In: SIMPÓSIO BRASILEIRO DE REDES NEURAIS E IA, 2021');
+      expect(documentText).toContain('Anais [...]');
+      expect(documentText).toContain('p. 10–20');
+      expect(
+        countOccurrences(documentText.toLowerCase(), 'simpósio brasileiro de redes neurais e ia'),
+      ).toBe(1);
+
+      // O título do livro aparece em negrito no LaTeX gerado; o do capítulo, não.
+      const tex = await readFile(path.join(workDir, 'build.tex'), 'utf8');
+      expect(tex).toContain('\\textbf{Livro maior}');
+      expect(tex).toContain('\\textbf{Coletânea}');
+      expect(tex).not.toContain('\\textbf{Um capítulo de livro}');
+    },
+    genericTimeout,
+  );
+
   it.skipIf(!hasTools || !hasPdftotext)('não inclui elementos pré-textuais no sumário', async () => {
     const workDir = await makeWorkDir('sumario');
     const project = makeProject('tese', {
@@ -800,8 +883,8 @@ function referenceFixtures(): ReferenceFixture[] {
         abnt: [
           'VASWANI, Ashish; SHAZEER, Noam; PARMAR, Niki',
           'Attention is all you need',
-          'In: Advances in Neural',
-          'Processing Systems, 2017',
+          'In: ADVANCES IN NEURAL',
+          'INFORMATION PROCESSING SYSTEMS, 2017',
           'Anais [...]',
           'p. 5998–6008',
         ],

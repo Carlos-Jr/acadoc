@@ -6,9 +6,8 @@ import { insertCitation } from '../insert';
 import { useProjectData } from '../projectStore';
 import { CitationMenu, type SuggestionHandle } from './CitationMenu';
 import { SlashMenu, type SlashMenuHandle } from './SlashMenu';
-import { filterCommands, type SlashMatch } from './slashCommands';
+import { filterSlashCommands, type SlashMatch } from './slashCommands';
 import { runSlashCommand } from './slashActions';
-import { useEditorMenu } from './editorMenuStore';
 import type { CitationChoice } from './CitationList';
 import { citationSuggestionKey, slashSuggestionKey } from './suggestionKeys';
 
@@ -40,7 +39,7 @@ function suggestionRenderer<I, S>(Component: ComponentType<never>) {
   };
 }
 
-/** Menu "/" com os comandos de escrita. */
+/** Menu "/" com os comandos de escrita (os mesmos do registro único). */
 export const SlashCommands = Extension.create({
   name: 'slashCommands',
 
@@ -55,12 +54,7 @@ export const SlashCommands = Extension.create({
         command: ({ editor, range, props }) => {
           runSlashCommand({ editor, range, command: props.command });
         },
-        items: ({ query }) =>
-          filterCommands(query).filter(
-            (match) =>
-              match.command.id !== 'assistant' ||
-              useEditorMenu.getState().assistantEnabled,
-          ),
+        items: ({ query }) => filterSlashCommands(query),
         render: suggestionRenderer<SlashMatch, SlashMatch>(SlashMenu as ComponentType<never>),
       }),
     ];

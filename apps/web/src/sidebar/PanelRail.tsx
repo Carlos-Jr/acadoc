@@ -1,41 +1,43 @@
 import type { ReactNode } from 'react';
 import {
-  ALargeSmall,
-  BookOpen,
-  ChartColumn,
+  FileText,
   Focus,
   History,
-  Images,
+  Library,
   ListTree,
   MessageSquare,
-  Quote,
-  StickyNote,
-  FileText,
+  PenLine,
 } from 'lucide-react';
 import { isPanelVisible, useUiStore, type PanelId } from './uiStore';
-
-export interface RailShortcut {
-  /** Texto exibido na dica de ferramenta, ex.: "Ctrl+Shift+F". */
-  hint: string;
-}
 
 interface RailEntry {
   id: PanelId;
   label: string;
   icon: ReactNode;
+  /** Dica de ferramenta (descrição curta do que o painel reúne). */
   hint?: string;
 }
 
+/**
+ * Cinco painéis, um assunto cada (docs/UX-PRINCIPIOS.md, regra 4). Recursos e
+ * Escrita abrem abas internas; contagens de conteúdo ficam dentro dos painéis.
+ */
 const ENTRIES: RailEntry[] = [
   { id: 'documents', label: 'Documentos', icon: <FileText size={19} /> },
-  { id: 'outline', label: 'Estrutura', icon: <ListTree size={19} /> },
-  { id: 'images', label: 'Imagens', icon: <Images size={19} /> },
-  { id: 'bibliography', label: 'Bibliografia', icon: <BookOpen size={19} /> },
-  { id: 'acronyms', label: 'Siglas', icon: <ALargeSmall size={19} /> },
+  { id: 'structure', label: 'Estrutura', icon: <ListTree size={19} /> },
+  {
+    id: 'resources',
+    label: 'Recursos',
+    icon: <Library size={19} />,
+    hint: 'Imagens, referências e siglas',
+  },
   { id: 'comments', label: 'Comentários', icon: <MessageSquare size={19} /> },
-  { id: 'notes', label: 'Notas do capítulo', icon: <StickyNote size={19} /> },
-  { id: 'phrases', label: 'Frases acadêmicas', icon: <Quote size={19} /> },
-  { id: 'stats', label: 'Estatísticas', icon: <ChartColumn size={19} /> },
+  {
+    id: 'writing',
+    label: 'Escrita',
+    icon: <PenLine size={19} />,
+    hint: 'Notas, frases e estatísticas',
+  },
 ];
 
 export interface PanelRailProps {
@@ -69,38 +71,37 @@ export function PanelRail({ openComments = 0, onOpenHistory }: PanelRailProps) {
 
   return (
     <nav className="rail" aria-label="Painéis do projeto">
-      <ul className="rail__list">
+      <div className="rail__list">
         {ENTRIES.map((entry) => {
           const active = activePanel === entry.id && visible;
-          // Contagens de conteúdo ficam dentro do painel; o trilho só sinaliza
-          // o que precisa de atenção (comentários abertos).
+          // Nada de selo de contagem: o trilho só sinaliza o que pede ação
+          // (comentários abertos). As contagens vivem dentro dos painéis.
           const count = entry.id === 'comments' ? openComments : 0;
           const label = tooltip(entry.label, entry.hint);
           const ariaLabel = count > 0 ? `${label} (${count})` : label;
           return (
-            <li key={entry.id}>
-              <button
-                type="button"
-                className={['rail__button', active ? 'rail__button--active' : ''].filter(Boolean).join(' ')}
-                aria-label={ariaLabel}
-                title={label}
-                aria-pressed={active}
-                onClick={() => togglePanel(entry.id)}
-              >
-                {entry.icon}
-                <Badge value={count} />
-              </button>
-            </li>
+            <button
+              key={entry.id}
+              type="button"
+              className={['rail__button', active ? 'rail__button--active' : ''].filter(Boolean).join(' ')}
+              aria-label={ariaLabel}
+              aria-pressed={active}
+              title={label}
+              onClick={() => togglePanel(entry.id)}
+            >
+              {entry.icon}
+              <Badge value={count} />
+            </button>
           );
         })}
-      </ul>
+      </div>
 
       <div className="rail__bottom">
         <button
           type="button"
           className="rail__button"
           aria-label="Histórico do projeto"
-          title="Histórico do projeto"
+          title="Histórico do projeto (Ctrl+Alt+H)"
           onClick={onOpenHistory}
         >
           <History size={19} />

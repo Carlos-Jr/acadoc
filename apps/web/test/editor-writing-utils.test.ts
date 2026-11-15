@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getSchema } from '@tiptap/core';
 import { createEditorExtensions } from '../src/editor/extensions';
-import { filterCommands, matchIndices } from '../src/editor/menus/slashCommands';
+import { filterSlashCommands } from '../src/editor/menus/slashCommands';
 import { parseTabularData, tabularDataToTable } from '../src/editor/paste';
 import { smartQuote } from '../src/editor/typography';
 import { computeAnchor, locateAnchor } from '../src/editor/comments/anchors';
@@ -18,20 +18,20 @@ function docWithParagraph(text: string) {
 }
 
 describe('filtro do menu "/"', () => {
-  it('encontra pelo rótulo e destaca as letras que casam', () => {
-    const matches = filterCommands('eq');
+  it('encontra pelo rótulo e destaca o trecho que casou', () => {
+    const matches = filterSlashCommands('eq');
     expect(matches[0]?.command.id).toBe('equation');
     expect(matches[1]?.command.id).toBe('inlineEquation');
-    expect(matchIndices('Equação', 'eq')).toEqual([0, 1]);
+    expect(matches[0]?.ranges).toEqual([{ start: 0, end: 2 }]);
   });
 
   it('encontra pela descrição', () => {
-    const matches = filterCommands('rodapé');
+    const matches = filterSlashCommands('rodapé');
     expect(matches.map((match) => match.command.id)).toContain('footnote');
   });
 
   it('devolve todos os comandos quando a busca está vazia', () => {
-    expect(filterCommands('').length).toBeGreaterThan(10);
+    expect(filterSlashCommands('').length).toBeGreaterThan(6);
   });
 });
 
