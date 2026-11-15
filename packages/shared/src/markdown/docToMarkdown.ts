@@ -5,14 +5,47 @@
  * referenciadas por `images/<arquivo>`, caminho relativo ao diretório de
  * compilação; quem copia os arquivos é o compilador.
  */
-import type { ChapterContent, DocMark, DocNode, ImageAsset } from '../types.js';
+import { DOCUMENT_TERMS, type DocumentTerms } from '../defaults.js';
+import type {
+  Acronym,
+  ChapterContent,
+  DocMark,
+  DocNode,
+  DocumentLanguage,
+  ImageAsset,
+} from '../types.js';
 
-export type LabelKind = 'figure' | 'table' | 'equation';
+export type LabelKind = 'figure' | 'table' | 'equation' | 'section' | 'appendix' | 'annex';
+
+/**
+ * Estado compartilhado da expansão de siglas.
+ *
+ * O compilador reaproveita o mesmo estado entre os capítulos para que a
+ * primeira ocorrência de cada sigla, na ordem de compilação, traga a forma
+ * por extenso.
+ */
+export interface AcronymState {
+  seen: Set<string>;
+}
+
+/** Formato de saída: LaTeX (PDF) ou Markdown neutro (exportação). */
+export type MarkdownTarget = 'latex' | 'markdown';
 
 export interface MarkdownContext {
   images: ImageAsset[];
   /** Labels existentes no documento, para resolver referências cruzadas. */
   labelKinds: Map<string, LabelKind>;
+  /** Siglas do projeto (chave e forma por extenso). */
+  acronyms?: Acronym[];
+  /** Estado da expansão de siglas; compartilhado entre os capítulos. */
+  acronymState?: AcronymState;
+  /** Idioma do documento; padrão pt-BR. */
+  language?: DocumentLanguage;
+  /**
+   * `latex` gera atributos de fonte e comandos que o template do PDF entende;
+   * `markdown` gera Markdown neutro para docx/zip.
+   */
+  target?: MarkdownTarget;
 }
 
 interface RenderOptions {
@@ -60,6 +93,8 @@ export function collectLabels(chapters: ChapterContent[]): Map<string, LabelKind
   const labels = new Map<string, LabelKind>();
 
   const visit = (node: DocNode): void => {
+    if (node.type === 'hint') return;
+
     const rawLabel = node.attrs?.label;
     if (typeof rawLabel === 'string') {
       const label = rawLabel.trim();
@@ -67,6 +102,7 @@ export function collectLabels(chapters: ChapterContent[]): Map<string, LabelKind
         if (node.type === 'figure') labels.set(label, 'figure');
         else if (node.type === 'table') labels.set(label, 'table');
         else if (node.type === 'mathBlock') labels.set(label, 'equation');
+        else if (node.type === 'heading') labels.set(label, 'section');
       }
     }
 
@@ -101,10 +137,8 @@ function renderBlock(node: DocNode, ctx: MarkdownContext): string {
     case 'paragraph':
       return renderInlines(node.content ?? [], ctx);
 
-    case 'heading': {
-      const level = headingLevel(node);
-      return `${'#'.repeat(level)} ${renderInlines(node.content ?? [], ctx)}`.trimEnd();
-    }
+    case 'heading':
+      return renderHeading(node, ctx);
 
     case 'blockquote': {
       const inner = renderBlocks(node.content ?? [], ctx);
@@ -134,9 +168,14 @@ function renderBlock(node: DocNode, ctx: MarkdownContext): string {
       return renderFigure(node, ctx);
 
     case 'mathBlock':
-      return renderMathBlock(node);
+      return renderMathBlock(node, ctx);
+
+    case 'hint':
+      // Dica de escrita da estrutura guiada: nunca vai para o PDF nem para a exportação.
+      return '';
 
     default:
+      if (isInlineNode(node)) return renderInline(node, ctx, {});
       if (node.content?.length) {
         const hasBlockChildren = node.content.some((child) => isBlockNode(child));
         return hasBlockChildren
@@ -147,13 +186,21 @@ function renderBlock(node: DocNode, ctx: MarkdownContext): string {
   }
 }
 
+function isInlineNode(node: DocNode): boolean {
+  return INLINE_NODES.has(node.type);
+}
+
+const INLINE_NODES = new Set([
+  'text', 'hardBreak', 'mathInline', 'citation', 'crossRef', 'footnote', 'acronym',
+]);
+
 function isBlockNode(node: DocNode): boolean {
   return BLOCK_NODES.has(node.type);
 }
 
 const BLOCK_NODES = new Set([
   'paragraph', 'heading', 'blockquote', 'codeBlock', 'horizontalRule',
-  'bulletList', 'orderedList', 'listItem', 'table', 'figure', 'mathBlock',
+  'bulletList', 'orderedList', 'listItem', 'table', 'figure', 'mathBlock', 'hint',
 ]);
 
 function headingLevel(node: DocNode): number {
@@ -161,6 +208,14 @@ function headingLevel(node: DocNode): number {
   const level = typeof raw === 'number' ? raw : Number(raw);
   if (!Number.isFinite(level)) return 1;
   return Math.min(6, Math.max(1, Math.trunc(level)));
+}
+
+function renderHeading(node: DocNode, ctx: MarkdownContext): string {
+  const level = headingLevel(node);
+  const text = renderInlines(node.content ?? [], ctx);
+  const label = typeof node.attrs?.label === 'string' ? node.attrs.label.trim() : '';
+  const attribute = label ? ` {#${label}}` : '';
+  return `${'#'.repeat(level)} ${text}${attribute}`.trimEnd();
 }
 
 function renderCodeBlock(node: DocNode): string {
@@ -263,7 +318,16 @@ function renderTable(node: DocNode, ctx: MarkdownContext): string {
     lines.push('', `: ${parts.join(' ')}`);
   }
 
-  return lines.join('\n');
+  const table = lines.join('\n');
+  const source = resolveSource(node.attrs?.source, ctx);
+
+  if (ctx.target === 'latex') {
+    // O atributo de fonte é lido pelo filtro Lua da compilação, que insere o
+    // comando de fonte logo abaixo da tabela (dentro do float no IEEE).
+    return `::: {source="${attributeValue(source)}"}\n\n${table}\n\n:::`;
+  }
+
+  return `${table}\n\n${termsFor(ctx).source}: ${escapeMarkdownText(source)}`;
 }
 
 function renderTableCell(cell: DocNode, ctx: MarkdownContext): string {
@@ -319,14 +383,23 @@ function renderFigure(node: DocNode, ctx: MarkdownContext): string {
   if (label) outputAttrs.push(`#${label}`);
   outputAttrs.push(`width=${width}%`);
 
-  return `![${alt}](images/${filename}){${outputAttrs.join(' ')}}`;
+  const source = resolveSource(attrs.source, ctx);
+  const imageMarkdown = `![${alt}](images/${filename}){${outputAttrs.join(' ')}}`;
+
+  if (ctx.target === 'latex') {
+    // A fonte viaja como atributo da imagem; o filtro Lua a transforma em
+    // \fonte{} dentro do ambiente da figura.
+    return `![${alt}](images/${filename}){${[...outputAttrs, `source="${attributeValue(source)}"`].join(' ')}}`;
+  }
+
+  return `${imageMarkdown}\n\n${termsFor(ctx).source}: ${escapeMarkdownText(source)}`;
 }
 
-function renderMathBlock(node: DocNode): string {
+function renderMathBlock(node: DocNode, ctx: MarkdownContext): string {
   const latex = typeof node.attrs?.latex === 'string' ? node.attrs.latex : '';
   const label = typeof node.attrs?.label === 'string' ? node.attrs.label.trim() : '';
 
-  if (label) {
+  if (label && ctx.target !== 'markdown') {
     return [
       '```{=latex}',
       `\\begin{equation}\\label{${label}}`,
@@ -334,6 +407,11 @@ function renderMathBlock(node: DocNode): string {
       '\\end{equation}',
       '```',
     ].join('\n');
+  }
+
+  if (label) {
+    // Exportação: a equação continua em Markdown, com o label como atributo.
+    return `$$\n${latex}\n$$ {#${label}}`;
   }
 
   return latex.includes('\n') ? `$$\n${latex}\n$$` : `$$${latex}$$`;
@@ -369,8 +447,50 @@ function renderCrossRef(node: DocNode, ctx: MarkdownContext): string {
 
   if (!kind) return '??';
 
-  const name = kind === 'figure' ? 'Figura' : kind === 'table' ? 'Tabela' : 'Equação';
-  return `${name} \`\\ref{${target}}\`{=latex}`;
+  const terms = termsFor(ctx);
+  const reference = `\`\\ref{${target}}\`{=latex}`;
+  const withTitle = `\`\\nameref{${target}}\`{=latex}`;
+  const format = node.attrs?.format === 'number-title' ? 'number-title' : 'number';
+
+  if (kind === 'figure') return `${terms.figure} ${reference}`;
+  if (kind === 'table') return `${terms.table} ${reference}`;
+  if (kind === 'equation') return `${terms.equation} (${reference})`;
+
+  const prefix = kind === 'appendix'
+    ? terms.appendix
+    : kind === 'annex'
+      ? terms.annex
+      : terms.section;
+
+  if (format === 'number-title') return `${prefix} ${reference} – ${withTitle}`;
+  return `${prefix} ${reference}`;
+}
+
+function renderFootnote(node: DocNode): string {
+  const text = typeof node.attrs?.text === 'string'
+    ? node.attrs.text.replace(/\s+/g, ' ').trim()
+    : '';
+  if (!text) return '';
+  return `^[${escapeMarkdownText(text)}]`;
+}
+
+function renderAcronym(node: DocNode, ctx: MarkdownContext): string {
+  const key = typeof node.attrs?.key === 'string' ? node.attrs.key.trim() : '';
+  if (!key) return '';
+
+  const acronyms = ctx.acronyms ?? [];
+  const acronym = acronyms.find((candidate) => candidate.key === key);
+  if (!acronym) return escapeMarkdownText(key);
+
+  const state = ctx.acronymState ?? (ctx.acronymState = { seen: new Set<string>() });
+  const alreadyUsed = state.seen.has(acronym.key);
+  state.seen.add(acronym.key);
+
+  if (alreadyUsed) return escapeMarkdownText(acronym.key);
+
+  const long = acronym.long.replace(/\s+/g, ' ').trim();
+  if (!long) return escapeMarkdownText(acronym.key);
+  return `${escapeMarkdownText(long)} (${escapeMarkdownText(acronym.key)})`;
 }
 
 // ---------------------------------------------------------------------------
@@ -400,11 +520,20 @@ function renderInline(node: DocNode, ctx: MarkdownContext, options: RenderOption
     case 'crossRef':
       return renderCrossRef(node, ctx);
 
+    case 'footnote':
+      return renderFootnote(node);
+
+    case 'acronym':
+      return renderAcronym(node, ctx);
+
     case 'figure':
       return renderFigure(node, ctx);
 
     case 'mathBlock':
-      return renderMathBlock(node);
+      return renderMathBlock(node, ctx);
+
+    case 'hint':
+      return '';
 
     default:
       if (node.content?.length) return renderInlines(node.content, ctx, options);
@@ -456,4 +585,20 @@ function renderCodeSpan(text: string): string {
   const needsPadding = text.startsWith('`') || text.endsWith('`');
   const padded = needsPadding ? ` ${text} ` : text;
   return `${fence}${padded}${fence}`;
+}
+
+function termsFor(ctx: MarkdownContext): DocumentTerms {
+  return DOCUMENT_TERMS[ctx.language ?? 'pt-BR'];
+}
+
+/** Texto da fonte de figura/tabela; usa o padrão do idioma e garante o ponto final. */
+function resolveSource(raw: unknown, ctx: MarkdownContext): string {
+  const value = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
+  const source = value || termsFor(ctx).defaultSource;
+  return /[.!?]$/.test(source) ? source : `${source}.`;
+}
+
+/** Serializa um valor de atributo do Pandoc entre aspas duplas. */
+function attributeValue(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }

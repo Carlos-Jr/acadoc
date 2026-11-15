@@ -316,7 +316,7 @@
   display: flex;
   flex: 1;
   min-height: 0;
-  padding: 0 32px 32px 0;
+  padding: 0 32px 32px 16px;
 }
 
 .sidebar {
@@ -544,4 +544,55 @@
   .sidebar__divider {
     display: block;
   }
+}
+
+/* --- Projetos: busca, ordenação e compartilhamento ----------------------- */
+
+.projects-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  align-items: end;
+  gap: 14px;
+  margin: 0 0 26px;
+}
+
+.project-card__shared {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.project-card__shared svg {
+  color: var(--muted-soft);
+  flex: 0 0 auto;
+}
+
+.project-card__role {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.empty-state__illustration {
+  width: 180px;
+  height: 132px;
+  margin-bottom: 6px;
+}
+
+.empty-state--projects {
+  border-style: solid;
+  background: var(--surface);
+}
+
+.empty-state--projects .btn {
+  margin-top: 6px;
 }

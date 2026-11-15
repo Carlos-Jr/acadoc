@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewContent, NodeViewWrapper, useEditorState } from '@tiptap/react';
 import { Pencil, Table2 } from 'lucide-react';
+import { DOCUMENT_TERMS } from '@acadoc/shared';
 import { TableCaptionDialog, type TableCaptionValue } from '../../dialogs/TableCaptionDialog';
 import { IconButton } from '../../ui';
 import { globalNumber, nodeNumberAtPosition } from '../numbering';
@@ -11,8 +12,11 @@ export function TableNodeView({ node, updateAttributes, editor, getPos }: NodeVi
   const [dialogOpen, setDialogOpen] = useState(false);
   const caption = typeof node.attrs.caption === 'string' ? node.attrs.caption : '';
   const label = typeof node.attrs.label === 'string' && node.attrs.label ? node.attrs.label : null;
+  const source = typeof node.attrs.source === 'string' ? node.attrs.source : '';
   const chapterId = useProjectData((state) => state.chapterId);
   const offsets = useProjectData((state) => state.chapterOffsets);
+  const language = useProjectData((state) => state.language);
+  const terms = DOCUMENT_TERMS[language];
 
   const localNumber = useEditorState({
     editor,
@@ -35,7 +39,7 @@ export function TableNodeView({ node, updateAttributes, editor, getPos }: NodeVi
       >
         <span className="chip chip--label">
           <Table2 size={14} aria-hidden="true" />
-          {label || `Tabela ${number ?? '—'}`}
+          {label || `${terms.table} ${number ?? '—'}`}
         </span>
         <IconButton label="Editar tabela" size="sm" onClick={() => setDialogOpen(true)}>
           <Pencil size={15} />
@@ -51,7 +55,9 @@ export function TableNodeView({ node, updateAttributes, editor, getPos }: NodeVi
       >
         {caption || label ? (
           <>
-            <span className="table-node__caption-prefix">Tabela {number ?? '—'}.</span>
+            <span className="table-node__caption-prefix">
+              {terms.table} {number ?? '—'}.
+            </span>
             <span>{caption}</span>
           </>
         ) : (
@@ -63,6 +69,21 @@ export function TableNodeView({ node, updateAttributes, editor, getPos }: NodeVi
             Adicionar legenda e rótulo
           </button>
         )}
+      </div>
+
+      <div
+        className="table-node__source"
+        contentEditable={false}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <span className="table-node__source-label">{terms.source}:</span>
+        <input
+          className="table-node__source-input"
+          aria-label={`${terms.source} da tabela`}
+          value={source}
+          placeholder={terms.defaultSource}
+          onChange={(event) => updateAttributes({ source: event.target.value })}
+        />
       </div>
 
       <TableCaptionDialog

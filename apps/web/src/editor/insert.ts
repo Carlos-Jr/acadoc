@@ -3,6 +3,7 @@ import { NodeSelection } from '@tiptap/pm/state';
 import type { ChapterContent, DocNode, ImageAsset } from '@acadoc/shared';
 import type { CitationMode } from '../lib/citation';
 import { labelFromFilename } from '../lib/labels';
+import type { CrossRefFormat } from './numbering';
 
 /**
  * Quando um nó atômico (figura, equação ou tabela) está selecionado, o cursor
@@ -27,15 +28,20 @@ function ensureTextCursor(editor: Editor): void {
     .run();
 }
 
-export function insertFigure(editor: Editor, image: ImageAsset): void {
-  const caption = image.defaultCaption || image.filename.replace(/\.[^.]+$/, '');
-  const label = image.defaultLabel || labelFromFilename(image.filename);
+export function insertFigure(
+  editor: Editor,
+  image: ImageAsset,
+  overrides: { caption?: string; label?: string } = {},
+): void {
+  const caption =
+    overrides.caption ?? (image.defaultCaption || image.filename.replace(/\.[^.]+$/, ''));
+  const label = overrides.label ?? (image.defaultLabel || labelFromFilename(image.filename));
   ensureTextCursor(editor);
   editor
     .chain()
     .focus()
     .insertContent([
-      { type: 'figure', attrs: { imageId: image.id, caption, label, width: 80 } },
+      { type: 'figure', attrs: { imageId: image.id, caption, label, width: 80, source: '' } },
       { type: 'paragraph' },
     ])
     .run();
@@ -76,12 +82,45 @@ export function insertCitation(
     .run();
 }
 
-export function insertCrossRef(editor: Editor, target: string): void {
+export function insertCrossRef(
+  editor: Editor,
+  target: string,
+  format: CrossRefFormat = 'number',
+): void {
   ensureTextCursor(editor);
   editor
     .chain()
     .focus()
-    .insertContent({ type: 'crossRef', attrs: { target } })
+    .insertContent({ type: 'crossRef', attrs: { target, format } })
+    .run();
+}
+
+/** Nota de rodapé (o NodeView abre o campo de texto quando a nota é nova). */
+export function insertFootnote(editor: Editor, text = ''): void {
+  ensureTextCursor(editor);
+  editor
+    .chain()
+    .focus()
+    .insertContent({ type: 'footnote', attrs: { text } })
+    .run();
+}
+
+/** Sigla do projeto na posição do cursor. */
+export function insertAcronym(editor: Editor, key: string): void {
+  ensureTextCursor(editor);
+  editor.chain().focus().insertContent({ type: 'acronym', attrs: { key } }).run();
+}
+
+/** Dica de escrita (não vai para o PDF). */
+export function insertHint(editor: Editor, text: string): void {
+  ensureTextCursor(editor);
+  editor
+    .chain()
+    .focus()
+    .insertContent([
+      { type: 'hint', attrs: { text } },
+      { type: 'paragraph' },
+    ])
     .run();
 }
 

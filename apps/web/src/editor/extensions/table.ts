@@ -3,8 +3,8 @@ import { ReactNodeViewRenderer } from '@tiptap/react';
 import { TableNodeView } from '../nodeviews/TableNodeView';
 
 /**
- * Tabela do TipTap acrescentada de legenda e rótulo. O NodeView mostra um
- * cartão com chip do rótulo, ações e a legenda numerada.
+ * Tabela do TipTap acrescentada de legenda, rótulo e fonte (ABNT). O NodeView
+ * mostra um cartão com chip do rótulo, ações, a legenda numerada e a fonte.
  */
 export const AcademicTable = Table.extend({
   addAttributes() {
@@ -12,6 +12,7 @@ export const AcademicTable = Table.extend({
       ...this.parent?.(),
       caption: { default: '' },
       label: { default: null },
+      source: { default: '' },
     };
   },
 

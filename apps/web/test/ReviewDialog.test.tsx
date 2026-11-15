@@ -1,0 +1,355 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { defaultSettings } from '@acadoc/shared';
+import type {
+  Acronym,
+  Chapter,
+  ChapterContent,
+  DocNode,
+  DocumentSettings,
+  ImageAsset,
+  Project,
+} from '@acadoc/shared';
+import { ReviewDialog, loadReviewData, type ReviewData } from '../src/dialogs/ReviewDialog';
+
+// ---------------------------------------------------------------------------
+// Dados de teste
+// ---------------------------------------------------------------------------
+
+function words(count: number, prefix = 'palavra'): string {
+  return Array.from({ length: count }, (_, index) => `${prefix}${index % 7}`).join(' ');
+}
+
+function completeSettings(): DocumentSettings {
+  const settings = defaultSettings('dissertacao', 'Título da dissertação');
+  settings.info = {
+    ...settings.info,
+    title: 'Título da dissertação',
+    authors: ['Ana Silva'],
+    authorDetails: [{ name: 'Ana Silva', affiliation: 'Universidade X', email: '' }],
+    advisor: 'Prof. Souza',
+    institution: 'Universidade X',
+    program: 'Programa de Pós-Graduação em Computação',
+    city: 'São Paulo',
+    year: '2026',
+    abstractPt: words(200),
+    keywordsPt: ['um', 'dois', 'três'],
+    abstractEn: words(200, 'word'),
+    keywordsEn: ['one', 'two', 'three'],
+  };
+  return settings;
+}
+
+function makeProject(settings = completeSettings()): Project {
+  return {
+    id: 'p1',
+    title: 'Dissertação',
+    template: settings.template,
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    role: 'owner',
+    ownerName: 'Ana Silva',
+    settings,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+function text(value: string, marks?: DocNode['marks']): DocNode {
+  return marks ? { type: 'text', text: value, marks } : { type: 'text', text: value };
+}
+
+function paragraph(...content: DocNode[]): DocNode {
+  return { type: 'paragraph', content };
+}
+
+function heading(level: number, title: string, label?: string): DocNode {
+  return {
+    type: 'heading',
+    attrs: label ? { level, label } : { level },
+    content: [{ type: 'text', text: title }],
+  };
+}
+
+function citation(...keys: string[]): DocNode {
+  return { type: 'citation', attrs: { keys, mode: 'parenthetical', locator: null } };
+}
+
+function doc(...content: DocNode[]): ChapterContent {
+  return { type: 'doc', content };
+}
+
+function chapter(id: string, title: string, content: ChapterContent): Chapter {
+  return {
+    id,
+    projectId: 'p1',
+    title,
+    kind: 'chapter',
+    position: 0,
+    included: true,
+    wordGoal: null,
+    notes: '',
+    content,
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+function image(id: string, filename = 'arquivo.png'): ImageAsset {
+  return {
+    id,
+    projectId: 'p1',
+    filename,
+    mimeType: 'image/png',
+    defaultLabel: 'fig-arquivo',
+    defaultCaption: 'Arquivo',
+    size: 10,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+function acronym(key: string): Acronym {
+  return {
+    id: `acr-${key}`,
+    projectId: 'p1',
+    key,
+    long: 'Machine Learning',
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+/** Dados com problemas: 2 erros, 2 avisos e 3 sugestões. */
+function dataWithIssues(): ReviewData {
+  const content = doc(
+    heading(1, 'Introdução', 'sec-introducao'),
+    paragraph(
+      text('Como mostra '),
+      citation('fantasma'),
+      text('. '),
+      text('Revisar este trecho', [{ type: 'pending' }]),
+    ),
+    {
+      type: 'figure',
+      attrs: {
+        imageId: 'img-1',
+        caption: '',
+        label: 'fig-uma',
+        width: 80,
+        source: '',
+      },
+    },
+  );
+
+  return {
+    project: makeProject(),
+    chapters: [chapter('c1', 'Introdução', content)],
+    images: [image('img-1'), image('img-2', 'sobrando.png')],
+    bib: [],
+    acronyms: [acronym('ML')],
+  };
+}
+
+function cleanData(): ReviewData {
+  return {
+    project: makeProject(),
+    chapters: [
+      chapter(
+        'c1',
+        'Introdução',
+        doc(
+          heading(1, 'Introdução', 'sec-introducao'),
+          paragraph(text('Texto de abertura do capítulo.')),
+        ),
+      ),
+    ],
+    images: [],
+    bib: [],
+    acronyms: [],
+  };
+}
+
+function dataWithSettingsIssue(): ReviewData {
+  const settings = completeSettings();
+  settings.info.abstractPt = '';
+  const data = cleanData();
+  return { ...data, project: makeProject(settings) };
+}
+
+function captureEvent(name: string) {
+  const handler = vi.fn();
+  window.addEventListener(name, handler);
+  return {
+    handler,
+    stop: () => window.removeEventListener(name, handler),
+  };
+}
+
+function json(body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+function renderDialog(loadData: (projectId: string) => Promise<ReviewData>, onClose = vi.fn()) {
+  render(
+    <ReviewDialog open projectId="p1" onClose={onClose} loadData={loadData} />,
+  );
+  return { onClose };
+}
+
+// ---------------------------------------------------------------------------
+// Testes
+// ---------------------------------------------------------------------------
+
+describe('ReviewDialog', () => {
+  it('carrega projeto, capítulos, imagens, bibliografia e siglas da API', async () => {
+    const project = makeProject();
+    const summary = {
+      id: 'c1',
+      projectId: 'p1',
+      title: 'Introdução',
+      kind: 'chapter' as const,
+      position: 0,
+      included: true,
+      wordGoal: null,
+      notes: '',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    const fullChapter: Chapter = {
+      ...summary,
+      content: doc(heading(1, 'Introdução'), paragraph(text('Texto.'))),
+    };
+
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/acronyms')) return json({ acronyms: [acronym('ML')] });
+      if (url.endsWith('/projects/p1/chapters/c1')) return json({ chapter: fullChapter });
+      if (url.endsWith('/projects/p1/chapters')) return json({ chapters: [summary] });
+      if (url.endsWith('/projects/p1/images')) return json({ images: [] });
+      if (url.endsWith('/projects/p1/bib')) return json({ entries: [] });
+      if (url.endsWith('/projects/p1')) return json({ project });
+      throw new Error(`URL inesperada: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const data = await loadReviewData('p1');
+      expect(data.project.id).toBe('p1');
+      expect(data.chapters.map((item) => item.id)).toEqual(['c1']);
+      expect(data.chapters[0]?.content.type).toBe('doc');
+      expect(data.acronyms[0]?.key).toBe('ML');
+      expect(data.images).toEqual([]);
+      expect(data.bib).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('carrega, verifica e mostra o resumo por severidade', async () => {
+    const loadData = vi.fn().mockResolvedValue(dataWithIssues());
+    renderDialog(loadData);
+
+    expect(await screen.findByText(/não tem entrada na bibliografia/)).toBeInTheDocument();
+    expect(screen.getByText('2 erros')).toBeInTheDocument();
+    expect(screen.getByText('2 avisos')).toBeInTheDocument();
+    expect(screen.getByText('3 sugestões')).toBeInTheDocument();
+    expect(screen.getByText('7 no total')).toBeInTheDocument();
+    expect(loadData).toHaveBeenCalledWith('p1');
+  });
+
+  it('agrupa por capítulo e por categoria', async () => {
+    renderDialog(vi.fn().mockResolvedValue(dataWithIssues()));
+
+    await screen.findByText(/não tem entrada na bibliografia/);
+
+    expect(screen.getByRole('heading', { name: 'Documento' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Introdução' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Referências/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: /Figuras e tabelas/ })).toHaveLength(2);
+    expect(screen.getByRole('heading', { name: /Siglas/ })).toBeInTheDocument();
+    expect(screen.getByText(/Trecho marcado como pendente/)).toBeInTheDocument();
+    expect(screen.getByText(/está sem legenda/)).toBeInTheDocument();
+  });
+
+  it('leva ao capítulo com o evento acadoc:navigate e fecha o diálogo', async () => {
+    const user = userEvent.setup();
+    const navigate = captureEvent('acadoc:navigate');
+    const { onClose } = renderDialog(vi.fn().mockResolvedValue(dataWithIssues()));
+
+    await screen.findByText(/não tem entrada na bibliografia/);
+    const firstGoTo = screen.getAllByRole('button', { name: 'Ir para' })[0];
+    expect(firstGoTo).toBeDefined();
+    await user.click(firstGoTo!);
+
+    expect(navigate.handler).toHaveBeenCalledTimes(1);
+    const event = navigate.handler.mock.calls[0]?.[0] as CustomEvent;
+    expect(event.detail).toEqual({ chapterId: 'c1', target: null });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    navigate.stop();
+  });
+
+  it('abre as configurações na aba que resolve o problema', async () => {
+    const user = userEvent.setup();
+    const settings = captureEvent('acadoc:open-settings');
+    const { onClose } = renderDialog(vi.fn().mockResolvedValue(dataWithSettingsIssue()));
+
+    await screen.findByText(/está vazio/);
+    expect(screen.queryByRole('button', { name: 'Ir para' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Abrir configurações/ }));
+
+    expect(settings.handler).toHaveBeenCalledTimes(1);
+    const event = settings.handler.mock.calls[0]?.[0] as CustomEvent;
+    expect(event.detail).toEqual({ tab: 'informacoes' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    settings.stop();
+  });
+
+  it('verifica novamente ao clicar no botão', async () => {
+    const user = userEvent.setup();
+    const loadData = vi
+      .fn()
+      .mockResolvedValueOnce(dataWithIssues())
+      .mockResolvedValueOnce(cleanData());
+    renderDialog(loadData);
+
+    await screen.findByText(/não tem entrada na bibliografia/);
+    await user.click(screen.getByRole('button', { name: /Verificar novamente/ }));
+
+    expect(await screen.findByText('Tudo certo')).toBeInTheDocument();
+    expect(loadData).toHaveBeenCalledTimes(2);
+  });
+
+  it('celebra discretamente quando não há problemas', async () => {
+    renderDialog(vi.fn().mockResolvedValue(cleanData()));
+
+    expect(await screen.findByText('Tudo certo')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Nenhum problema encontrado/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ir para' })).not.toBeInTheDocument();
+  });
+
+  it('mostra erro de carregamento e permite tentar de novo', async () => {
+    const user = userEvent.setup();
+    const loadData = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Serviço indisponível'))
+      .mockResolvedValueOnce(cleanData());
+    renderDialog(loadData);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Serviço indisponível');
+    await user.click(screen.getByRole('button', { name: /Tentar novamente/ }));
+
+    expect(await screen.findByText('Tudo certo')).toBeInTheDocument();
+    expect(loadData).toHaveBeenCalledTimes(2);
+  });
+
+  it('não verifica enquanto o diálogo está fechado', async () => {
+    const loadData = vi.fn().mockResolvedValue(cleanData());
+    render(
+      <ReviewDialog open={false} projectId="p1" onClose={vi.fn()} loadData={loadData} />,
+    );
+
+    await waitFor(() => expect(loadData).not.toHaveBeenCalled());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});

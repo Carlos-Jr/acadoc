@@ -19,7 +19,7 @@ import {
   bibImportSchema,
 } from '../http/schemas.js';
 import { parseInput } from '../http/validation.js';
-import { currentUser, requireOwnedProject } from './helpers.js';
+import { currentUser, loadProjectForUser } from './helpers.js';
 
 function isUniqueViolation(error: unknown): boolean {
   return error instanceof Error && error.message.includes('UNIQUE constraint failed');
@@ -37,14 +37,14 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
   app.get('/api/projects/:id/bib', authenticated, async (request) => {
     const user = currentUser(request);
     const { id } = request.params as { id: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user);
     return { entries: listBibEntries(db, project.id) };
   });
 
   app.post('/api/projects/:id/bib', authenticated, async (request, reply) => {
     const user = currentUser(request);
     const { id } = request.params as { id: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user, 'editor');
     const body = parseInput(bibEntryInputSchema, request.body, 'Dados da referência inválidos.');
 
     if (findBibEntryByKey(db, project.id, body.key)) {
@@ -70,7 +70,7 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
   app.patch('/api/projects/:id/bib/:bid', authenticated, async (request) => {
     const user = currentUser(request);
     const { id, bid } = request.params as { id: string; bid: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user, 'editor');
     const body = parseInput(
       bibEntryUpdateSchema,
       request.body,
@@ -106,7 +106,7 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
   app.delete('/api/projects/:id/bib/:bid', authenticated, async (request, reply) => {
     const user = currentUser(request);
     const { id, bid } = request.params as { id: string; bid: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user, 'editor');
 
     const existing = findBibEntry(db, project.id, bid);
     if (!existing) throw notFoundError('Referência não encontrada.');
@@ -118,7 +118,7 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
   app.post('/api/projects/:id/bib/import', authenticated, async (request) => {
     const user = currentUser(request);
     const { id } = request.params as { id: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user, 'editor');
     const body = parseInput(bibImportSchema, request.body, 'Conteúdo BibTeX inválido.');
 
     let outcome: ReturnType<typeof parseBibtex>;
@@ -160,7 +160,7 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
   app.get('/api/projects/:id/bib/export', authenticated, async (request, reply) => {
     const user = currentUser(request);
     const { id } = request.params as { id: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user);
 
     const entries = listBibEntries(db, project.id);
 

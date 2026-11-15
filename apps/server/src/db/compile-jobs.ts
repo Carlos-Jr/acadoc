@@ -106,6 +106,25 @@ export interface UpdateCompileJobInput {
   logPath?: string | null;
 }
 
+/** Mensagem exibida quando o servidor é reiniciado com compilações pendentes. */
+export const INTERRUPTED_JOB_MESSAGE = 'A geração foi interrompida. Tente novamente.';
+
+/**
+ * Na inicialização, jobs `queued`/`running` não têm mais processo dono:
+ * viram `error` para que o usuário possa gerar o PDF novamente.
+ */
+export function failInterruptedCompileJobs(db: DatabaseSync): number {
+  const result = db
+    .prepare(
+      `UPDATE compile_jobs
+          SET status = 'error', message = ?, finished_at = ?
+        WHERE status IN ('queued', 'running')`,
+    )
+    .run(INTERRUPTED_JOB_MESSAGE, new Date().toISOString());
+  return Number(result.changes);
+}
+
+
 export function updateCompileJob(
   db: DatabaseSync,
   id: string,

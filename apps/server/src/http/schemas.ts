@@ -4,13 +4,15 @@ import type {
   ChangePasswordRequest,
   CreateProjectRequest,
   CreateUserRequest,
-  DocumentSettings,
   LoginRequest,
   UpdateChapterRequest,
   UpdateUserRequest,
 } from '@acadoc/shared';
 
 export const TEMPLATE_IDS = ['artigo', 'tcc', 'dissertacao', 'tese'] as const;
+export const DOCUMENT_LANGUAGES = ['pt-BR', 'en'] as const;
+export const CHAPTER_KINDS = ['chapter', 'appendix', 'annex'] as const;
+export const MEMBER_ROLES = ['editor', 'reviewer'] as const;
 export const BIB_ENTRY_TYPES = [
   'article',
   'book',
@@ -76,7 +78,9 @@ export const createProjectSchema = z.object({
     .min(1, 'Informe o título do projeto.')
     .max(300, 'O título deve ter no máximo 300 caracteres.'),
   template: z.enum(TEMPLATE_IDS),
+  language: z.enum(DOCUMENT_LANGUAGES).optional(),
 }) satisfies z.ZodType<CreateProjectRequest>;
+
 
 export const updateProjectSchema = z
   .object({
@@ -88,10 +92,17 @@ export const updateProjectSchema = z
       .optional(),
   });
 
+const authorDetailSchema = z.object({
+  name: z.string(),
+  affiliation: z.string(),
+  email: z.string(),
+});
+
 const academicInfoSchema = z.object({
   title: z.string(),
   subtitle: z.string(),
   authors: z.array(z.string()),
+  authorDetails: z.array(authorDetailSchema),
   advisor: z.string(),
   coAdvisor: z.string(),
   institution: z.string(),
@@ -113,18 +124,35 @@ const documentElementsSchema = z.object({
   toc: z.boolean(),
   listOfFigures: z.boolean(),
   listOfTables: z.boolean(),
+  listOfAcronyms: z.boolean(),
   bibliography: z.boolean(),
 });
 
+const pretextualSchema = z.object({
+  dedication: z.string(),
+  acknowledgments: z.string(),
+  epigraph: z.string(),
+  epigraphAuthor: z.string(),
+});
+
+/**
+ * Configurações do documento aceitas no PUT. Todos os campos são opcionais: os
+ * ausentes herdam as configurações atuais e, por fim, os padrões do modelo
+ * (projetos antigos continuam válidos).
+ */
 export const documentSettingsSchema = z.object({
-  template: z.enum(TEMPLATE_IDS),
-  info: academicInfoSchema,
-  elements: documentElementsSchema,
-  citationStyle: z.enum(['abnt', 'apa', 'ieee']),
-  fontSize: z.union([z.literal(10), z.literal(11), z.literal(12)]),
-  lineSpacing: z.union([z.literal(1), z.literal(1.5), z.literal(2)]),
-  paper: z.enum(['a4', 'letter']),
-}) satisfies z.ZodType<DocumentSettings>;
+  template: z.enum(TEMPLATE_IDS).optional(),
+  language: z.enum(DOCUMENT_LANGUAGES).optional(),
+  articleLayout: z.enum(['abnt', 'sbc', 'ieee']).optional(),
+  info: academicInfoSchema.partial().optional(),
+  elements: documentElementsSchema.partial().optional(),
+  pretextual: pretextualSchema.partial().optional(),
+  citationStyle: z.enum(['abnt', 'apa', 'ieee']).optional(),
+  fontSize: z.union([z.literal(10), z.literal(11), z.literal(12)]).optional(),
+  lineSpacing: z.union([z.literal(1), z.literal(1.5), z.literal(2)]).optional(),
+  paper: z.enum(['a4', 'letter']).optional(),
+});
+
 
 /** O conteúdo do capítulo é validado apenas no nível superior: doc do TipTap. */
 export const chapterContentSchema = z
@@ -137,6 +165,7 @@ export const createChapterSchema = z.object({
     .trim()
     .min(1, 'Informe o título do capítulo.')
     .max(300, 'O título deve ter no máximo 300 caracteres.'),
+  kind: z.enum(CHAPTER_KINDS).optional(),
 });
 
 export const updateChapterSchema = z
@@ -149,7 +178,102 @@ export const updateChapterSchema = z
       .optional(),
     content: chapterContentSchema.optional(),
     included: z.boolean().optional(),
+    kind: z.enum(CHAPTER_KINDS).optional(),
+    wordGoal: z
+      .number()
+      .int('A meta deve ser um número inteiro de palavras.')
+      .min(0, 'A meta não pode ser negativa.')
+      .max(1_000_000, 'A meta deve ter no máximo 1.000.000 de palavras.')
+      .nullable()
+      .optional(),
+    notes: z
+      .string()
+      .max(20_000, 'As notas devem ter no máximo 20.000 caracteres.')
+      .optional(),
   }) satisfies z.ZodType<UpdateChapterRequest>;
+
+
+export const acronymInputSchema = z.object({
+  key: z
+    .string()
+    .trim()
+    .min(1, 'Informe a sigla.')
+    .max(40, 'A sigla deve ter no máximo 40 caracteres.'),
+  long: z
+    .string()
+    .trim()
+    .min(1, 'Informe a forma por extenso.')
+    .max(300, 'A forma por extenso deve ter no máximo 300 caracteres.'),
+});
+
+export const acronymUpdateSchema = acronymInputSchema.partial();
+
+export const addMemberSchema = z.object({
+  username: z.string().trim().min(1, 'Informe o nome de usuário.'),
+  role: z.enum(MEMBER_ROLES),
+});
+
+export const updateMemberSchema = z.object({
+  role: z.enum(MEMBER_ROLES),
+});
+
+const anchorTextSchema = z
+  .string()
+  .max(64, 'O trecho de contexto do comentário é muito longo.')
+  .default('');
+
+export const textAnchorSchema = z.object({
+  quote: z
+    .string()
+    .trim()
+    .min(1, 'Selecione o trecho que receberá o comentário.')
+    .max(5000, 'O trecho comentado é muito longo.'),
+  prefix: anchorTextSchema,
+  suffix: anchorTextSchema,
+});
+
+export const createCommentSchema = z.object({
+  chapterId: z.string().min(1, 'Informe o capítulo do comentário.'),
+  anchor: textAnchorSchema,
+  body: z
+    .string()
+    .trim()
+    .min(1, 'Escreva o comentário.')
+    .max(5000, 'O comentário deve ter no máximo 5.000 caracteres.'),
+});
+
+export const createReplySchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, 'Escreva a resposta.')
+    .max(5000, 'A resposta deve ter no máximo 5.000 caracteres.'),
+});
+
+export const updateCommentSchema = z
+  .object({
+    resolved: z.boolean().optional(),
+    body: z
+      .string()
+      .trim()
+      .min(1, 'Escreva o comentário.')
+      .max(5000, 'O comentário deve ter no máximo 5.000 caracteres.')
+      .optional(),
+  })
+  .refine(
+    (value) => value.resolved !== undefined || value.body !== undefined,
+    'Informe o que deve ser alterado no comentário.',
+  );
+
+export const writingGoalSchema = z.object({
+  dailyGoal: z
+    .number()
+    .int('A meta diária deve ser um número inteiro de palavras.')
+    .min(0, 'A meta diária não pode ser negativa.')
+    .max(1_000_000, 'A meta diária deve ter no máximo 1.000.000 de palavras.')
+    .nullable(),
+});
+
 
 export const chapterOrderSchema = z.object({
   ids: z

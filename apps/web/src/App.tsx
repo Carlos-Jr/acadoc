@@ -6,6 +6,7 @@ import { EditorPage } from './app/EditorPage';
 import { LoginPage } from './app/LoginPage';
 import { ProjectsPage } from './app/ProjectsPage';
 import { AdminUsersPage } from './app/AdminUsersPage';
+import { AdminSettingsPage } from './app/AdminSettingsPage';
 import { RequireAdmin, RequireAuth } from './app/guards';
 import { ToastProvider } from './ui';
 
@@ -25,6 +26,7 @@ export function App() {
               </Route>
               <Route element={<RequireAdmin />}>
                 <Route path="/admin/usuarios" element={<AdminUsersPage />} />
+                <Route path="/admin/configuracoes" element={<AdminSettingsPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

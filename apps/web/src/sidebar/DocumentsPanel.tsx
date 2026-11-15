@@ -1,18 +1,22 @@
 import { useState } from 'react';
-import type { ChapterSummary } from '@acadoc/shared';
+import type { ChapterKind, ChapterSummary } from '@acadoc/shared';
 import {
   Check,
   EyeOff,
+  FilePlus,
   FileText,
   GripVertical,
+  History,
   MoreHorizontal,
+  Paperclip,
   Pencil,
   Plus,
+  Target,
   Trash2,
 } from 'lucide-react';
 import { errorMessage } from '../api/client';
+import { useCreateChapterOfKind } from '../api/chapters';
 import {
-  useCreateChapter,
   useDeleteChapter,
   useReorderChapters,
   useUpdateChapter,
@@ -25,16 +29,47 @@ import {
   Menu,
   MenuItem,
   Popover,
+  Select,
   TextField,
   useToast,
 } from '../ui';
-import { SidebarSection } from './SidebarSection';
+import { PanelGroupLabel } from './PanelControls';
+
+const KIND_LABELS: Record<ChapterKind, string> = {
+  chapter: 'Capítulo',
+  appendix: 'Apêndice',
+  annex: 'Anexo',
+};
+
+const KIND_OPTIONS: Array<{ value: ChapterKind; label: string }> = [
+  { value: 'chapter', label: 'Capítulo (numerado)' },
+  { value: 'appendix', label: 'Apêndice (elaborado pelo autor)' },
+  { value: 'annex', label: 'Anexo (documento de terceiros)' },
+];
+
+const SECTIONS: Array<{ kind: ChapterKind; title: string }> = [
+  { kind: 'chapter', title: 'Capítulos' },
+  { kind: 'appendix', title: 'Apêndices' },
+  { kind: 'annex', title: 'Anexos' },
+];
+
+const wordFormatter = new Intl.NumberFormat('pt-BR');
 
 export interface DocumentsPanelProps {
   projectId: string;
   chapters: ChapterSummary[];
   activeChapterId: string | null;
   onSelectChapter: (chapterId: string) => void;
+  /** Palavras por capítulo (contadas do conteúdo). */
+  wordCounts: Map<string, number>;
+  canWrite: boolean;
+  onOpenHistory: (chapterId: string | null) => void;
+}
+
+function kindIcon(kind: ChapterKind) {
+  if (kind === 'appendix') return <FilePlus size={18} aria-hidden="true" />;
+  if (kind === 'annex') return <Paperclip size={18} aria-hidden="true" />;
+  return <FileText size={18} aria-hidden="true" />;
 }
 
 export function DocumentsPanel({
@@ -42,8 +77,11 @@ export function DocumentsPanel({
   chapters,
   activeChapterId,
   onSelectChapter,
+  wordCounts,
+  canWrite,
+  onOpenHistory,
 }: DocumentsPanelProps) {
-  const createChapter = useCreateChapter(projectId);
+  const createChapter = useCreateChapterOfKind(projectId);
   const updateChapter = useUpdateChapter(projectId);
   const deleteChapter = useDeleteChapter(projectId);
   const reorderChapters = useReorderChapters(projectId);
@@ -51,13 +89,19 @@ export function DocumentsPanel({
 
   const [addOpen, setAddOpen] = useState(false);
   const [title, setTitle] = useState('');
+  const [kind, setKind] = useState<ChapterKind>('chapter');
   const [renameTarget, setRenameTarget] = useState<ChapterSummary | null>(null);
+  const [goalTarget, setGoalTarget] = useState<ChapterSummary | null>(null);
+  const [goalValue, setGoalValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<ChapterSummary | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [formError, setFormError] = useState('');
 
-  const openAdd = () => {
+  const ordered = [...chapters].sort((a, b) => a.position - b.position);
+
+  const openAdd = (initialKind: ChapterKind = 'chapter') => {
     setTitle('');
+    setKind(initialKind);
     setFormError('');
     setAddOpen(true);
   };
@@ -68,19 +112,28 @@ export function DocumentsPanel({
     setRenameTarget(chapter);
   };
 
+  const openGoal = (chapter: ChapterSummary) => {
+    setGoalTarget(chapter);
+    setGoalValue(chapter.wordGoal ? String(chapter.wordGoal) : '');
+    setFormError('');
+  };
+
   const handleCreate = () => {
     if (!title.trim()) {
       setFormError('Informe o título do documento.');
       return;
     }
-    createChapter.mutate(title.trim(), {
-      onSuccess: (chapter) => {
-        toast.push('Documento adicionado.');
-        setAddOpen(false);
-        onSelectChapter(chapter.id);
+    createChapter.mutate(
+      { title: title.trim(), kind },
+      {
+        onSuccess: (chapter) => {
+          toast.push(`${KIND_LABELS[kind]} adicionado.`);
+          setAddOpen(false);
+          onSelectChapter(chapter.id);
+        },
+        onError: (error) => setFormError(errorMessage(error)),
       },
-      onError: (error) => setFormError(errorMessage(error)),
-    });
+    );
   };
 
   const handleRename = () => {
@@ -101,6 +154,16 @@ export function DocumentsPanel({
     );
   };
 
+  const changeKind = (chapter: ChapterSummary, next: ChapterKind) => {
+    updateChapter.mutate(
+      { chapterId: chapter.id, body: { kind: next } },
+      {
+        onSuccess: () => toast.push(`Agora é ${KIND_LABELS[next].toLowerCase()}.`),
+        onError: (error) => toast.push(errorMessage(error), 'error'),
+      },
+    );
+  };
+
   const toggleIncluded = (chapter: ChapterSummary) => {
     updateChapter.mutate(
       { chapterId: chapter.id, body: { included: !chapter.included } },
@@ -110,6 +173,26 @@ export function DocumentsPanel({
             chapter.included ? 'Documento excluído do PDF.' : 'Documento incluído no PDF.',
           ),
         onError: (error) => toast.push(errorMessage(error), 'error'),
+      },
+    );
+  };
+
+  const handleGoal = () => {
+    if (!goalTarget) return;
+    const trimmed = goalValue.trim();
+    if (trimmed && !/^\d+$/.test(trimmed)) {
+      setFormError('Informe um número de palavras.');
+      return;
+    }
+    const value = trimmed ? Number(trimmed) : null;
+    updateChapter.mutate(
+      { chapterId: goalTarget.id, body: { wordGoal: value } },
+      {
+        onSuccess: () => {
+          toast.push(value ? 'Meta de palavras definida.' : 'Meta de palavras removida.');
+          setGoalTarget(null);
+        },
+        onError: (error) => setFormError(errorMessage(error)),
       },
     );
   };
@@ -130,7 +213,7 @@ export function DocumentsPanel({
       setDraggingId(null);
       return;
     }
-    const ids = chapters.map((chapter) => chapter.id);
+    const ids = ordered.map((chapter) => chapter.id);
     const from = ids.indexOf(draggingId);
     const to = ids.indexOf(targetId);
     if (from < 0 || to < 0) {
@@ -152,113 +235,216 @@ export function DocumentsPanel({
 
   return (
     <>
-      <SidebarSection
-        title="Documentos"
-        icon={<FileText size={20} />}
-        action={
-          <IconButton label="Adicionar documento" size="sm" variant="outline" onClick={openAdd}>
+      <div className="panel-toolbar">
+        <span className="panel-toolbar__title">{chapters.length} documentos</span>
+        {canWrite ? (
+          <IconButton label="Adicionar documento" size="sm" variant="outline" onClick={() => openAdd('chapter')}>
             <Plus size={17} />
           </IconButton>
-        }
-      >
-        {chapters.length === 0 ? (
-          <p className="sidebar-empty">Nenhum documento ainda.</p>
-        ) : (
-          <ul className="sidebar-list" aria-label="Documentos do projeto">
-            {chapters.map((chapter, index) => {
-              const active = chapter.id === activeChapterId;
-              const optionsLabel = `Opções do documento ${index + 1}`;
-              return (
-                <li
-                  key={chapter.id}
-                  className={[
-                    'sidebar-item',
-                    active ? 'sidebar-item--active' : '',
-                    chapter.included ? '' : 'sidebar-item--excluded',
-                    draggingId === chapter.id ? 'sidebar-item--dragging' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  draggable
-                  onDragStart={(event) => {
-                    setDraggingId(chapter.id);
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData('text/plain', chapter.id);
-                  }}
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                    event.dataTransfer.dropEffect = 'move';
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    handleDrop(chapter.id);
-                  }}
-                  onDragEnd={() => setDraggingId(null)}
-                >
-                  <span className="sidebar-item__grip" aria-hidden="true">
-                    <GripVertical size={14} />
-                  </span>
-                  <button
-                    type="button"
-                    className="sidebar-item__main"
-                    onClick={() => onSelectChapter(chapter.id)}
-                    aria-current={active ? 'page' : undefined}
-                    title={chapter.title}
-                  >
-                    <FileText size={18} aria-hidden="true" />
-                    <span className="sidebar-item__label">{chapter.title}</span>
-                    {!chapter.included ? (
-                      <EyeOff size={14} aria-label="Excluído do PDF" className="sidebar-item__badge" />
-                    ) : null}
-                  </button>
-                  <Popover
-                    align="end"
-                    ariaLabel={optionsLabel}
-                    trigger={(props) => (
-                      <IconButton label={optionsLabel} size="sm" {...props}>
-                        <MoreHorizontal size={17} />
-                      </IconButton>
-                    )}
-                  >
-                    {(close) => (
-                      <Menu label={optionsLabel}>
-                        <MenuItem
-                          icon={<Pencil size={16} />}
-                          onSelect={() => {
-                            close();
-                            openRename(chapter);
-                          }}
-                        >
-                          Renomear
-                        </MenuItem>
-                        <MenuItem
-                          icon={chapter.included ? <EyeOff size={16} /> : <Check size={16} />}
-                          onSelect={() => {
-                            close();
-                            toggleIncluded(chapter);
-                          }}
-                        >
-                          {chapter.included ? 'Excluir do PDF' : 'Incluir no PDF'}
-                        </MenuItem>
-                        <MenuItem
-                          icon={<Trash2 size={16} />}
-                          danger
-                          onSelect={() => {
-                            close();
-                            setDeleteTarget(chapter);
-                          }}
-                        >
-                          Excluir documento
-                        </MenuItem>
-                      </Menu>
-                    )}
-                  </Popover>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </SidebarSection>
+        ) : null}
+      </div>
+
+      {chapters.length === 0 ? (
+        <p className="panel-empty">Nenhum documento ainda.</p>
+      ) : (
+        SECTIONS.map((section) => {
+          const items = ordered.filter((chapter) => chapter.kind === section.kind);
+          if (items.length === 0) return null;
+          return (
+            <section key={section.kind} className="panel-section" aria-label={section.title}>
+              <PanelGroupLabel count={items.length}>{section.title}</PanelGroupLabel>
+              <ul className="panel-list">
+                {items.map((chapter) => {
+                  const active = chapter.id === activeChapterId;
+                  const words = wordCounts.get(chapter.id) ?? 0;
+                  const goal = chapter.wordGoal ?? 0;
+                  const ratio = goal > 0 ? Math.min(1, words / goal) : 0;
+                  const optionsLabel = `Opções de ${chapter.title}`;
+                  return (
+                    <li
+                      key={chapter.id}
+                      className={[
+                        'panel-item',
+                        'doc-item',
+                        active ? 'panel-item--active' : '',
+                        chapter.included ? '' : 'panel-item--muted',
+                        draggingId === chapter.id ? 'panel-item--dragging' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      draggable
+                      onDragStart={(event) => {
+                        setDraggingId(chapter.id);
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData('text/plain', chapter.id);
+                      }}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = 'move';
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        handleDrop(chapter.id);
+                      }}
+                      onDragEnd={() => setDraggingId(null)}
+                    >
+                      <span className="panel-item__grip" aria-hidden="true">
+                        <GripVertical size={14} />
+                      </span>
+                      <button
+                        type="button"
+                        className="panel-item__main doc-item__main"
+                        onClick={() => onSelectChapter(chapter.id)}
+                        aria-current={active ? 'page' : undefined}
+                        title={chapter.title}
+                      >
+                        <span className="panel-item__icon">{kindIcon(chapter.kind)}</span>
+                        <span className="doc-item__content">
+                          <span className="doc-item__title">{chapter.title}</span>
+                          <span className="doc-item__meta">
+                            {wordFormatter.format(words)} {words === 1 ? 'palavra' : 'palavras'}
+                            {goal > 0 ? ` de ${wordFormatter.format(goal)}` : ''}
+                          </span>
+                          {goal > 0 ? (
+                            <span
+                              className="doc-item__progress"
+                              role="progressbar"
+                              aria-label={`Meta de palavras de ${chapter.title}`}
+                              aria-valuemin={0}
+                              aria-valuemax={goal}
+                              aria-valuenow={words}
+                            >
+                              <span
+                                className={[
+                                  'doc-item__progress-fill',
+                                  ratio >= 1 ? 'doc-item__progress-fill--done' : '',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ')}
+                                style={{ width: `${Math.round(ratio * 100)}%` }}
+                              />
+                            </span>
+                          ) : null}
+                        </span>
+                        {!chapter.included ? (
+                          <EyeOff size={14} aria-label="Excluído do PDF" className="panel-item__badge" />
+                        ) : null}
+                      </button>
+
+                      <Popover
+                        align="end"
+                        ariaLabel={optionsLabel}
+                        trigger={(props) => (
+                          <IconButton label={optionsLabel} size="sm" {...props}>
+                            <MoreHorizontal size={17} />
+                          </IconButton>
+                        )}
+                      >
+                        {(close) => (
+                          <Menu label={optionsLabel}>
+                            {canWrite ? (
+                              <MenuItem
+                                icon={<Pencil size={16} />}
+                                onSelect={() => {
+                                  close();
+                                  openRename(chapter);
+                                }}
+                              >
+                                Renomear
+                              </MenuItem>
+                            ) : null}
+                            {canWrite
+                              ? (Object.keys(KIND_LABELS) as ChapterKind[]).map((value) => (
+                                  <MenuItem
+                                    key={value}
+                                    icon={kindIcon(value)}
+                                    checked={chapter.kind === value}
+                                    onSelect={() => {
+                                      close();
+                                      if (chapter.kind !== value) changeKind(chapter, value);
+                                    }}
+                                  >
+                                    {KIND_LABELS[value]}
+                                  </MenuItem>
+                                ))
+                              : null}
+                            {canWrite ? (
+                              <MenuItem
+                                icon={chapter.included ? <EyeOff size={16} /> : <Check size={16} />}
+                                onSelect={() => {
+                                  close();
+                                  toggleIncluded(chapter);
+                                }}
+                              >
+                                {chapter.included ? 'Excluir do PDF' : 'Incluir no PDF'}
+                              </MenuItem>
+                            ) : null}
+                            {canWrite ? (
+                              <MenuItem
+                                icon={<Target size={16} />}
+                                onSelect={() => {
+                                  close();
+                                  openGoal(chapter);
+                                }}
+                              >
+                                Definir meta de palavras
+                              </MenuItem>
+                            ) : null}
+                            <MenuItem
+                              icon={<History size={16} />}
+                              onSelect={() => {
+                                close();
+                                onOpenHistory(chapter.id);
+                              }}
+                            >
+                              Histórico
+                            </MenuItem>
+                            {canWrite ? (
+                              <MenuItem
+                                icon={<Trash2 size={16} />}
+                                danger
+                                onSelect={() => {
+                                  close();
+                                  setDeleteTarget(chapter);
+                                }}
+                              >
+                                Excluir documento
+                              </MenuItem>
+                            ) : null}
+                          </Menu>
+                        )}
+                      </Popover>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })
+      )}
+
+      {canWrite ? (
+        <div className="panel-footer-actions">
+          <Button
+            variant="ghost"
+            size="sm"
+            block
+            iconLeft={<FilePlus size={15} />}
+            onClick={() => openAdd('appendix')}
+          >
+            Novo apêndice
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            block
+            iconLeft={<Paperclip size={15} />}
+            onClick={() => openAdd('annex')}
+          >
+            Novo anexo
+          </Button>
+        </div>
+      ) : null}
 
       <Dialog
         open={addOpen}
@@ -276,17 +462,25 @@ export function DocumentsPanel({
           </>
         }
       >
-        <TextField
-          label="Título do documento"
-          placeholder="Ex.: Fundamentação teórica"
-          autoFocus
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          error={formError || undefined}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') handleCreate();
-          }}
-        />
+        <div className="panel-dialog-form">
+          <TextField
+            label="Título do documento"
+            placeholder="Ex.: Fundamentação teórica"
+            autoFocus
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            error={formError || undefined}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') handleCreate();
+            }}
+          />
+          <Select
+            label="Tipo de seção"
+            value={kind}
+            options={KIND_OPTIONS}
+            onChange={(event) => setKind(event.target.value as ChapterKind)}
+          />
+        </div>
       </Dialog>
 
       <Dialog
@@ -313,6 +507,39 @@ export function DocumentsPanel({
           error={formError || undefined}
           onKeyDown={(event) => {
             if (event.key === 'Enter') handleRename();
+          }}
+        />
+      </Dialog>
+
+      <Dialog
+        open={goalTarget !== null}
+        onClose={() => setGoalTarget(null)}
+        title="Meta de palavras"
+        description={`Defina quantas palavras você quer escrever em “${goalTarget?.title ?? ''}”. A barra de progresso aparece sob o documento.`}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setGoalTarget(null)}>
+              Cancelar
+            </Button>
+            <Button variant="primary" onClick={handleGoal} loading={updateChapter.isPending}>
+              Salvar meta
+            </Button>
+          </>
+        }
+      >
+        <TextField
+          label="Palavras"
+          type="number"
+          min={0}
+          placeholder="Ex.: 3000"
+          autoFocus
+          value={goalValue}
+          onChange={(event) => setGoalValue(event.target.value)}
+          error={formError || undefined}
+          hint="Deixe em branco para remover a meta."
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') handleGoal();
           }}
         />
       </Dialog>

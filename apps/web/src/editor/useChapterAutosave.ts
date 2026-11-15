@@ -58,6 +58,9 @@ export function useChapterAutosave({
         client.setQueryData(queryKeys.chapter(projectId, chapter.id), result.chapter);
         void client.invalidateQueries({ queryKey: queryKeys.chapters(projectId) });
         if (!pending.current) updateState('saved');
+        window.dispatchEvent(
+          new CustomEvent('acadoc:chapter-saved', { detail: { chapterId: chapter.id } }),
+        );
       } catch {
         pending.current = content;
         updateState('error');

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { errorMessage, pdfUrl } from '../api/client';
 import { useCompileJob, useStartCompile } from '../api/hooks';
+import { formatDateTime } from '../lib/format';
 import { Button, Dialog } from '../ui';
 
 export interface GeneratePdfDialogProps {
@@ -39,6 +40,21 @@ export function missingAcademicFields(project: Project): string[] {
   return missing;
 }
 
+/** Etapas amigáveis exibidas enquanto o PDF é gerado. */
+export const COMPILE_STEPS = [
+  'Preparando capítulos',
+  'Formatando referências',
+  'Montando PDF',
+] as const;
+
+/**
+ * Dispara o evento que avisa o restante da interface (histórico, salvamento)
+ * de que uma compilação vai começar.
+ */
+export function announceCompile(projectId: string): void {
+  window.dispatchEvent(new CustomEvent('acadoc:before-compile', { detail: { projectId } }));
+}
+
 export function GeneratePdfDialog({
   open,
   projectId,
@@ -50,6 +66,7 @@ export function GeneratePdfDialog({
   const [jobId, setJobId] = useState<string | null>(null);
   const [startError, setStartError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [step, setStep] = useState(0);
   const startedRef = useRef(false);
 
   const jobQuery = useCompileJob(projectId, jobId);
@@ -63,10 +80,12 @@ export function GeneratePdfDialog({
       setJobId(null);
       setStartError('');
       setAttempt(0);
+      setStep(0);
       return;
     }
     if (startedRef.current) return;
     startedRef.current = true;
+    announceCompile(projectId);
     startCompile.mutate(undefined, {
       onSuccess: (created) => setJobId(created.id),
       onError: (error) =>
@@ -76,10 +95,23 @@ export function GeneratePdfDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, attempt]);
 
+  useEffect(() => {
+    if (!open || (status !== 'queued' && status !== 'running')) return;
+    setStep(0);
+    const timers = [
+      window.setTimeout(() => setStep(1), 1500),
+      window.setTimeout(() => setStep(2), 3500),
+    ];
+    return () => {
+      for (const timer of timers) window.clearTimeout(timer);
+    };
+  }, [open, status, jobId]);
+
   const retry = () => {
     startedRef.current = false;
     setJobId(null);
     setStartError('');
+    setStep(0);
     setAttempt((value) => value + 1);
   };
 
@@ -87,6 +119,13 @@ export function GeneratePdfDialog({
   const isWorking = !queryFailed && (!job || status === 'queued' || status === 'running');
   const failed = status === 'error' || Boolean(startError) || queryFailed;
   const succeeded = status === 'success' && Boolean(job) && !queryFailed;
+
+  const stepState = (index: number): 'done' | 'active' | 'pending' => {
+    if (succeeded) return 'done';
+    if (index < step) return 'done';
+    if (index === step) return 'active';
+    return 'pending';
+  };
 
   return (
     <Dialog
@@ -154,33 +193,38 @@ export function GeneratePdfDialog({
         </div>
       ) : null}
 
-      {!startError && !queryFailed && isWorking ? (
+      {!startError && !queryFailed && (isWorking || succeeded) ? (
         <div className="compile-progress">
-          <div className="compile-progress__steps">
-            <div className="compile-step compile-step--done">
-              <span className="compile-step__icon">
-                <Check size={15} />
-              </span>
-              Documentos preparados
-            </div>
-            <div className="compile-step compile-step--active">
-              <span className="compile-step__icon">
-                <Loader2 size={15} className="spin" />
-              </span>
-              {status === 'queued' ? 'Aguardando na fila…' : 'Gerando o PDF…'}
-            </div>
-            <div className={succeeded ? 'compile-step compile-step--done' : 'compile-step'}>
-              <span className="compile-step__icon">
-                {succeeded ? <Check size={15} /> : <FileText size={15} />}
-              </span>
-              PDF pronto
-            </div>
-          </div>
-          <div className="progress-bar" role="progressbar" aria-valuetext="Gerando PDF">
+          <ol className="compile-progress__steps">
+            {COMPILE_STEPS.map((label, index) => {
+              const state = stepState(index);
+              return (
+                <li key={label} className={`compile-step compile-step--${state}`}>
+                  <span className="compile-step__icon">
+                    {state === 'done' ? (
+                      <Check size={15} aria-hidden="true" />
+                    ) : state === 'active' ? (
+                      <Loader2 size={15} className="spin" aria-hidden="true" />
+                    ) : (
+                      <FileText size={15} aria-hidden="true" />
+                    )}
+                  </span>
+                  {label}
+                </li>
+              );
+            })}
+          </ol>
+          <div
+            className="progress-bar"
+            role="progressbar"
+            aria-valuetext={succeeded ? 'PDF pronto' : COMPILE_STEPS[step]}
+          >
             <span className="progress-bar__fill" />
           </div>
           <p className="compile-progress__hint">
-            Isso pode levar alguns segundos. O documento continua salvo enquanto o PDF é gerado.
+            {succeeded
+              ? `PDF pronto. Gerado em ${job ? formatDateTime(job.createdAt) : 'agora mesmo'}.`
+              : 'Isso pode levar alguns segundos. O documento continua salvo enquanto o PDF é gerado.'}
           </p>
         </div>
       ) : null}

@@ -1,0 +1,156 @@
+% Template LaTeX do Acadoc — artigo no leiaute IEEE (IEEEtran, conferência, duas colunas)
+\documentclass[conference]{IEEEtran}
+
+\usepackage[$babelLang$]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{calc}
+\usepackage{longtable,booktabs,array}
+\usepackage{xcolor}
+\usepackage{etoolbox}
+\usepackage{framed}
+\usepackage{fancyvrb}
+\usepackage{soul}
+\sethlcolor{yellow}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{}
+\urlstyle{same}
+\providecommand{\phantomsection}{}
+\providecommand{\nameref}[1]{\ref{#1}}
+
+\setlength{\emergencystretch}{3em}
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+% ---------------------------------------------------------------------------
+% Fonte de figuras e tabelas (equivalente ao \fonte do abntex2)
+% ---------------------------------------------------------------------------
+\providecommand{\fonte}[1]{\par\vspace{0.35em}{\footnotesize \textbf{$sourceLabel$:} #1\par}}
+
+% ---------------------------------------------------------------------------
+% Imagens: limita ao espaço disponível
+% ---------------------------------------------------------------------------
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{%
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi}
+\def\fps@figure{htbp}
+\makeatother
+
+$if(highlighting-macros)$
+$highlighting-macros$
+\definecolor{shadecolor}{RGB}{248,248,248}
+\renewenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+$endif$
+
+% ---------------------------------------------------------------------------
+% Citações (CSL/citeproc)
+% ---------------------------------------------------------------------------
+\NewDocumentCommand\citeproctext{}{}
+\NewDocumentCommand\citeproc{mm}{%
+  \begingroup\def\citeproctext{#2}\cite{#1}\endgroup}
+\makeatletter
+\let\@cite@ofmt\@firstofone
+\def\@biblabel#1{}
+\def\@cite#1#2{{#1\if@tempswa , #2\fi}}
+\makeatother
+\newlength{\cslhangindent}
+\setlength{\cslhangindent}{1.5em}
+\newlength{\csllabelwidth}
+\setlength{\csllabelwidth}{3em}
+\newenvironment{CSLReferences}[2]%
+ {\begin{list}{}{%
+  \setlength{\itemindent}{0pt}%
+  \setlength{\leftmargin}{0pt}%
+  \setlength{\parsep}{0pt}%
+  \ifodd #1%
+   \setlength{\leftmargin}{\cslhangindent}%
+   \setlength{\itemindent}{-1\cslhangindent}%
+  \fi
+  \setlength{\itemsep}{#2\baselineskip}}}
+ {\end{list}}
+\newcommand{\CSLBlock}[1]{\hfill\break\parbox[t]{\linewidth}{\strut\ignorespaces#1\strut}}
+\newcommand{\CSLLeftMargin}[1]{\parbox[t]{\csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLRightInline}[1]{\parbox[t]{\linewidth - \csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+
+% ---------------------------------------------------------------------------
+% Nomes e termos do documento (fonte única: DOCUMENT_TERMS do projeto)
+% ---------------------------------------------------------------------------
+\hypersetup{%
+  hidelinks,
+  pdftitle={$if(title)$$title$$endif$},
+  pdfauthor={$for(authors)$$authors$$sep$; $endfor$}
+}
+
+\begin{document}
+$if(languageEnglish)$\selectlanguage{english}$endif$
+
+\renewcommand{\contentsname}{$contentsTitle$}
+\renewcommand{\listfigurename}{$listOfFiguresTitle$}
+\renewcommand{\listtablename}{$listOfTablesTitle$}
+\renewcommand{\refname}{$referencesTitle$}
+\renewcommand{\figurename}{$figureName$}
+\renewcommand{\tablename}{$tableName$}
+
+\title{$title$$if(subtitle)$\\$subtitle$$endif$}
+\author{$for(authorDetails)$\IEEEauthorblockN{$authorDetails.name$}$if(authorDetails.affiliation)$\IEEEauthorblockA{$authorDetails.affiliation$$if(authorDetails.email)$\\\texttt{$authorDetails.email$}$endif$}$endif$$sep$\and $endfor$}
+\maketitle
+
+$if(abstract)$
+$if(abstractPrimary)$
+\begin{abstract}
+$abstractPrimary$
+\end{abstract}
+$endif$
+$if(keywordsPrimary)$
+\begin{IEEEkeywords}
+$for(keywordsPrimary)$$keywordsPrimary$$sep$, $endfor$
+\end{IEEEkeywords}
+$endif$
+$endif$
+
+$if(dedication)$
+\section*{$dedicationTitle$}
+$dedication$
+$endif$
+
+$if(acknowledgments)$
+\section*{$acknowledgmentsTitle$}
+$acknowledgments$
+$endif$
+
+$if(epigraph)$
+\begin{flushright}
+\begin{minipage}{0.6\linewidth}
+\begin{flushright}
+\itshape $epigraph$\par
+$if(epigraphAuthor)$\vspace{0.8em}--- $epigraphAuthor$\par$endif$
+\end{flushright}
+\end{minipage}
+\end{flushright}
+$endif$
+
+$if(toc)$
+\tableofcontents*
+\clearpage
+$endif$
+$if(lof)$
+\listoffigures*
+\clearpage
+$endif$
+$if(lot)$
+\listoftables*
+\clearpage
+$endif$
+
+$body$
+
+\end{document}

@@ -1,38 +1,52 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Chapter, ChapterContent, ChapterSummary } from '@acadoc/shared';
+import type {
+  Chapter,
+  ChapterContent,
+  ChapterKind,
+  ChapterSummary,
+} from '@acadoc/shared';
 
 import { withTransaction } from './index.js';
+import { countDocumentWords } from '../utils/words.js';
 
 interface ChapterRow {
   id: string;
   project_id: string;
   title: string;
+  kind: string;
   position: number;
   included: number;
+  word_goal: number | null;
+  notes: string;
   content: string;
   updated_at: string;
 }
 
-interface ChapterSummaryRow {
-  id: string;
-  project_id: string;
-  title: string;
-  position: number;
-  included: number;
-  updated_at: string;
-}
+type ChapterSummaryRow = Omit<ChapterRow, 'content'>;
 
-const SUMMARY_COLUMNS = 'id, project_id, title, position, included, updated_at';
+const SUMMARY_COLUMNS =
+  'id, project_id, title, kind, position, included, word_goal, notes, updated_at';
 const CHAPTER_COLUMNS = `${SUMMARY_COLUMNS}, content`;
+
+const CHAPTER_KINDS: ChapterKind[] = ['chapter', 'appendix', 'annex'];
+
+function toKind(value: string): ChapterKind {
+  return CHAPTER_KINDS.includes(value as ChapterKind)
+    ? (value as ChapterKind)
+    : 'chapter';
+}
 
 function toSummary(row: ChapterSummaryRow): ChapterSummary {
   return {
     id: row.id,
     projectId: row.project_id,
     title: row.title,
+    kind: toKind(row.kind),
     position: Number(row.position),
     included: Boolean(row.included),
+    wordGoal: row.word_goal === null ? null : Number(row.word_goal),
+    notes: row.notes,
     updatedAt: row.updated_at,
   };
 }
@@ -88,26 +102,38 @@ export function nextChapterPosition(db: DatabaseSync, projectId: string): number
 }
 
 export interface InsertChapterInput {
+  /** Identificador fixo (usado ao restaurar um ponto do histórico). */
+  id?: string;
   projectId: string;
   title: string;
   position: number;
   content: ChapterContent;
   included?: boolean;
+  kind?: ChapterKind;
+  wordGoal?: number | null;
+  notes?: string;
 }
 
 export function insertChapter(db: DatabaseSync, input: InsertChapterInput): Chapter {
-  const id = randomUUID();
+  const id = input.id ?? randomUUID();
   const updatedAt = new Date().toISOString();
   const included = input.included === false ? 0 : 1;
+  const kind = input.kind ?? 'chapter';
+  const wordGoal = input.wordGoal ?? null;
+  const notes = input.notes ?? '';
   db.prepare(
-    `INSERT INTO chapters (id, project_id, title, position, included, content, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO chapters
+       (id, project_id, title, kind, position, included, word_goal, notes, content, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     id,
     input.projectId,
     input.title,
+    kind,
     input.position,
     included,
+    wordGoal,
+    notes,
     JSON.stringify(input.content),
     updatedAt,
   );
@@ -116,8 +142,11 @@ export function insertChapter(db: DatabaseSync, input: InsertChapterInput): Chap
     id,
     projectId: input.projectId,
     title: input.title,
+    kind,
     position: input.position,
     included: included === 1,
+    wordGoal,
+    notes,
     content: input.content,
     updatedAt,
   };
@@ -127,6 +156,9 @@ export interface UpdateChapterInput {
   title?: string;
   content?: ChapterContent;
   included?: boolean;
+  kind?: ChapterKind;
+  wordGoal?: number | null;
+  notes?: string;
 }
 
 export function updateChapter(
@@ -136,7 +168,7 @@ export function updateChapter(
   patch: UpdateChapterInput,
 ): Chapter | null {
   const assignments: string[] = [];
-  const values: Array<string | number> = [];
+  const values: Array<string | number | null> = [];
 
   if (patch.title !== undefined) {
     assignments.push('title = ?');
@@ -149,6 +181,18 @@ export function updateChapter(
   if (patch.included !== undefined) {
     assignments.push('included = ?');
     values.push(patch.included ? 1 : 0);
+  }
+  if (patch.kind !== undefined) {
+    assignments.push('kind = ?');
+    values.push(patch.kind);
+  }
+  if (patch.wordGoal !== undefined) {
+    assignments.push('word_goal = ?');
+    values.push(patch.wordGoal);
+  }
+  if (patch.notes !== undefined) {
+    assignments.push('notes = ?');
+    values.push(patch.notes);
   }
 
   if (assignments.length > 0) {
@@ -192,4 +236,15 @@ export function normalizeChapterPositions(db: DatabaseSync, projectId: string): 
       statement.run(index, projectId, id);
     });
   });
+}
+
+/** Total de palavras dos capítulos incluídos do projeto. */
+export function projectWordCount(db: DatabaseSync, projectId: string): number {
+  const rows = db
+    .prepare('SELECT content FROM chapters WHERE project_id = ? AND included = 1')
+    .all(projectId) as unknown as { content: string }[];
+  return rows.reduce(
+    (total, row) => total + countDocumentWords(JSON.parse(row.content) as ChapterContent),
+    0,
+  );
 }

@@ -11,4 +11,7 @@ export const queryKeys = {
   bibliography: (projectId: string) => ['project', projectId, 'bibliography'] as const,
   compileJob: (projectId: string, jobId: string) =>
     ['project', projectId, 'compile', jobId] as const,
+  acronyms: (projectId: string) => ['project', projectId, 'acronyms'] as const,
+  comments: (projectId: string) => ['project', projectId, 'comments'] as const,
+  members: (projectId: string) => ['project', projectId, 'members'] as const,
 };

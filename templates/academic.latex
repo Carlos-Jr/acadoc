@@ -1,8 +1,11 @@
 % Template LaTeX do Acadoc (Pandoc + abntex2)
 \PassOptionsToPackage{unicode}{hyperref}
 \PassOptionsToPackage{hyphens}{url}
+$if(languageEnglish)$
+\PassOptionsToPackage{brazil,english}{babel}
+$endif$
 \documentclass[%
-$if(article)$article,%$endif$brazilian,%
+$if(article)$article,%$endif$$babelLang$,%
 $if(fontsize)$$fontsize$pt,$else$12pt,$endif$%
 $if(paper)$$paper$paper,$else$a4paper,$endif$%
 oneside
@@ -41,6 +44,8 @@ oneside
 \urlstyle{same}
 \usepackage{bookmark}
 \hypersetup{hidelinks}
+\providecommand{\phantomsection}{}
+\providecommand{\nameref}[1]{\ref{#1}}
 
 \setlength{\emergencystretch}{3em}
 \providecommand{\tightlist}{%
@@ -112,7 +117,33 @@ $endif$
 }
 
 \begin{document}
+$if(languageEnglish)$\selectlanguage{english}$endif$
+
+% ---------------------------------------------------------------------------
+% Nomes e termos do documento (fonte única: DOCUMENT_TERMS do projeto)
+% Definidos após \selectlanguage para prevalecerem sobre os nomes do babel.
+% ---------------------------------------------------------------------------
+\renewcommand{\contentsname}{$contentsTitle$}
+\renewcommand{\listfigurename}{$listOfFiguresTitle$}
+\renewcommand{\listtablename}{$listOfTablesTitle$}
+\renewcommand{\listadesiglasname}{$listOfAcronymsTitle$}
+\renewcommand{\bibname}{$referencesTitle$}
+\providecommand{\refname}{$referencesTitle$}
+\renewcommand{\refname}{$referencesTitle$}
+\renewcommand{\figurename}{$figureName$}
+\renewcommand{\tablename}{$tableName$}
+\renewcommand{\fontename}{$sourceLabel$}
+\renewcommand{\apendicename}{$appendixNameUpper$}
+\renewcommand{\anexoname}{$annexNameUpper$}
+\renewcommand{\dedicatorianame}{$dedicationTitle$}
+\renewcommand{\agradecimentosname}{$acknowledgmentsTitle$}
+
 \linespread{$if(linespacing)$$linespacing$$else$1.5$endif$}\selectfont
+
+% Numeração contínua de figuras, tabelas e equações, como no editor.
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+\counterwithout{equation}{chapter}
 
 $if(cover)$
 \begin{titlingpage}
@@ -147,8 +178,8 @@ $if(subtitle)$\vspace{0.5em}{\large $subtitle$ \par}$endif$
 \begin{minipage}{0.55\textwidth}
 \small
 $if(preamble)$$preamble$\par$endif$
-$if(advisor)$\vspace{1em}\textbf{Orientador:} $advisor$\par$endif$
-$if(coAdvisor)$\textbf{Coorientador:} $coAdvisor$\par$endif$
+$if(advisor)$\vspace{1em}\textbf{\orientadorname} $advisor$\par$endif$
+$if(coAdvisor)$\textbf{\coorientadorname} $coAdvisor$\par$endif$
 \end{minipage}
 \end{flushright}
 \vspace*{\fill}
@@ -176,31 +207,74 @@ $if(year)${\small $year$ \par}$endif$
 $endif$$endif$
 $endif$
 
-$if(abstract)$
-$if(abstractPt)$
-$if(article)$\section*{Resumo}$else$\chapter*{Resumo}\addcontentsline{toc}{chapter}{Resumo}$endif$
-$abstractPt$
-$if(keywordsPt)$\vspace{0.5em}\noindent\textbf{Palavras-chave}: $for(keywordsPt)$$keywordsPt$$sep$; $endfor$.\par$endif$
+% ---------------------------------------------------------------------------
+% Elementos pré-textuais (não entram no sumário)
+% ---------------------------------------------------------------------------
+$if(dedication)$
+$if(article)$\section*{$dedicationTitle$}$else$\chapter*{$dedicationTitle$}$endif$
+$dedication$
 \clearpage
 $endif$
-$if(abstractEn)$
-$if(article)$\section*{Abstract}$else$\chapter*{Abstract}\addcontentsline{toc}{chapter}{Abstract}$endif$
-$abstractEn$
-$if(keywordsEn)$\vspace{0.5em}\noindent\textbf{Keywords}: $for(keywordsEn)$$keywordsEn$$sep$; $endfor$.\par$endif$
+
+$if(acknowledgments)$
+$if(article)$\section*{$acknowledgmentsTitle$}$else$\chapter*{$acknowledgmentsTitle$}$endif$
+$acknowledgments$
+\clearpage
+$endif$
+
+$if(epigraph)$
+\vspace*{\fill}
+\begin{flushright}
+\begin{minipage}{0.6\textwidth}
+\begin{flushright}
+\itshape $epigraph$\par
+$if(epigraphAuthor)$\vspace{0.8em}--- $epigraphAuthor$\par$endif$
+\end{flushright}
+\end{minipage}
+\end{flushright}
+\vspace*{\fill}
+\clearpage
+$endif$
+
+% ---------------------------------------------------------------------------
+% Resumo/abstract na ordem do idioma do documento
+% ---------------------------------------------------------------------------
+$if(abstract)$
+$if(abstractPrimary)$
+$if(article)$\section*{$abstractPrimaryLabel$}$else$\chapter*{$abstractPrimaryLabel$}$endif$
+$abstractPrimary$
+$if(keywordsPrimary)$\vspace{0.5em}\noindent\textbf{$keywordsPrimaryLabel$}: $for(keywordsPrimary)$$keywordsPrimary$$sep$; $endfor$.\par$endif$
+\clearpage
+$endif$
+$if(abstractSecondary)$
+$if(article)$\section*{$abstractSecondaryLabel$}$else$\chapter*{$abstractSecondaryLabel$}$endif$
+$abstractSecondary$
+$if(keywordsSecondary)$\vspace{0.5em}\noindent\textbf{$keywordsSecondaryLabel$}: $for(keywordsSecondary)$$keywordsSecondary$$sep$; $endfor$.\par$endif$
 \clearpage
 $endif$
 $endif$
 
-$if(toc)$
-\tableofcontents
-\cleardoublepage
-$endif$
 $if(lof)$
-\listoffigures
+\listoffigures*
 \cleardoublepage
 $endif$
 $if(lot)$
-\listoftables
+\listoftables*
+\cleardoublepage
+$endif$
+
+$if(acronyms)$
+$if(article)$\section*{$listOfAcronymsTitle$}$else$\chapter*{$listOfAcronymsTitle$}$endif$
+\begin{itemize}
+$for(acronyms)$
+\item[] \textbf{$acronyms.key$}\quad $acronyms.long$
+$endfor$
+\end{itemize}
+\cleardoublepage
+$endif$
+
+$if(toc)$
+\tableofcontents*
 \cleardoublepage
 $endif$
 

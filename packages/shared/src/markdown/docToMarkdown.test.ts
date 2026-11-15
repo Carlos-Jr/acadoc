@@ -245,7 +245,23 @@ describe('docToMarkdown — tabelas', () => {
     });
 
     expect(docToMarkdown(content, context())).toBe(
-      '| Nome | Valor |\n| --- | --- |\n| A | 1 |\n\n: Dados coletados {#tab-dados}',
+      '| Nome | Valor |\n| --- | --- |\n| A | 1 |\n\n: Dados coletados {#tab-dados}\n\nFonte: Elaborado pelo autor.',
+    );
+  });
+
+  it('envolve a tabela com a fonte no modo LaTeX', () => {
+    const content = doc({
+      type: 'table',
+      attrs: { caption: 'Dados', label: 'tab-dados', source: 'Dados da pesquisa' },
+      content: [
+        { type: 'tableRow', content: [{ type: 'tableHeader', content: [paragraph(text('A'))] }] },
+        { type: 'tableRow', content: [{ type: 'tableCell', content: [paragraph(text('1'))] }] },
+      ],
+    });
+
+    expect(docToMarkdown(content, context({ target: 'latex' }))).toBe(
+      '::: {source="Dados da pesquisa."}\n\n'
+      + '| A |\n| --- |\n| 1 |\n\n: Dados {#tab-dados}\n\n:::',
     );
   });
 
@@ -271,7 +287,7 @@ describe('docToMarkdown — tabelas', () => {
     });
 
     expect(docToMarkdown(content, context())).toBe(
-      '| A\\|B | C |\n| :---: | ---: |\n| 1 | 2 |',
+      '| A\\|B | C |\n| :---: | ---: |\n| 1 | 2 |\n\nFonte: Elaborado pelo autor.',
     );
   });
 });
@@ -289,7 +305,39 @@ describe('docToMarkdown — figuras, equações e referências', () => {
     });
 
     expect(docToMarkdown(content, context())).toBe(
-      '![Figura de teste](images/Foto-Legal.png){#fig-foto width=70%}',
+      '![Figura de teste](images/Foto-Legal.png){#fig-foto width=70%}\n\nFonte: Elaborado pelo autor.',
+    );
+  });
+
+  it('emite a fonte da figura como atributo no modo LaTeX', () => {
+    const content = doc({
+      type: 'figure',
+      attrs: {
+        imageId: 'img-1',
+        caption: 'Figura de teste',
+        label: 'fig-foto',
+        width: 70,
+      },
+    });
+
+    expect(docToMarkdown(content, context({ target: 'latex' }))).toBe(
+      '![Figura de teste](images/Foto-Legal.png){#fig-foto width=70% source="Elaborado pelo autor."}',
+    );
+  });
+
+  it('respeita a fonte informada e o idioma do documento', () => {
+    const content = doc({
+      type: 'figure',
+      attrs: {
+        imageId: 'img-1',
+        caption: 'Test figure',
+        label: 'fig-teste',
+        source: 'Adaptado de Silva (2020)',
+      },
+    });
+
+    expect(docToMarkdown(content, context({ language: 'en' }))).toBe(
+      '![Test figure](images/Foto-Legal.png){#fig-teste width=80%}\n\nSource: Adaptado de Silva (2020).',
     );
   });
 
@@ -346,6 +394,20 @@ describe('docToMarkdown — figuras, equações e referências', () => {
     expect(docToMarkdown(content, context())).toBe('Segundo @vaswani2017, o modelo é eficiente.');
   });
 
+  it('converte citação solta no nível de bloco', () => {
+    const content = doc({
+      type: 'citation',
+      attrs: { keys: ['vaswani2017'], mode: 'parenthetical', locator: null },
+    });
+
+    expect(docToMarkdown(content, context())).toBe('[@vaswani2017]');
+  });
+
+  it('mantém o label da equação no modo de exportação', () => {
+    const content = doc({ type: 'mathBlock', attrs: { latex: 'E = mc^2', label: 'eq-energia' } });
+    expect(docToMarkdown(content, context({ target: 'markdown' }))).toBe('$$\nE = mc^2\n$$ {#eq-energia}');
+  });
+
   it('converte referência cruzada com o nome do tipo', () => {
     const content = doc(
       paragraph(
@@ -358,13 +420,115 @@ describe('docToMarkdown — figuras, equações e referências', () => {
     );
 
     expect(docToMarkdown(content, context())).toBe(
-      'Figura `\\ref{fig-foto}`{=latex} Tabela `\\ref{tab-dados}`{=latex} Equação `\\ref{eq-energia}`{=latex}',
+      'Figura `\\ref{fig-foto}`{=latex} Tabela `\\ref{tab-dados}`{=latex} Equação (`\\ref{eq-energia}`{=latex})',
     );
   });
 
   it('usa ?? quando o alvo da referência não existe', () => {
     const content = doc(paragraph(text('Ver '), { type: 'crossRef', attrs: { target: 'fig-inexistente' } }));
     expect(docToMarkdown(content, context())).toBe('Ver ??');
+  });
+});
+
+describe('docToMarkdown — notas, siglas e dicas', () => {
+  it('converte nota de rodapé em nota Markdown', () => {
+    const content = doc(
+      paragraph(
+        text('Texto'),
+        { type: 'footnote', attrs: { text: 'Nota com *ênfase* e [colchetes]' } },
+        text('.'),
+      ),
+    );
+
+    expect(docToMarkdown(content, context())).toBe(
+      'Texto^[Nota com \\*ênfase\\* e \\[colchetes\\]].',
+    );
+  });
+
+  it('expande a sigla apenas na primeira ocorrência do documento', () => {
+    const acronyms = [
+      {
+        id: 'acr-1',
+        projectId: 'proj-1',
+        key: 'LLM',
+        long: 'Large Language Model',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ];
+    const acronymState = { seen: new Set<string>() };
+    const first = doc(paragraph(text('Um '), { type: 'acronym', attrs: { key: 'LLM' } }));
+    const second = doc(paragraph(text('Outro '), { type: 'acronym', attrs: { key: 'LLM' } }));
+    const merged = doc(...(first.content ?? []), ...(second.content ?? []));
+
+    expect(docToMarkdown(merged, context({ acronyms, acronymState }))).toBe(
+      'Um Large Language Model (LLM)\n\nOutro LLM',
+    );
+  });
+
+  it('mantém o texto da chave quando a sigla não existe no projeto', () => {
+    const content = doc(paragraph({ type: 'acronym', attrs: { key: 'XML' } }));
+    expect(docToMarkdown(content, context({ acronyms: [] }))).toBe('XML');
+  });
+
+  it('nunca inclui nós hint na saída', () => {
+    const content = doc(
+      { type: 'hint', attrs: { text: 'Segredo da estrutura guiada' } },
+      paragraph(text('Texto visível')),
+    );
+
+    expect(docToMarkdown(content, context())).toBe('Texto visível');
+  });
+
+  it('ignora a marca pending, mantendo o texto normal', () => {
+    const content = doc(paragraph(text('Trecho pendente', [{ type: 'pending' }])));
+    expect(docToMarkdown(content, context())).toBe('Trecho pendente');
+  });
+});
+
+describe('docToMarkdown — seções e referências cruzadas', () => {
+  it('inclui o label do título como atributo do heading', () => {
+    const content = doc({
+      type: 'heading',
+      attrs: { level: 2, label: 'sec-resultados' },
+      content: [text('Resultados')],
+    });
+
+    expect(docToMarkdown(content, context())).toBe('## Resultados {#sec-resultados}');
+  });
+
+  it('referencia seções com número e com título', () => {
+    const labelKinds = new Map([
+      ['sec-metodo', 'section' as const],
+      ['sec-apendice', 'appendix' as const],
+      ['sec-anexo', 'annex' as const],
+    ]);
+    const ctx = context({ labelKinds });
+
+    expect(docToMarkdown(doc(paragraph({ type: 'crossRef', attrs: { target: 'sec-metodo' } })), ctx))
+      .toBe('Seção `\\ref{sec-metodo}`{=latex}');
+
+    expect(docToMarkdown(doc(paragraph({
+      type: 'crossRef',
+      attrs: { target: 'sec-metodo', format: 'number-title' },
+    })), ctx)).toBe('Seção `\\ref{sec-metodo}`{=latex} – `\\nameref{sec-metodo}`{=latex}');
+
+    expect(docToMarkdown(doc(paragraph({
+      type: 'crossRef',
+      attrs: { target: 'sec-apendice', format: 'number-title' },
+    })), ctx)).toBe('Apêndice `\\ref{sec-apendice}`{=latex} – `\\nameref{sec-apendice}`{=latex}');
+
+    expect(docToMarkdown(doc(paragraph({ type: 'crossRef', attrs: { target: 'sec-anexo' } })), ctx))
+      .toBe('Anexo `\\ref{sec-anexo}`{=latex}');
+  });
+
+  it('usa os termos do idioma inglês', () => {
+    const labelKinds = new Map([['sec-method', 'section' as const]]);
+    const ctx = context({ labelKinds, language: 'en' });
+
+    expect(docToMarkdown(doc(paragraph({
+      type: 'crossRef',
+      attrs: { target: 'sec-method', format: 'number-title' },
+    })), ctx)).toBe('Section `\\ref{sec-method}`{=latex} – `\\nameref{sec-method}`{=latex}');
   });
 });
 
@@ -386,6 +550,16 @@ describe('collectLabels', () => {
     expect(labels.get('tab-a')).toBe('table');
     expect(labels.get('fig-b')).toBe('figure');
     expect(labels.size).toBe(4);
+  });
+
+  it('coleta o label de títulos como seção', () => {
+    const content = doc({
+      type: 'heading',
+      attrs: { level: 2, label: 'sec-metodo' },
+      content: [text('Método')],
+    });
+
+    expect(collectLabels([content]).get('sec-metodo')).toBe('section');
   });
 
   it('ignora labels vazios e nós sem label', () => {

@@ -6,6 +6,8 @@ import { buildApp, type NotFoundHandler } from './app.js';
 import { ensureAdmin } from './auth/admin.js';
 import { databaseFile, loadConfig, type Config } from './config.js';
 import { migrate, openDatabase } from './db/index.js';
+import { failInterruptedCompileJobs } from './db/compile-jobs.js';
+import { pruneHistory } from './history/retention.js';
 
 function notFoundJson(): Record<string, string> {
   return { error: 'not_found', message: 'Recurso não encontrado.' };
@@ -42,6 +44,14 @@ async function main(): Promise<void> {
   const config = loadConfig();
   const db = openDatabase(databaseFile(config));
   migrate(db);
+  // Poda do histórico na inicialização: pontos antigos, blobs e imagens órfãs.
+  pruneHistory(db, { config });
+  const interrupted = failInterruptedCompileJobs(db);
+  if (interrupted > 0) {
+    console.info(
+      `[acadoc] ${interrupted} compilação(ões) pendente(s) marcada(s) como interrompida(s).`,
+    );
+  }
   await ensureAdmin(db, config);
 
   const hasWebDist = Boolean(config.webDist && existsSync(config.webDist));

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_CHAPTERS, type Chapter, type ChapterSummary, type Project } from '@acadoc/shared';
+import { DEFAULT_CHAPTERS, DEFAULT_CHAPTERS_EN, type Chapter, type ChapterSummary, type Project } from '@acadoc/shared';
 
 import {
   createProject,
@@ -69,7 +69,50 @@ describe('projetos e capítulos', () => {
       attrs: { level: 1 },
       content: [{ type: 'text', text: 'Introdução' }],
     });
-    expect(chapter.content.content?.[1]).toMatchObject({ type: 'paragraph' });
+    // A estrutura inicial vem de chapterOutline (seções sugeridas e dicas).
+    expect((chapter.content.content?.length ?? 0)).toBeGreaterThan(1);
+  });
+
+  it('cria o projeto no idioma do documento escolhido', async () => {
+    const { cookie } = await login(context.app);
+
+    const response = await context.app.inject({
+      method: 'POST',
+      url: '/api/projects',
+      headers: { cookie },
+      payload: { title: 'Master thesis', template: 'dissertacao', language: 'en' },
+    });
+    expect(response.statusCode).toBe(201);
+    const project = response.json<{ project: Project }>().project;
+    expect(project.settings.language).toBe('en');
+
+    const chaptersResponse = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/chapters`,
+      headers: { cookie },
+    });
+    const chapters = chaptersResponse.json<ChapterList>().chapters;
+    expect(chapters.map((chapter) => chapter.title)).toEqual(DEFAULT_CHAPTERS_EN.dissertacao);
+  });
+
+  it('usa português como idioma padrão e valida o idioma informado', async () => {
+    const { cookie } = await login(context.app);
+
+    const created = await context.app.inject({
+      method: 'POST',
+      url: '/api/projects',
+      headers: { cookie },
+      payload: { title: 'Projeto padrão', template: 'artigo' },
+    });
+    expect(created.json<{ project: Project }>().project.settings.language).toBe('pt-BR');
+
+    const invalid = await context.app.inject({
+      method: 'POST',
+      url: '/api/projects',
+      headers: { cookie },
+      payload: { title: 'Inválido', template: 'artigo', language: 'fr' },
+    });
+    expect(invalid.statusCode).toBe(400);
   });
 
   it('cria, edita, reordena e remove capítulos', async () => {

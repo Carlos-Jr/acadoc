@@ -1,5 +1,12 @@
 import { create } from 'zustand';
-import type { BibEntry, ChapterContent, CitationStyle, ImageAsset } from '@acadoc/shared';
+import type {
+  Acronym,
+  BibEntry,
+  ChapterContent,
+  CitationStyle,
+  DocumentLanguage,
+  ImageAsset,
+} from '@acadoc/shared';
 import {
   EMPTY_PROJECT_INDEX,
   type ChapterCounts,
@@ -19,7 +26,11 @@ interface ProjectDataState {
   chapterId: string | null;
   images: ImageAsset[];
   bibliography: BibEntry[];
+  acronyms: Acronym[];
   citationStyle: CitationStyle;
+  language: DocumentLanguage;
+  /** Índice global já calculado ao menos uma vez (libera a numeração ao vivo). */
+  indexReady: boolean;
   /** Conteúdo vivo do capítulo aberto, usado na numeração e nas citações. */
   liveChapter: { chapterId: string; content: ChapterContent } | null;
   numbering: Numbering;
@@ -29,7 +40,9 @@ interface ProjectDataState {
   setChapter: (chapterId: string | null) => void;
   setImages: (images: ImageAsset[]) => void;
   setBibliography: (entries: BibEntry[]) => void;
+  setAcronyms: (acronyms: Acronym[]) => void;
   setCitationStyle: (style: CitationStyle) => void;
+  setLanguage: (language: DocumentLanguage) => void;
   setLiveChapter: (chapterId: string, content: ChapterContent) => void;
   setProjectIndex: (index: ProjectIndex) => void;
   clear: () => void;
@@ -40,7 +53,10 @@ export const useProjectData = create<ProjectDataState>((set) => ({
   chapterId: null,
   images: [],
   bibliography: [],
+  acronyms: [],
   citationStyle: 'abnt',
+  language: 'pt-BR',
+  indexReady: false,
   liveChapter: null,
   numbering: EMPTY_PROJECT_INDEX.numbering,
   chapterOffsets: EMPTY_PROJECT_INDEX.offsets,
@@ -49,13 +65,16 @@ export const useProjectData = create<ProjectDataState>((set) => ({
   setChapter: (chapterId) => set({ chapterId }),
   setImages: (images) => set({ images }),
   setBibliography: (bibliography) => set({ bibliography }),
+  setAcronyms: (acronyms) => set({ acronyms }),
   setCitationStyle: (citationStyle) => set({ citationStyle }),
+  setLanguage: (language) => set({ language }),
   setLiveChapter: (chapterId, content) => set({ liveChapter: { chapterId, content } }),
   setProjectIndex: (index) =>
     set({
       numbering: index.numbering,
       chapterOffsets: index.offsets,
       citationNumbers: index.citationNumbers,
+      indexReady: true,
     }),
   clear: () =>
     set({
@@ -63,7 +82,10 @@ export const useProjectData = create<ProjectDataState>((set) => ({
       chapterId: null,
       images: [],
       bibliography: [],
+      acronyms: [],
       citationStyle: 'abnt',
+      language: 'pt-BR',
+      indexReady: false,
       liveChapter: null,
       numbering: EMPTY_PROJECT_INDEX.numbering,
       chapterOffsets: EMPTY_PROJECT_INDEX.offsets,

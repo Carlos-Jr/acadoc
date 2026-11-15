@@ -1,17 +1,22 @@
-import { execFile } from 'node:child_process';
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { promisify } from 'node:util';
-import { toBibtex, type Chapter, type ChapterContent, type ImageAsset } from '@acadoc/shared';
-import { buildChaptersMarkdown } from './chapters.js';
+import { type Chapter, type ChapterContent, type DocumentSettings, type ImageAsset } from '@acadoc/shared';
+import { bibToCslJson } from './bibliography.js';
+import { buildDocumentMarkdown, countContentKinds } from './chapters.js';
 import { friendlyCompileError } from './errors.js';
 import { prepareImages } from './images.js';
 import { buildMetadata, metadataToYaml } from './metadata.js';
+import {
+  combinedOutput,
+  exists,
+  formatCommand,
+  formatOutcome,
+  readTextIfExists,
+  runProcess,
+} from './process.js';
 import type { CompileInput, CompileResult } from './types.js';
 
 export type * from './types.js';
-
-const execFileAsync = promisify(execFile);
 
 const CSL_FILES = {
   abnt: 'associacao-brasileira-de-normas-tecnicas.csl',
@@ -19,25 +24,13 @@ const CSL_FILES = {
   ieee: 'ieee.csl',
 } as const;
 
-interface ExecOutcome {
-  ok: boolean;
-  stdout: string;
-  stderr: string;
-  timedOut: boolean;
-  spawnFailed: boolean;
-}
-
-interface ExecOptions {
-  cwd: string;
-  timeoutMs: number;
-}
-
-interface ExecError extends Error {
-  code?: string | number;
-  killed?: boolean;
-  signal?: string;
-  stdout?: string;
-  stderr?: string;
+/** Template do PDF conforme o modelo e o leiaute do artigo. */
+function templateFile(settings: DocumentSettings): string {
+  if (settings.template === 'artigo') {
+    if (settings.articleLayout === 'ieee') return 'artigo-ieee.latex';
+    if (settings.articleLayout === 'sbc') return 'artigo-sbc.latex';
+  }
+  return 'academic.latex';
 }
 
 export async function compileProject(input: CompileInput): Promise<CompileResult> {
@@ -81,7 +74,7 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     const prepared = await prepareImages(images, workDir);
     if (!prepared.ok) return await fail(prepared.message);
 
-    const templatePath = path.join(config.templatesDir, 'academic.latex');
+    const templatePath = path.join(config.templatesDir, templateFile(project.settings));
     if (!(await exists(templatePath))) {
       return await fail('O modelo do documento não foi encontrado. Verifique a instalação do Acadoc.');
     }
@@ -91,20 +84,32 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     const cslAvailable = await exists(cslPath);
 
     const markdownPath = path.join(workDir, 'chapters.md');
-    const bibPath = path.join(workDir, 'refs.bib');
+    const bibPath = path.join(workDir, 'refs.json');
     const metadataPath = path.join(workDir, 'metadata.yaml');
     const texPath = path.join(workDir, 'build.tex');
     const pdfPath = path.join(workDir, 'build.pdf');
 
-    const markdown = buildChaptersMarkdown(chapters, prepared.images);
-    const bibtex = toBibtex(
-      bib.map((entry) => ({ key: entry.key, type: entry.type, fields: entry.fields })),
+    const isArticle = project.settings.template === 'artigo';
+    const language = project.settings.language ?? 'pt-BR';
+    const cslLocale = language === 'en' ? 'en-US' : 'pt-BR';
+    const twoColumn = isArticle && project.settings.articleLayout === 'ieee';
+    const processEnv = { ...process.env, ACADOC_TWO_COLUMN: twoColumn ? '1' : '0' };
+
+    const document = buildDocumentMarkdown(chapters, prepared.images, {
+      acronyms: input.acronyms ?? [],
+      language,
+      bibliography: project.settings.elements.bibliography,
+      article: isArticle,
+      target: 'latex',
+    });
+    const bibliography = bibToCslJson(bib, project.settings.citationStyle);
+    const metadataYaml = metadataToYaml(
+      buildMetadata(project, countContentKinds(chapters), { acronyms: document.usedAcronyms }),
     );
-    const metadataYaml = metadataToYaml(buildMetadata(project));
 
     await Promise.all([
-      writeFile(markdownPath, markdown, 'utf8'),
-      writeFile(bibPath, bibtex, 'utf8'),
+      writeFile(markdownPath, document.markdown, 'utf8'),
+      writeFile(bibPath, bibliography, 'utf8'),
       writeFile(metadataPath, metadataYaml, 'utf8'),
     ]);
 
@@ -113,23 +118,25 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
       rm(pdfPath, { force: true }),
     ]);
 
-    const isArticle = project.settings.template === 'artigo';
     const commonArgs = [
       markdownPath,
       '--standalone',
       '--template', templatePath,
       '--metadata-file', metadataPath,
+      '--metadata', `lang=${cslLocale}`,
       '--citeproc',
       '--bibliography', bibPath,
       '--resource-path', `${workDir}${path.delimiter}${path.join(workDir, 'images')}`,
       '--top-level-division', isArticle ? 'section' : 'chapter',
     ];
 
+    // Fonte de figuras/tabelas e ajuste de longtable no leiaute de duas colunas.
+    const sourceFilter = path.join(config.templatesDir, 'latex-source.lua');
+    if (await exists(sourceFilter)) commonArgs.push('--lua-filter', sourceFilter);
+
     if (cslAvailable) commonArgs.push('--csl', cslPath);
 
-    if (project.settings.elements.bibliography) {
-      commonArgs.push('--metadata', 'reference-section-title=Referências');
-    } else {
+    if (!project.settings.elements.bibliography) {
       commonArgs.push('--metadata', 'suppress-bibliography=true');
     }
 
@@ -137,7 +144,7 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     const texOutcome = await runProcess(
       config.pandocBin,
       [...commonArgs, '--to', 'latex', '--output', texPath],
-      { cwd: workDir, timeoutMs: config.timeoutMs },
+      { cwd: workDir, timeoutMs: config.timeoutMs, env: processEnv },
     );
     log += formatOutcome(texOutcome);
     await flushLog();
@@ -164,6 +171,7 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     const pdfOutcome = await runProcess(config.pandocBin, engineArgs, {
       cwd: workDir,
       timeoutMs: config.timeoutMs,
+      env: processEnv,
     });
     log += formatOutcome(pdfOutcome);
     await flushLog();
@@ -203,79 +211,8 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
 }
 
 // ---------------------------------------------------------------------------
-// Processos externos
-// ---------------------------------------------------------------------------
-
-async function runProcess(binary: string, args: string[], options: ExecOptions): Promise<ExecOutcome> {
-  try {
-    const { stdout, stderr } = await execFileAsync(binary, args, {
-      cwd: options.cwd,
-      timeout: options.timeoutMs,
-      maxBuffer: 64 * 1024 * 1024,
-      encoding: 'utf8',
-    });
-
-    return {
-      ok: true,
-      stdout: String(stdout ?? ''),
-      stderr: String(stderr ?? ''),
-      timedOut: false,
-      spawnFailed: false,
-    };
-  } catch (error) {
-    const failure = error as ExecError;
-    const code = failure.code;
-    const signal = failure.signal;
-    const spawnFailed = typeof code === 'string'
-      && ['ENOENT', 'EACCES', 'ENOTDIR', 'EPERM'].includes(code);
-    const timedOut = failure.killed === true || signal === 'SIGTERM' || signal === 'SIGKILL';
-
-    return {
-      ok: false,
-      stdout: typeof failure.stdout === 'string' ? failure.stdout : '',
-      stderr: typeof failure.stderr === 'string' ? failure.stderr : '',
-      timedOut,
-      spawnFailed,
-    };
-  }
-}
-
-function combinedOutput(outcome: ExecOutcome): string {
-  return `${outcome.stdout}\n${outcome.stderr}`.trim();
-}
-
-function formatCommand(binary: string, args: string[]): string {
-  return `\n$ ${[binary, ...args].map((part) => (/\s/.test(part) ? JSON.stringify(part) : part)).join(' ')}\n`;
-}
-
-function formatOutcome(outcome: ExecOutcome): string {
-  const parts: string[] = [];
-  if (outcome.stdout.trim()) parts.push(outcome.stdout.trim());
-  if (outcome.stderr.trim()) parts.push(outcome.stderr.trim());
-  if (!outcome.ok) parts.push(`[falhou${outcome.timedOut ? ' por tempo limite' : ''}]`);
-  return `${parts.join('\n')}\n`;
-}
-
-// ---------------------------------------------------------------------------
 // Utilidades
 // ---------------------------------------------------------------------------
-
-async function exists(filename: string): Promise<boolean> {
-  try {
-    await stat(filename);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function readTextIfExists(filename: string): Promise<string | undefined> {
-  try {
-    return await readFile(filename, 'utf8');
-  } catch {
-    return undefined;
-  }
-}
 
 interface MissingFigure {
   chapter: string;
@@ -298,6 +235,9 @@ function findMissingFigure(
 
 function findFigureInContent(content: ChapterContent, ids: Set<string>): string | null {
   for (const node of content.content ?? []) {
+    // Dicas de escrita nunca são renderizadas; imagens dentro delas não contam.
+    if (node.type === 'hint') continue;
+
     if (node.type === 'figure') {
       const imageId = typeof node.attrs?.imageId === 'string' ? node.attrs.imageId : '';
       if (!imageId || !ids.has(imageId)) return imageId || '(sem imagem)';

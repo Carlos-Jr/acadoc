@@ -6,6 +6,7 @@ import { useCreateUser, useDeleteUser, useUpdateUser, useUsers } from '../api/ho
 import { formatDate } from '../lib/format';
 import { Button, ConfirmDialog, Dialog, IconButton, Select, TextField, useToast } from '../ui';
 import { AppHeader } from './AppHeader';
+import { AdminNav } from './AdminSettingsPage';
 import { useAuth } from './AuthContext';
 
 const ROLE_OPTIONS = [
@@ -146,6 +147,7 @@ export function AdminUsersPage() {
     <div className="page-shell">
       <AppHeader />
       <main className="page-content">
+        <AdminNav active="usuarios" />
         <div className="page-heading">
           <div>
             <h1>Gestão de usuários</h1>

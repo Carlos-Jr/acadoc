@@ -1,15 +1,42 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import type { Editor } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { Fragment, Slice } from '@tiptap/pm/model';
-import type { EditorView } from '@tiptap/pm/view';
-import type { Chapter, ChapterContent } from '@acadoc/shared';
+import type { Chapter, ChapterContent, ProjectRole } from '@acadoc/shared';
 import { createEditorExtensions } from './extensions';
 import { useChapterAutosave, type SaveState } from './useChapterAutosave';
-import { ensureChapterHeading } from './insert';
+import { ensureChapterHeading, insertFootnote } from './insert';
 import { useProjectData } from './projectStore';
-import { labelFromFilename, slugLabel } from '../lib/labels';
 import { Toolbar } from './Toolbar';
+import { EditorStatusBar } from './EditorStatusBar';
+import { FindReplaceBar } from './FindReplaceBar';
+import { ContextualPicker } from './menus/ContextualPicker';
+import { SelectionMenu } from './components/SelectionMenu';
+import { PendingPopover } from './components/PendingPopover';
+import { CaptionPrompt } from './components/CaptionPrompt';
+import { AcronymSuggestionPill } from './components/AcronymSuggestionPill';
+import { ShortcutsDialog } from './components/ShortcutsDialog';
+import { useEditorMenu } from './menus/editorMenuStore';
+import { useDocumentContext } from './hooks/useDocumentContext';
+import { useAcronyms } from './hooks/useAcronyms';
+import { useComments, openComments } from './hooks/useComments';
+import { useEditorBehaviors, type EditorBehaviors } from './hooks/useEditorBehaviors';
+import {
+  useAcronymSuggestions,
+  useCommentClicks,
+  useCommentHighlights,
+  useExternalInserts,
+  useFocusMode,
+  useHeadingLabelSync,
+  usePendingClicks,
+  useScrollToTarget,
+  useTypewriter,
+  useUserTyping,
+} from './hooks/useEditorEvents';
+import { useAssistantStatus } from '../assistant';
+import { useUploadImage } from '../api/hooks';
+import { errorMessage } from '../api/client';
+import { useToast } from '../ui';
+import './editor-extras.css';
 
 export interface ChapterEditorHandle {
   getEditor: () => Editor | null;
@@ -21,69 +48,17 @@ interface ChapterEditorProps {
   chapter: Chapter;
   onStateChange: (state: SaveState) => void;
   onEditorReady?: (editor: Editor | null) => void;
-}
-
-/** Limpa formatação estranha ao colar: o texto entra como parágrafos simples. */
-function handleCleanPaste(view: EditorView, event: ClipboardEvent): boolean {
-  const data = event.clipboardData;
-  if (!data) return false;
-  if (data.files.length > 0) return false;
-  const text = data.getData('text/plain');
-  if (!text) return false;
-
-  event.preventDefault();
-  const { state } = view;
-  const { schema } = state;
-
-  // Em títulos e outros blocos que não aceitam parágrafos, entra apenas o texto.
-  if (state.selection.$from.parent.type.name !== 'paragraph') {
-    view.dispatch(state.tr.insertText(text.replace(/\s*\n+\s*/g, ' ').trim()));
-    return true;
-  }
-
-  const paragraph = schema.nodes.paragraph;
-  if (!paragraph) return true;
-
-  const lines = text.replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
-  const nodes = lines.map((line) =>
-    paragraph.create(null, line ? schema.text(line) : undefined),
-  );
-  const slice = Slice.maxOpen(Fragment.fromArray(nodes));
-  view.dispatch(state.tr.replaceSelection(slice).scrollIntoView());
-  return true;
-}
-
-function handleImageDrop(view: EditorView, event: DragEvent, moved: boolean): boolean {
-  if (moved) return false;
-  const imageId = event.dataTransfer?.getData('application/x-acadoc-image');
-  if (!imageId) return false;
-  const image = useProjectData.getState().images.find((item) => item.id === imageId);
-  if (!image) return false;
-  const figureType = view.state.schema.nodes.figure;
-  if (!figureType) return false;
-
-  const position = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-  const insertAt = position ?? view.state.selection.from;
-  const caption = image.defaultCaption || image.filename.replace(/\.[^.]+$/, '');
-  const label = image.defaultLabel || labelFromFilename(image.filename);
-  const node = figureType.create({
-    imageId: image.id,
-    caption,
-    label: label || slugLabel('fig', image.filename),
-    width: 80,
-  });
-  const paragraphType = view.state.schema.nodes.paragraph;
-  const transaction = view.state.tr.insert(insertAt, node);
-  if (paragraphType) {
-    transaction.insert(insertAt + node.nodeSize, paragraphType.create());
-  }
-  view.dispatch(transaction);
-  event.preventDefault();
-  return true;
+  /** Papel no projeto; `reviewer` abre somente leitura (pode comentar). */
+  role?: ProjectRole;
+  /** Força o modo somente leitura independente do papel. */
+  readOnly?: boolean;
 }
 
 export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>(
-  function ChapterEditor({ projectId, chapter, onStateChange, onEditorReady }, ref) {
+  function ChapterEditor(
+    { projectId, chapter, onStateChange, onEditorReady, role, readOnly },
+    ref,
+  ) {
     const normalized = useMemo(
       () => ensureChapterHeading(chapter.content, chapter.title),
       [chapter.content, chapter.title],
@@ -91,37 +66,80 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
 
     const setChapter = useProjectData((state) => state.setChapter);
     const setLiveChapter = useProjectData((state) => state.setLiveChapter);
+    const setAcronyms = useProjectData((state) => state.setAcronyms);
+    const setLanguage = useProjectData((state) => state.setLanguage);
+    const documentContext = useDocumentContext(projectId);
+    const language = documentContext.language;
+    const currentRole = role ?? documentContext.role;
+    const isReadOnly = readOnly ?? currentRole === 'reviewer';
+
+    const readOnlyRef = useRef(isReadOnly);
+    readOnlyRef.current = isReadOnly;
+
     const { state, schedule, flush } = useChapterAutosave({ projectId, chapter });
 
-    useEffect(() => {
-      onStateChange(state);
-    }, [onStateChange, state]);
+    const acronymsQuery = useAcronyms(projectId);
+    const commentsQuery = useComments(projectId, chapter.id);
+    const assistant = useAssistantStatus();
+    const upload = useUploadImage(projectId);
 
-    useEffect(() => {
-      setChapter(chapter.id);
-      setLiveChapter(chapter.id, normalized.content);
-      return () => setChapter(null);
-      // Só na montagem do capítulo aberto.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [chapter.id]);
+    const setCaptionPrompt = useEditorMenu((state) => state.setCaptionPrompt);
+    const findMode = useEditorMenu((state) => state.findMode);
+    const setFindMode = useEditorMenu((state) => state.setFindMode);
+    const shortcutsOpen = useEditorMenu((state) => state.shortcutsOpen);
+    const setShortcutsOpen = useEditorMenu((state) => state.setShortcutsOpen);
+    const resetMenus = useEditorMenu((state) => state.reset);
+    const setAssistantEnabled = useEditorMenu((state) => state.setAssistantEnabled);
+
+    const requestCaption = useCallback(
+      (position: number, kind: 'table' | 'figure') => setCaptionPrompt({ pos: position, kind }),
+      [setCaptionPrompt],
+    );
+
+    const behaviors = useRef<EditorBehaviors | null>(null);
+    const extensions = useMemo(() => createEditorExtensions(), []);
+    const toast = useToast();
 
     const editor = useEditor({
-      extensions: createEditorExtensions(),
+      extensions,
       content: normalized.content as never,
       autofocus: false,
+      editable: !isReadOnly,
       editorProps: {
         attributes: {
           class: 'acadoc-editor',
           'aria-label': 'Conteúdo do capítulo',
+          spellcheck: 'true',
+          lang: language,
         },
-        handlePaste: (view, event) => handleCleanPaste(view, event),
-        handleDrop: (view, event, _slice, moved) => handleImageDrop(view, event, moved),
+        handlePaste: (view, event) =>
+          behaviors.current?.handlePaste(view, event as ClipboardEvent) ?? false,
+        handleDrop: (view, event, _slice, moved) =>
+          behaviors.current?.handleDrop(view, event as DragEvent, moved) ?? false,
       },
       onUpdate: ({ editor: current }) => {
+        if (readOnlyRef.current) return;
         const content = current.getJSON() as ChapterContent;
         schedule(content);
         setLiveChapter(chapter.id, content);
+        // Títulos novos recebem o rótulo estável de seção.
+        current.commands.ensureHeadingLabels();
       },
+    });
+
+    const handleUploadError = useCallback(
+      (error: unknown) =>
+        toast.push(errorMessage(error, 'Não foi possível enviar a imagem.'), 'error'),
+      [toast],
+    );
+
+    // Liga os comportamentos de colar/arrastar ao documento criado.
+    useEditorBehaviors({
+      editor,
+      uploadFile: upload.mutateAsync,
+      requestCaption,
+      onUploadError: handleUploadError,
+      target: behaviors,
     });
 
     const flushRef = useCallback(async () => {
@@ -138,6 +156,18 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
     );
 
     useEffect(() => {
+      onStateChange(state);
+    }, [onStateChange, state]);
+
+    useEffect(() => {
+      setChapter(chapter.id);
+      setLiveChapter(chapter.id, normalized.content);
+      return () => setChapter(null);
+      // Só na montagem do capítulo aberto.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [chapter.id]);
+
+    useEffect(() => {
       onEditorReady?.(editor);
       return () => onEditorReady?.(null);
     }, [editor, onEditorReady]);
@@ -148,16 +178,154 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Idioma do documento (o texto usa os termos do projeto e o corretor do
+    // navegador segue o atributo lang).
+    useEffect(() => {
+      setLanguage(language);
+      if (!editor) return;
+      editor.view.dom.setAttribute('lang', language);
+      editor.view.dom.setAttribute('spellcheck', 'true');
+    }, [editor, language, setLanguage]);
+
+    useEffect(() => {
+      setAcronyms(acronymsQuery.data ?? []);
+    }, [acronymsQuery.data, setAcronyms]);
+
+    useEffect(() => {
+      setAssistantEnabled(assistant.enabled);
+    }, [assistant.enabled, setAssistantEnabled]);
+
+    useEffect(() => {
+      if (!editor) return;
+      editor.setEditable(!isReadOnly);
+    }, [editor, isReadOnly]);
+
+    useEffect(() => {
+      return () => resetMenus();
+    }, [resetMenus]);
+
+    useScrollToTarget(editor);
+    useExternalInserts(editor);
+    useCommentClicks(editor);
+    usePendingClicks(editor);
+    useUserTyping(editor, chapter.id);
+    useAcronymSuggestions(editor);
+    useHeadingLabelSync(editor);
+
+    const openCommentList = useMemo(
+      () => openComments(commentsQuery.data),
+      [commentsQuery.data],
+    );
+    useCommentHighlights(editor, openCommentList);
+
+    const [focusMode] = useFocusMode();
+    const scrollRef = useRef<HTMLDivElement | null>(null);
+    const surfaceRef = useRef<HTMLDivElement | null>(null);
+    useTypewriter(editor, scrollRef, focusMode);
+
+    // Atalhos do capítulo.
+    useEffect(() => {
+      if (!editor) return;
+      const onKeyDown = (event: KeyboardEvent) => {
+        const target = event.target as Node | null;
+        const inside = Boolean(target && surfaceRef.current?.contains(target));
+        const mod = event.metaKey || event.ctrlKey;
+        if (!mod) return;
+        const key = event.key.toLowerCase();
+
+        if (!event.shiftKey && key === 'f' && inside) {
+          event.preventDefault();
+          setFindMode('find');
+          return;
+        }
+        if (!event.shiftKey && key === 'h' && inside) {
+          event.preventDefault();
+          setFindMode('replace');
+          return;
+        }
+        if (key === '/' && inside) {
+          event.preventDefault();
+          setShortcutsOpen(true);
+          return;
+        }
+        if (readOnlyRef.current) return;
+
+        if (event.shiftKey && key === 'p' && inside) {
+          event.preventDefault();
+          editor.chain().focus().toggleMark('pending').run();
+          return;
+        }
+        if (event.altKey && ['1', '2', '3'].includes(key) && inside) {
+          event.preventDefault();
+          const level = Number(key) as 1 | 2 | 3;
+          editor.chain().focus().setHeading({ level }).run();
+          return;
+        }
+        if (event.shiftKey && (key === '7' || key === '8') && inside) {
+          event.preventDefault();
+          editor.chain().focus().toggleList(key === '7' ? 'orderedList' : 'bulletList', 'listItem').run();
+          return;
+        }
+        if (!event.shiftKey && key === 'enter' && inside) {
+          event.preventDefault();
+          insertFootnote(editor);
+        }
+      };
+
+      window.addEventListener('keydown', onKeyDown);
+      return () => window.removeEventListener('keydown', onKeyDown);
+    }, [editor, setFindMode, setShortcutsOpen]);
+
+    useEffect(() => {
+      if (!editor) return;
+      if (findMode) editor.commands.openFind();
+      else editor.commands.closeFind();
+    }, [editor, findMode]);
+
+    const closeFind = useCallback(() => {
+      setFindMode(null);
+      editor?.commands.focus();
+    }, [editor, setFindMode]);
+
     if (!editor) {
       return <div className="editor-skeleton" aria-hidden="true" />;
     }
 
     return (
-      <div className="editor-surface">
-        <Toolbar editor={editor} />
-        <div className="editor-scroll">
+      <div
+        ref={surfaceRef}
+        className={[
+          'editor-surface',
+          focusMode ? 'editor-surface--focus' : '',
+          isReadOnly ? 'editor-surface--readonly' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {!isReadOnly ? <Toolbar editor={editor} onOpenFind={setFindMode} /> : null}
+
+        <div className="editor-scroll" ref={scrollRef}>
           <EditorContent editor={editor} />
         </div>
+
+        {findMode ? (
+          <FindReplaceBar
+            editor={editor}
+            mode={findMode}
+            onModeChange={setFindMode}
+            onClose={closeFind}
+          />
+        ) : null}
+
+        <EditorStatusBar editor={editor} chapter={chapter} saveState={state} />
+
+        <SelectionMenu editor={editor} projectId={projectId} chapterId={chapter.id} />
+        <PendingPopover editor={editor} />
+        <CaptionPrompt editor={editor} />
+        <AcronymSuggestionPill editor={editor} />
+        <ContextualPicker editor={editor} projectId={projectId} />
+
+        <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       </div>
     );
   },

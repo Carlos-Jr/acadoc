@@ -1,9 +1,20 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyRequest } from 'fastify';
-import type { ChapterContent, Project, User } from '@acadoc/shared';
+import {
+  chapterOutline,
+  type ChapterContent,
+  type DocumentLanguage,
+  type ProjectRole,
+  type TemplateId,
+  type User,
+} from '@acadoc/shared';
 
-import { findProjectForUser } from '../db/projects.js';
-import { notFoundError, unauthorizedError } from '../http/errors.js';
+import {
+  findProjectAccess,
+  roleAtLeast,
+  type ProjectAccess,
+} from '../db/projects.js';
+import { forbiddenError, notFoundError, unauthorizedError } from '../http/errors.js';
 
 /** Usuário autenticado da requisição (os guards já validaram a sessão). */
 export function currentUser(request: FastifyRequest): User {
@@ -12,20 +23,31 @@ export function currentUser(request: FastifyRequest): User {
 }
 
 /**
- * Busca o projeto garantindo o isolamento por usuário: projeto inexistente e
- * projeto de outro usuário produzem o mesmo 404.
+ * Autorização centralizada por projeto.
+ *
+ * Projeto inexistente, projeto de outro usuário e usuário sem vínculo geram o
+ * mesmo 404 (não revelamos a existência de projetos alheios). Quando o vínculo
+ * existe mas o papel é insuficiente, responde 403.
  */
-export function requireOwnedProject(
+export function loadProjectForUser(
   db: DatabaseSync,
   projectId: string,
-  userId: string,
-): Project {
-  const project = findProjectForUser(db, projectId, userId);
-  if (!project) throw notFoundError('Projeto não encontrado.');
-  return project;
+  user: User,
+  minRole: ProjectRole = 'reviewer',
+): ProjectAccess {
+  const access = findProjectAccess(db, projectId, user.id);
+  if (!access) throw notFoundError('Projeto não encontrado.');
+  if (!roleAtLeast(access.role, minRole)) {
+    throw forbiddenError(
+      minRole === 'owner'
+        ? 'Apenas o dono do projeto pode realizar esta ação.'
+        : 'Seu acesso a este projeto não permite esta ação.',
+    );
+  }
+  return access;
 }
 
-/** Conteúdo inicial de um capítulo: título de nível 1 e parágrafo vazio. */
+/** Conteúdo inicial de um capítulo: título de nível 1 e um parágrafo vazio. */
 export function initialChapterContent(title: string): ChapterContent {
   return {
     type: 'doc',
@@ -38,4 +60,21 @@ export function initialChapterContent(title: string): ChapterContent {
       { type: 'paragraph' },
     ],
   };
+}
+
+/**
+ * Estrutura guiada de um capítulo novo (seções sugeridas e dicas de escrita).
+ * A implementação é a de `@acadoc/shared`, fonte única para editor e servidor.
+ */
+export function chapterOutlineContent(
+  template: TemplateId,
+  title: string,
+  language: DocumentLanguage = 'pt-BR',
+): ChapterContent {
+  const build: (
+    template: TemplateId,
+    title: string,
+    language?: DocumentLanguage,
+  ) => ChapterContent = chapterOutline;
+  return build(template, title, language);
 }

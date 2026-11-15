@@ -35,6 +35,7 @@ export function ProjectIndexSync({ projectId, chapters }: ProjectIndexSyncProps)
       chapterId: chapter.id,
       chapterTitle: chapter.title,
       included: chapter.included,
+      kind: chapter.kind,
       content:
         liveChapter?.chapterId === chapter.id
           ? liveChapter.content

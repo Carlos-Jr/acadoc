@@ -92,6 +92,160 @@ const MIGRATIONS: Migration[] = [
       CREATE INDEX idx_compile_jobs_project_status ON compile_jobs(project_id, status);
     `,
   },
+  {
+    version: 2,
+    name: 'tipos_de_secao_e_versoes',
+    sql: `
+      ALTER TABLE chapters ADD COLUMN kind TEXT NOT NULL DEFAULT 'chapter';
+      ALTER TABLE chapters ADD COLUMN word_goal INTEGER;
+      ALTER TABLE chapters ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+      UPDATE chapters
+         SET kind = 'chapter'
+       WHERE kind NOT IN ('chapter', 'appendix', 'annex');
+
+      CREATE TABLE chapter_versions (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        chapter_id TEXT NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+        source TEXT NOT NULL CHECK (source IN ('auto', 'manual')),
+        label TEXT,
+        title TEXT NOT NULL,
+        word_count INTEGER NOT NULL,
+        content TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX idx_chapter_versions_chapter ON chapter_versions(chapter_id, created_at);
+      CREATE INDEX idx_chapter_versions_project ON chapter_versions(project_id);
+    `,
+  },
+  {
+    version: 3,
+    name: 'siglas_compartilhamento_e_comentarios',
+    sql: `
+      CREATE TABLE acronyms (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        key TEXT NOT NULL,
+        long TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE (project_id, key)
+      );
+      CREATE INDEX idx_acronyms_project_id ON acronyms(project_id);
+
+      CREATE TABLE project_members (
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        role TEXT NOT NULL CHECK (role IN ('editor', 'reviewer')),
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (project_id, user_id)
+      );
+      CREATE INDEX idx_project_members_user_id ON project_members(user_id);
+
+      CREATE TABLE comments (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        chapter_id TEXT NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+        author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        anchor_quote TEXT NOT NULL,
+        anchor_prefix TEXT NOT NULL,
+        anchor_suffix TEXT NOT NULL,
+        body TEXT NOT NULL,
+        resolved INTEGER NOT NULL DEFAULT 0 CHECK (resolved IN (0, 1)),
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX idx_comments_project_chapter ON comments(project_id, chapter_id);
+      CREATE INDEX idx_comments_author_id ON comments(author_id);
+
+      CREATE TABLE comment_replies (
+        id TEXT PRIMARY KEY,
+        comment_id TEXT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+        author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX idx_comment_replies_comment ON comment_replies(comment_id, created_at);
+    `,
+  },
+  {
+    version: 4,
+    name: 'anexos_da_bibliografia',
+    sql: `
+      ALTER TABLE bib_entries ADD COLUMN attachment_filename TEXT;
+      ALTER TABLE bib_entries ADD COLUMN attachment_size INTEGER;
+      ALTER TABLE bib_entries ADD COLUMN attachment_uploaded_at TEXT;
+    `,
+  },
+  {
+    version: 5,
+    name: 'estatisticas_de_escrita',
+    sql: `
+      CREATE TABLE writing_days (
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        date TEXT NOT NULL,
+        words INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (project_id, user_id, date)
+      );
+      CREATE INDEX idx_writing_days_project_user ON writing_days(project_id, user_id, date);
+
+      CREATE TABLE writing_goals (
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        daily_goal INTEGER,
+        PRIMARY KEY (project_id, user_id)
+      );
+    `,
+  },
+  {
+    version: 6,
+    name: 'historico_do_projeto',
+    sql: `
+      -- O histórico por capítulo foi substituído pelo histórico do projeto.
+      DROP TABLE IF EXISTS chapter_versions;
+
+      -- Exclusão lógica: o arquivo só é removido pela poda, quando nenhum
+      -- ponto retido do histórico o referencia.
+      ALTER TABLE images ADD COLUMN deleted_at TEXT;
+
+      -- Armazenamento endereçado por conteúdo: JSON canônico + SHA-256.
+      CREATE TABLE blobs (
+        hash TEXT PRIMARY KEY,
+        data TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE commits (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        trigger TEXT NOT NULL CHECK (trigger IN ('idle', 'switch', 'leave', 'compile', 'manual', 'restore', 'auto')),
+        label TEXT,
+        created_at TEXT NOT NULL,
+        tree_hash TEXT NOT NULL,
+        parent_id TEXT REFERENCES commits(id) ON DELETE SET NULL,
+        total_words INTEGER NOT NULL DEFAULT 0,
+        changes_json TEXT NOT NULL DEFAULT '[]',
+        settings_changed INTEGER NOT NULL DEFAULT 0 CHECK (settings_changed IN (0, 1)),
+        bib_changed INTEGER NOT NULL DEFAULT 0 CHECK (bib_changed IN (0, 1))
+      );
+      CREATE INDEX idx_commits_project_created ON commits(project_id, created_at DESC);
+      CREATE INDEX idx_commits_parent ON commits(parent_id);
+    `,
+  },
+  {
+    version: 7,
+    name: 'configuracoes_do_sistema',
+    sql: `
+      -- Preferências administrativas (por exemplo, as do Assistente de escrita).
+      -- Segredos são guardados criptografados; nunca em texto puro.
+      CREATE TABLE app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT,
+        updated_at TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 /** Versão mais recente conhecida pelo código. */

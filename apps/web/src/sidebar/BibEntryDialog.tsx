@@ -1,18 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { BibEntry, BibEntryInput, BibEntryType } from '@acadoc/shared';
+import type { BibEntry, BibEntryInput, BibEntryType, CitationStyle } from '@acadoc/shared';
 import { Button, Dialog, Select, TextArea, TextField } from '../ui';
 import { BIB_TYPE_OPTIONS, bibFieldsFor } from '../lib/bib';
 import { citationKey, slugify } from '../lib/labels';
+import { formatReference } from './referenceFormat';
 
 export interface BibEntryDialogProps {
   open: boolean;
   mode: 'create' | 'edit';
   entry?: BibEntry | null;
+  /** Estilo do projeto, usado na pré-visualização da referência. */
+  citationStyle?: CitationStyle;
   onClose: () => void;
   onSubmit: (input: BibEntryInput) => Promise<void>;
 }
 
-export function BibEntryDialog({ open, mode, entry = null, onClose, onSubmit }: BibEntryDialogProps) {
+export function BibEntryDialog({
+  open,
+  mode,
+  entry = null,
+  citationStyle = 'abnt',
+  onClose,
+  onSubmit,
+}: BibEntryDialogProps) {
   const [key, setKey] = useState('');
   const [type, setType] = useState<BibEntryType>('article');
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -29,6 +39,11 @@ export function BibEntryDialog({ open, mode, entry = null, onClose, onSubmit }: 
   }, [open, entry]);
 
   const definitions = useMemo(() => bibFieldsFor(type), [type]);
+  const hasData = Boolean(fields.title?.trim() || fields.author?.trim());
+  const preview = useMemo(
+    () => (hasData ? formatReference({ type, fields }, citationStyle) : ''),
+    [hasData, type, fields, citationStyle],
+  );
 
   const suggestKey = () => {
     setKey(citationKey(fields.author ?? '', fields.year ?? '', fields.title ?? ''));
@@ -124,6 +139,13 @@ export function BibEntryDialog({ open, mode, entry = null, onClose, onSubmit }: 
               />
             ),
           )}
+        </div>
+
+        <div className="reference-preview" aria-label="Referência formatada">
+          <span className="reference-preview__label">Como sairá nas referências</span>
+          <p className="reference-preview__text">
+            {preview || 'Preencha os dados para ver a referência formatada.'}
+          </p>
         </div>
 
         {error ? (

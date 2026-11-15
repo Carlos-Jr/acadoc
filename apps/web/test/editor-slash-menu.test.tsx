@@ -1,0 +1,109 @@
+import { describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import type { Editor } from '@tiptap/core';
+import { EditorHarness, cursorRect } from './editorHarness';
+
+function renderEditor(content?: Parameters<typeof EditorHarness>[0]['content']) {
+  let editor: Editor | null = null;
+  render(
+    <EditorHarness
+      content={content}
+      onReady={(instance) => {
+        editor = instance;
+      }}
+    />,
+  );
+  if (!editor) throw new Error('O editor não foi criado.');
+  return editor as Editor;
+}
+
+describe('menu de comandos "/"', () => {
+  it('abre imediatamente ao digitar "/" e lista os comandos com descrição', async () => {
+    const editor = renderEditor();
+
+    act(() => {
+      editor.commands.insertContent('/');
+    });
+
+    expect(await screen.findByRole('listbox', { name: 'Inserir elemento' })).toBeInTheDocument();
+    expect(screen.getByText('fórmula numerada em destaque')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'cita uma seção, figura, tabela ou equação com número automático',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('observação no pé da página')).toBeInTheDocument();
+    expect(screen.getByText('Texto', { selector: '.slash-menu__group-label' })).toBeInTheDocument();
+    expect(screen.getByText('Inserir', { selector: '.slash-menu__group-label' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Acadêmico', { selector: '.slash-menu__group-label' }),
+    ).toBeInTheDocument();
+  });
+
+  it('filtra pelo texto digitado depois da barra', async () => {
+    const editor = renderEditor();
+
+    act(() => {
+      editor.commands.insertContent('/');
+    });
+    act(() => {
+      editor.commands.insertContent('eq');
+    });
+
+    await screen.findByRole('listbox', { name: 'Inserir elemento' });
+    expect(screen.getByText('fórmula numerada em destaque')).toBeInTheDocument();
+    expect(screen.queryByText('observação no pé da página')).not.toBeInTheDocument();
+  });
+
+  it('posiciona o menu junto ao cursor, logo abaixo da linha', async () => {
+    // jsdom não calcula layout: informa as dimensões da janela para o
+    // posicionamento (o navegador faz isso sozinho).
+    Object.defineProperty(document.documentElement, 'clientWidth', {
+      configurable: true,
+      value: 1024,
+    });
+    Object.defineProperty(document.documentElement, 'clientHeight', {
+      configurable: true,
+      value: 768,
+    });
+
+    const editor = renderEditor();
+    const coords = vi
+      .spyOn(editor.view, 'coordsAtPos')
+      .mockReturnValue(cursorRect(100, 200) as never);
+
+    act(() => {
+      editor.commands.insertContent('/');
+    });
+
+    const menu = await screen.findByRole('listbox', { name: 'Inserir elemento' });
+    await waitFor(() => {
+      expect(menu.style.left).toBe('100px');
+    });
+    // Rect termina em 218; o menu abre 6px abaixo.
+    expect(menu.style.top).toBe('224px');
+    expect(coords).toHaveBeenCalled();
+  });
+
+  it('insere uma nota de rodapé ao escolher o comando', async () => {
+    const editor = renderEditor();
+
+    act(() => {
+      editor.commands.insertContent('/');
+    });
+    act(() => {
+      editor.commands.insertContent('nota');
+    });
+    await screen.findByRole('listbox', { name: 'Inserir elemento' });
+
+    act(() => {
+      editor.view.dom.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+    });
+
+    const json = editor.getJSON();
+    const types = JSON.stringify(json);
+    expect(types).toContain('"footnote"');
+  });
+});

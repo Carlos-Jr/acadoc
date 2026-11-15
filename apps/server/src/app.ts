@@ -18,6 +18,17 @@ import { registerProjectsRoutes } from './routes/projects.js';
 import { registerChaptersRoutes } from './routes/chapters.js';
 import { registerBibRoutes } from './routes/bib.js';
 import { registerCompileRoutes } from './routes/compile.js';
+import { registerAcronymsRoutes } from './routes/acronyms.js';
+import { registerMembersRoutes } from './routes/members.js';
+import { registerCommentsRoutes } from './routes/comments.js';
+import { registerStatsRoutes } from './routes/stats.js';
+import { registerDoiRoutes } from './routes/doi.js';
+import { registerExportRoutes } from './routes/export.js';
+import { registerAttachmentRoutes } from './routes/attachments.js';
+import { registerAssistantRoutes } from './routes/assistant.js';
+import { registerHistoryRoutes } from './routes/history.js';
+import { registerAssistantAdminRoutes } from './assistant/admin-routes.js';
+import { createAssistantSettingsStore } from './assistant/settings.js';
 
 export type NotFoundHandler = (request: FastifyRequest, reply: FastifyReply) => void;
 
@@ -54,6 +65,9 @@ export async function buildApp({
 
   const guards = createGuards(db, config);
   const limiter = new LoginRateLimiter(5, 60_000);
+  // Configuração efetiva do Assistente (banco > ambiente > padrões), com cache
+  // em memória invalidado a cada PUT do administrador.
+  const assistantSettings = createAssistantSettingsStore({ db, config });
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof HttpError) {
@@ -99,10 +113,29 @@ export async function buildApp({
   registerAuthRoutes(app, { db, config, limiter, guards });
   registerUsersRoutes(app, { db, config, guards });
   registerProjectsRoutes(app, { db, config, guards });
-  registerChaptersRoutes(app, { db, guards });
+  registerChaptersRoutes(app, { db, config, guards });
+  registerHistoryRoutes(app, { db, config, guards });
   registerBibRoutes(app, { db, guards });
   registerImagesRoutes(app, { db, config, guards });
   registerCompileRoutes(app, { db, config, guards });
+  registerAcronymsRoutes(app, { db, guards });
+  registerMembersRoutes(app, { db, guards });
+  registerCommentsRoutes(app, { db, guards });
+  registerStatsRoutes(app, { db, guards });
+  const projectScopedDeps = { db, config, guards };
+  registerAssistantRoutes(app, {
+    db,
+    config,
+    guards,
+    settings: assistantSettings,
+  });
+  registerAssistantAdminRoutes(app, {
+    guards,
+    store: assistantSettings,
+  });
+  registerDoiRoutes(app, projectScopedDeps);
+  registerExportRoutes(app, projectScopedDeps);
+  registerAttachmentRoutes(app, projectScopedDeps);
 
   return app;
 }

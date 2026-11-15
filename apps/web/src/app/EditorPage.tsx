@@ -10,17 +10,39 @@ import {
   useImages,
   useProject,
 } from '../api/hooks';
+import { useComments } from '../api/comments';
+import { useAuth } from './AuthContext';
 import { GeneratePdfDialog } from '../dialogs/GeneratePdfDialog';
 import { SettingsDialog } from '../dialogs/SettingsDialog';
+import { ShareDialog } from '../dialogs/ShareDialog';
 import { ChapterEditor, type ChapterEditorHandle } from '../editor/ChapterEditor';
 import { ProjectIndexSync } from '../editor/ProjectIndexSync';
 import type { SaveState } from '../editor/useChapterAutosave';
 import { useProjectData } from '../editor/projectStore';
-import { useMediaQuery } from '../lib/useMediaQuery';
+import { HistoryProvider } from '../history/index';
 import { Sidebar } from '../sidebar/Sidebar';
+import {
+  FOCUS_MODE_EVENT,
+  OPEN_READER_EVENT,
+  OPEN_SHARE_EVENT,
+  openHistory,
+} from '../sidebar/events';
+import { FocusBar } from '../sidebar/FocusBar';
+import { ReferenceReader } from '../sidebar/ReferenceReader';
+import { useProjectContents, useProjectUsage } from '../sidebar/projectUsage';
+import { getUiState, useUiStore } from '../sidebar/uiStore';
 import { Button } from '../ui';
 import { AppHeader } from './AppHeader';
 import { LoadingScreen } from './LoadingScreen';
+
+/** Ação fixa do atalho de recolher/expandir o painel (Ctrl+\). */
+function isTogglePanelShortcut(event: KeyboardEvent): boolean {
+  return (event.ctrlKey || event.metaKey) && !event.altKey && (event.key === '\\' || event.code === 'Backslash');
+}
+
+function isFocusShortcut(event: KeyboardEvent): boolean {
+  return (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'f';
+}
 
 export function EditorPage() {
   const { id: projectId } = useParams<{ id: string }>();
@@ -28,7 +50,7 @@ export function EditorPage() {
   const chaptersQuery = useChapters(projectId);
   const imagesQuery = useImages(projectId);
   const bibliographyQuery = useBibliography(projectId);
-  const compactLayout = useMediaQuery('(max-width: 900px)');
+  const { user } = useAuth();
 
   const [activeChapterId, setActiveChapterId] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
@@ -37,11 +59,22 @@ export function EditorPage() {
   const [settingsTab, setSettingsTab] = useState('modelo');
   const [pdfOpen, setPdfOpen] = useState(false);
   const [preparingPdf, setPreparingPdf] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [readerBibId, setReaderBibId] = useState<string | null>(null);
   const chapterRef = useRef<ChapterEditorHandle | null>(null);
+
+  const focusMode = useUiStore((state) => state.focusMode);
+  const typewriter = useUiStore((state) => state.typewriter);
+  const setFocusMode = useUiStore((state) => state.setFocusMode);
+  const toggleFocusMode = useUiStore((state) => state.toggleFocusMode);
+  const toggleCollapsed = useUiStore((state) => state.toggleCollapsed);
 
   const chapters = chaptersQuery.data ?? [];
   const chapterQuery = useChapter(projectId, activeChapterId);
+  const commentsQuery = useComments(projectId);
+
+  const documents = useProjectContents(projectId, chapters);
+  const usage = useProjectUsage(chapters, documents);
 
   const setProject = useProjectData((state) => state.setProject);
   const setImages = useProjectData((state) => state.setImages);
@@ -67,18 +100,22 @@ export function EditorPage() {
 
   useEffect(() => () => clearProjectData(), [clearProjectData]);
 
+  // O editor lê o modo foco e a linha centralizada pela classe no <body>.
   useEffect(() => {
-    if (!compactLayout) setSidebarOpen(false);
-  }, [compactLayout]);
+    document.body.classList.toggle('focus-mode', focusMode);
+  }, [focusMode]);
 
   useEffect(() => {
-    if (!sidebarOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSidebarOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [sidebarOpen]);
+    document.body.classList.toggle('typewriter', typewriter);
+  }, [typewriter]);
+
+  useEffect(
+    () => () => {
+      document.body.classList.remove('focus-mode');
+      document.body.classList.remove('typewriter');
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!chaptersQuery.data) return;
@@ -89,16 +126,58 @@ export function EditorPage() {
     });
   }, [chaptersQuery.data]);
 
-  const handleSelectChapter = useCallback(
-    async (chapterId: string) => {
-      if (chapterId === activeChapterId) {
-        setSidebarOpen(false);
+  // Atalhos: Ctrl+\ recolhe/expande o painel; Ctrl+Shift+F alterna o modo foco; Esc sai dele.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTogglePanelShortcut(event)) {
+        event.preventDefault();
+        toggleCollapsed();
         return;
       }
+      if (isFocusShortcut(event)) {
+        event.preventDefault();
+        toggleFocusMode();
+        return;
+      }
+      if (event.key === 'Escape' && getUiState().focusMode) {
+        event.preventDefault();
+        setFocusMode(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [setFocusMode, toggleCollapsed, toggleFocusMode]);
+
+  // Eventos disparados por outros módulos (cabeçalho, comando /foco, editor).
+  useEffect(() => {
+    const onFocusMode = (event: Event) => {
+      const detail = (event as CustomEvent<{ on?: boolean }>).detail;
+      setFocusMode(Boolean(detail?.on));
+    };
+    const onOpenReader = (event: Event) => {
+      const detail = (event as CustomEvent<{ bibId?: string }>).detail;
+      if (detail?.bibId) setReaderBibId(detail.bibId);
+    };
+    const onOpenShare = () => setShareOpen(true);
+
+    window.addEventListener(FOCUS_MODE_EVENT, onFocusMode);
+    window.addEventListener(OPEN_READER_EVENT, onOpenReader);
+    window.addEventListener(OPEN_SHARE_EVENT, onOpenShare);
+    return () => {
+      window.removeEventListener(FOCUS_MODE_EVENT, onFocusMode);
+      window.removeEventListener(OPEN_READER_EVENT, onOpenReader);
+      window.removeEventListener(OPEN_SHARE_EVENT, onOpenShare);
+    };
+  }, [setFocusMode]);
+
+  const handleSelectChapter = useCallback(
+    async (chapterId: string) => {
+      if (chapterId === activeChapterId) return;
       setSaveState('saved');
+      // O salvamento pendente termina antes da troca: o histórico cria o ponto
+      // 'switch' já com o conteúdo novo gravado.
       await chapterRef.current?.flush();
       setActiveChapterId(chapterId);
-      setSidebarOpen(false);
     },
     [activeChapterId],
   );
@@ -150,41 +229,42 @@ export function EditorPage() {
   const project = projectQuery.data;
   if (!project) return <LoadingScreen label="Abrindo o projeto…" />;
 
-  return (
-    <div className="editor-page">
+  const canWrite = project.role !== 'reviewer';
+  const canModerate = project.role === 'owner';
+  const bibliography = bibliographyQuery.data ?? [];
+  const readerEntry =
+    readerBibId !== null ? bibliography.find((entry) => entry.id === readerBibId) ?? null : null;
+  const activeChapter = chapterQuery.data ?? null;
+  const words = activeChapterId ? (usage.words.get(activeChapterId) ?? 0) : 0;
+
+  const page = (
+    <div className={['editor-page', focusMode ? 'editor-page--focus' : ''].filter(Boolean).join(' ')}>
       <AppHeader
         saveState={saveState}
         onRetrySave={() => void chapterRef.current?.flush()}
         onOpenSettings={() => openSettings('modelo')}
         onGeneratePdf={() => void handleGeneratePdf()}
         generatingPdf={preparingPdf}
-        onToggleSidebar={() => setSidebarOpen((open) => !open)}
-        sidebarOpen={sidebarOpen}
         breadcrumb={<span className="app-header__project">{project.title}</span>}
       />
 
       <div className="editor-layout">
-        {compactLayout && sidebarOpen ? (
-          <button
-            type="button"
-            className="sidebar-backdrop"
-            aria-label="Fechar menu lateral"
-            onClick={() => setSidebarOpen(false)}
-          />
-        ) : null}
-
         <Sidebar
           projectId={project.id}
           projectTitle={project.title}
           chapters={chapters}
           activeChapterId={activeChapterId}
+          activeContent={activeChapter?.content ?? null}
           onSelectChapter={(chapterId) => void handleSelectChapter(chapterId)}
           images={imagesQuery.data ?? []}
-          bibliography={bibliographyQuery.data ?? []}
-          editor={editor}
-          drawerOpen={sidebarOpen}
-          onCloseDrawer={() => setSidebarOpen(false)}
-          inert={compactLayout && !sidebarOpen}
+          bibliography={bibliography}
+          usage={usage}
+          citationStyle={project.settings.citationStyle}
+          comments={commentsQuery.data ?? []}
+          currentUserId={user?.id ?? null}
+          canWrite={canWrite}
+          canModerate={canModerate}
+          onOpenHistory={openHistory}
         />
 
         <main className="editor-main">
@@ -193,7 +273,7 @@ export function EditorPage() {
               <div className="editor-empty">
                 <FileText size={28} aria-hidden="true" />
                 <h2>Nenhum documento ainda</h2>
-                <p>Use o botão + na seção Documentos para criar o primeiro capítulo.</p>
+                <p>Use o botão + no painel Documentos para criar o primeiro capítulo.</p>
               </div>
             ) : !activeChapterId || chapterQuery.isLoading ? (
               <div className="editor-loading">
@@ -218,7 +298,22 @@ export function EditorPage() {
             )}
           </div>
         </main>
+
+        {readerEntry ? (
+          <ReferenceReader
+            key={readerEntry.id}
+            projectId={project.id}
+            entry={readerEntry}
+            onClose={() => setReaderBibId(null)}
+          />
+        ) : null}
       </div>
+
+      <FocusBar
+        chapterId={activeChapterId}
+        words={words}
+        onExit={() => setFocusMode(false)}
+      />
 
       <ProjectIndexSync projectId={project.id} chapters={chapters} />
 
@@ -228,6 +323,13 @@ export function EditorPage() {
         chapters={chapters}
         initialTab={settingsTab}
         onClose={() => setSettingsOpen(false)}
+      />
+
+      <ShareDialog
+        open={shareOpen}
+        projectId={project.id}
+        canManage={canModerate}
+        onClose={() => setShareOpen(false)}
       />
 
       <GeneratePdfDialog
@@ -241,5 +343,13 @@ export function EditorPage() {
         onClose={() => setPdfOpen(false)}
       />
     </div>
+  );
+
+  const HistoryWrapper = HistoryProvider;
+  if (!HistoryWrapper) return page;
+  return (
+    <HistoryWrapper projectId={project.id} activeChapterId={activeChapterId}>
+      {page}
+    </HistoryWrapper>
   );
 }

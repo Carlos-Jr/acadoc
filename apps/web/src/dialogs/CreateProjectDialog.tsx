@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { TemplateId } from '@acadoc/shared';
-import { TEMPLATE_LABELS } from '@acadoc/shared';
+import type { DocumentLanguage, TemplateId } from '@acadoc/shared';
+import { LANGUAGE_LABELS, TEMPLATE_LABELS } from '@acadoc/shared';
 import { useNavigate } from 'react-router';
 import { errorMessage } from '../api/client';
 import { useCreateProject } from '../api/hooks';
-import { Button, Dialog, TextField } from '../ui';
+import { Button, Dialog, Select, TextField } from '../ui';
 
 const DESCRIPTIONS: Record<TemplateId, string> = {
   artigo: 'Ideal para artigos e trabalhos curtos.',
@@ -23,12 +23,14 @@ export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps)
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const [template, setTemplate] = useState<TemplateId>('artigo');
+  const [language, setLanguage] = useState<DocumentLanguage>('pt-BR');
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!open) return;
     setTitle('');
     setTemplate('artigo');
+    setLanguage('pt-BR');
     setError('');
     createProject.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -40,7 +42,7 @@ export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps)
       return;
     }
     createProject.mutate(
-      { title: title.trim(), template },
+      { title: title.trim(), template, language },
       {
         onSuccess: (project) => {
           onClose();
@@ -109,6 +111,17 @@ export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps)
             })}
           </div>
         </fieldset>
+
+        <Select
+          label="Idioma do documento"
+          hint="Define o idioma dos títulos, do resumo principal e dos rótulos gerados no PDF. A interface do Acadoc continua em português."
+          value={language}
+          options={(Object.keys(LANGUAGE_LABELS) as DocumentLanguage[]).map((id) => ({
+            value: id,
+            label: LANGUAGE_LABELS[id],
+          }))}
+          onChange={(event) => setLanguage(event.target.value as DocumentLanguage)}
+        />
       </div>
     </Dialog>
   );

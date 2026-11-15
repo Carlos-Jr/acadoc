@@ -19,7 +19,9 @@ export interface TestContext {
   close: () => Promise<void>;
 }
 
-export async function createTestContext(): Promise<TestContext> {
+export async function createTestContext(
+  env: Record<string, string> = {},
+): Promise<TestContext> {
   const dataDir = await mkdtemp(path.join(tmpdir(), 'acadoc-test-'));
   const config = loadConfig({
     NODE_ENV: 'test',
@@ -27,6 +29,7 @@ export async function createTestContext(): Promise<TestContext> {
     ADMIN_USERNAME: 'admin',
     ADMIN_PASSWORD: 'admin1234',
     PORT: '0',
+    ...env,
   } as NodeJS.ProcessEnv);
 
   const db = openDatabase(path.join(dataDir, 'acadoc.db'));
@@ -121,6 +124,7 @@ export async function createUserViaAdmin(
 export interface CreateProjectOptions {
   title?: string;
   template?: TemplateId;
+  language?: 'pt-BR' | 'en';
 }
 
 export async function createProject(
@@ -135,6 +139,7 @@ export async function createProject(
     payload: {
       title: options.title ?? 'Projeto de teste',
       template: options.template ?? 'tcc',
+      ...(options.language ? { language: options.language } : {}),
     },
   });
   if (response.statusCode !== 201) {

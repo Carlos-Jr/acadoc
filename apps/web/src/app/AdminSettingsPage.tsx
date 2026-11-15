@@ -1,0 +1,367 @@
+/**
+ * Página "Configurações do sistema" (somente administrador).
+ *
+ * Hoje reúne as opções do Assistente de escrita: ligar/desligar, chave da API
+ * (guardada de forma criptografada no servidor), modelos de texto e visão,
+ * endereço da API (avançado) e limite por usuário por hora.
+ */
+import { useEffect, useState } from 'react';
+import { NavLink } from 'react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AdminSettings, AssistantAdminSettings } from '@acadoc/shared';
+import { CheckCircle2, KeyRound, XCircle } from 'lucide-react';
+import { errorMessage } from '../api/client';
+import { Button, TextField, Toggle, useToast } from '../ui';
+import {
+  fetchAdminSettings,
+  saveAdminSettings,
+  testAssistantConnection,
+  type ConnectionTestResult,
+} from '../assistant/adminClient';
+import { assistantStatusKey, refreshAssistantStatus } from '../assistant/status';
+import { AppHeader } from './AppHeader';
+import '../styles/assistant.css';
+
+export const DEFAULT_ASSISTANT_BASE_URL = 'https://api.deepseek.com';
+export const DEFAULT_ASSISTANT_MODEL = 'deepseek-flash';
+
+export type AdminSection = 'usuarios' | 'configuracoes';
+
+export interface AdminNavProps {
+  active: AdminSection;
+}
+
+/** Abas da administração, compartilhadas pelas páginas de usuários e configurações. */
+export function AdminNav({ active }: AdminNavProps) {
+  return (
+    <nav className="admin-nav" aria-label="Administração">
+      <NavLink
+        to="/admin/usuarios"
+        className={({ isActive }) =>
+          ['admin-nav__link', isActive || active === 'usuarios' ? 'admin-nav__link--active' : '']
+            .filter(Boolean)
+            .join(' ')
+        }
+        aria-current={active === 'usuarios' ? 'page' : undefined}
+      >
+        Usuários
+      </NavLink>
+      <NavLink
+        to="/admin/configuracoes"
+        className={({ isActive }) =>
+          ['admin-nav__link', isActive || active === 'configuracoes' ? 'admin-nav__link--active' : '']
+            .filter(Boolean)
+            .join(' ')
+        }
+        aria-current={active === 'configuracoes' ? 'page' : undefined}
+      >
+        Configurações
+      </NavLink>
+    </nav>
+  );
+}
+
+interface FormState {
+  enabled: boolean;
+  baseUrl: string;
+  model: string;
+  visionModel: string;
+  ratePerHour: string;
+}
+
+function formFromSettings(settings: AssistantAdminSettings): FormState {
+  return {
+    enabled: settings.enabled,
+    baseUrl: settings.baseUrl || DEFAULT_ASSISTANT_BASE_URL,
+    model: settings.model || DEFAULT_ASSISTANT_MODEL,
+    visionModel: settings.visionModel || DEFAULT_ASSISTANT_MODEL,
+    ratePerHour: String(settings.ratePerHour || 60),
+  };
+}
+
+const SETTINGS_KEY = ['admin', 'settings'] as const;
+
+export function AdminSettingsPage() {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const settingsQuery = useQuery({ queryKey: SETTINGS_KEY, queryFn: fetchAdminSettings });
+
+  const [form, setForm] = useState<FormState | null>(null);
+  const [keyInput, setKeyInput] = useState('');
+  const [editingKey, setEditingKey] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const [validationError, setValidationError] = useState('');
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
+
+  useEffect(() => {
+    if (settingsQuery.data) setForm(formFromSettings(settingsQuery.data.assistant));
+  }, [settingsQuery.data]);
+
+  const saveMutation = useMutation({
+    mutationFn: saveAdminSettings,
+    onSuccess: (settings) => {
+      queryClient.setQueryData(SETTINGS_KEY, settings);
+      setKeyInput('');
+      setEditingKey(false);
+      setFeedback({ ok: true, message: 'Configurações salvas.' });
+      toast.push('Configurações salvas.');
+      // Os botões do Assistente no editor aparecem/somem sem recarregar.
+      void queryClient.invalidateQueries({ queryKey: assistantStatusKey });
+      void refreshAssistantStatus();
+    },
+    onError: (error) => {
+      setFeedback({ ok: false, message: errorMessage(error) });
+    },
+  });
+
+  const removeKeyMutation = useMutation({
+    mutationFn: () => saveAdminSettings({ assistant: { apiKey: null } }),
+    onSuccess: (settings) => {
+      queryClient.setQueryData(SETTINGS_KEY, settings);
+      setFeedback({ ok: true, message: 'Chave da API removida.' });
+      toast.push('Chave da API removida.');
+      void queryClient.invalidateQueries({ queryKey: assistantStatusKey });
+      void refreshAssistantStatus();
+    },
+    onError: (error) => {
+      setFeedback({ ok: false, message: errorMessage(error) });
+    },
+  });
+
+  const settings = settingsQuery.data;
+  const saving = saveMutation.isPending || removeKeyMutation.isPending;
+
+  const handleSave = () => {
+    if (!form) return;
+    setFeedback(null);
+    setValidationError('');
+
+    const rate = Number.parseInt(form.ratePerHour, 10);
+    if (!Number.isFinite(rate) || rate <= 0) {
+      setValidationError('Informe um limite de solicitações por hora maior que zero.');
+      return;
+    }
+    if (!form.model.trim()) {
+      setValidationError('Informe o modelo de texto.');
+      return;
+    }
+    if (!form.visionModel.trim()) {
+      setValidationError('Informe o modelo de visão.');
+      return;
+    }
+
+    saveMutation.mutate({
+      assistant: {
+        enabled: form.enabled,
+        baseUrl: form.baseUrl.trim() || DEFAULT_ASSISTANT_BASE_URL,
+        model: form.model.trim(),
+        visionModel: form.visionModel.trim(),
+        ratePerHour: rate,
+        ...(keyInput.trim() ? { apiKey: keyInput.trim() } : {}),
+      },
+    });
+  };
+
+  const handleTestConnection = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const key = keyInput.trim();
+      const result = await testAssistantConnection(key || undefined);
+      setTestResult(result);
+    } catch (error) {
+      setTestResult({ ok: false, message: errorMessage(error) });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  return (
+    <div className="page-shell">
+      <AppHeader />
+      <main className="page-content">
+        <AdminNav active="configuracoes" />
+        <div className="page-heading">
+          <div>
+            <h1>Configurações do sistema</h1>
+            <p>Defina como o Acadoc usa o Assistente de escrita.</p>
+          </div>
+        </div>
+
+        {settingsQuery.isLoading ? (
+          <p className="empty-note">Carregando configurações…</p>
+        ) : settingsQuery.isError ? (
+          <div className="empty-state">
+            <p>{errorMessage(settingsQuery.error, 'Não foi possível carregar as configurações.')}</p>
+            <Button variant="outline" onClick={() => void settingsQuery.refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
+        ) : settings && form ? (
+          <section className="admin-panel" aria-label="Assistente de escrita">
+            <div className="admin-panel__heading">
+              <h2>Assistente de escrita</h2>
+              <p>
+                O Assistente ajuda a revisar o texto e sugerir legendas. A chave da API fica
+                guardada no servidor e nunca é enviada ao navegador.
+              </p>
+            </div>
+
+            <Toggle
+              label="Ativado"
+              description="Mostra o botão ✦ no editor e habilita a sugestão de legendas e fórmulas."
+              checked={form.enabled}
+              onChange={(checked) => setForm({ ...form, enabled: checked })}
+            />
+
+            <div className="admin-field-group">
+              {settings.assistant.hasApiKey && !editingKey ? (
+                <div className="admin-key-row">
+                  <span className="admin-key-row__status">
+                    <KeyRound size={14} aria-hidden="true" /> Chave salva
+                    {settings.assistant.apiKeyHint ? ` (${settings.assistant.apiKeyHint})` : ''}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setEditingKey(true);
+                      setFeedback(null);
+                    }}
+                  >
+                    Trocar chave
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    loading={removeKeyMutation.isPending}
+                    onClick={() => {
+                      setFeedback(null);
+                      removeKeyMutation.mutate();
+                    }}
+                  >
+                    Remover chave
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <TextField
+                    label={settings.assistant.hasApiKey ? 'Nova chave da API' : 'Chave da API'}
+                    type="password"
+                    autoComplete="off"
+                    value={keyInput}
+                    onChange={(event) => {
+                      setKeyInput(event.target.value);
+                      setTestResult(null);
+                    }}
+                    hint="Ex.: sk-… — a chave é gravada criptografada no servidor."
+                  />
+                  {settings.assistant.hasApiKey ? (
+                    <div className="admin-actions">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setEditingKey(false);
+                          setKeyInput('');
+                        }}
+                      >
+                        Cancelar troca
+                      </Button>
+                    </div>
+                  ) : null}
+                </>
+              )}
+
+              <TextField
+                label="Modelo de texto"
+                value={form.model}
+                onChange={(event) => setForm({ ...form, model: event.target.value })}
+                hint={`Usado para revisar e continuar o texto. Padrão: ${DEFAULT_ASSISTANT_MODEL}.`}
+              />
+              <TextField
+                label="Modelo de visão"
+                value={form.visionModel}
+                onChange={(event) => setForm({ ...form, visionModel: event.target.value })}
+                hint={`Usado para sugerir legendas a partir da imagem. Padrão: ${DEFAULT_ASSISTANT_MODEL}.`}
+              />
+              <TextField
+                label="Limite por usuário por hora"
+                type="number"
+                min={1}
+                value={form.ratePerHour}
+                onChange={(event) => setForm({ ...form, ratePerHour: event.target.value })}
+                hint="Quantidade máxima de solicitações que cada pessoa pode fazer em uma hora."
+              />
+
+              <details className="admin-advanced">
+                <summary>Endereço da API (avançado)</summary>
+                <div className="admin-advanced__body">
+                  <TextField
+                    label="Endereço da API"
+                    value={form.baseUrl}
+                    onChange={(event) => setForm({ ...form, baseUrl: event.target.value })}
+                    hint={`Padrão: ${DEFAULT_ASSISTANT_BASE_URL}`}
+                  />
+                </div>
+              </details>
+            </div>
+
+            {validationError ? (
+              <p className="field__error" role="alert">
+                {validationError}
+              </p>
+            ) : null}
+
+            {feedback ? (
+              <p
+                className={[
+                  'admin-feedback',
+                  feedback.ok ? 'admin-feedback--ok' : 'admin-feedback--error',
+                ].join(' ')}
+                role={feedback.ok ? 'status' : 'alert'}
+              >
+                {feedback.ok ? (
+                  <CheckCircle2 size={15} aria-hidden="true" />
+                ) : (
+                  <XCircle size={15} aria-hidden="true" />
+                )}
+                {feedback.message}
+              </p>
+            ) : null}
+
+            <div className="admin-actions">
+              <Button variant="primary" onClick={handleSave} loading={saving}>
+                Salvar
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => void handleTestConnection()}
+                loading={testing}
+              >
+                Testar conexão
+              </Button>
+              {testResult ? (
+                <span
+                  className={[
+                    'admin-feedback',
+                    testResult.ok ? 'admin-feedback--ok' : 'admin-feedback--error',
+                  ].join(' ')}
+                  role="status"
+                >
+                  {testResult.ok ? (
+                    <CheckCircle2 size={15} aria-hidden="true" />
+                  ) : (
+                    <XCircle size={15} aria-hidden="true" />
+                  )}
+                  {testResult.message}
+                </span>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+      </main>
+    </div>
+  );
+}

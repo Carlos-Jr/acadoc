@@ -1,0 +1,419 @@
+/* Ferramentas de escrita: painéis, banco de frases, notas, estatísticas e revisão de estilo. */
+
+.writing-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.writing-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+}
+
+.writing-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text-strong);
+}
+
+.writing-panel__title svg {
+  color: #3d3d4b;
+}
+
+.writing-panel__count {
+  font-size: 12px;
+  color: var(--muted-soft);
+  white-space: nowrap;
+}
+
+.writing-panel__hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.writing-panel__status {
+  min-height: 16px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* --- Botão da revisão de estilo ------------------------------------------ */
+
+.style-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #3d3d4b;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.style-toggle:hover {
+  background: var(--bg-alt);
+}
+
+.style-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.style-toggle--active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.style-toggle--active:hover {
+  background: var(--accent-soft-strong);
+}
+
+/* --- Subscrição e dica da revisão de estilo ------------------------------ */
+
+.acadoc-style {
+  position: relative;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.acadoc-style--info {
+  text-decoration-color: #4f7cdb;
+}
+
+.acadoc-style--warning {
+  text-decoration-color: #c98a1b;
+}
+
+.acadoc-style:hover::after {
+  content: attr(data-style-tip);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 60;
+  width: max-content;
+  max-width: 340px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--text-strong);
+  color: #fdfdff;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-decoration: none;
+  white-space: normal;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+
+/* --- Banco de frases ------------------------------------------------------ */
+
+.phrasebank__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.phrasebank__search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--muted-soft);
+  pointer-events: none;
+}
+
+.phrasebank__search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 32px 0 32px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.phrasebank__search-input:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.phrasebank__search-clear {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.phrasebank__search-clear:hover {
+  background: var(--bg-alt);
+  color: var(--text-strong);
+}
+
+.phrasebank__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 560px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.phrasebank__group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.phrasebank__group-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.phrasebank__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phrasebank__phrase {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.phrasebank__phrase:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft-strong);
+}
+
+.phrasebank__phrase:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.phrasebank__gap {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+
+.phrasebank__empty {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-alt);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* --- Notas do capítulo ---------------------------------------------------- */
+
+.chapter-notes__field .field__textarea {
+  min-height: 220px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.chapter-notes__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.chapter-notes__counter {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-soft);
+}
+
+.chapter-notes__status--error {
+  color: var(--danger);
+}
+
+/* --- Estatísticas --------------------------------------------------------- */
+
+.stats__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stats__card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.stats__card-value {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__card-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.stats__goal-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.stats__goal-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stats__progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-alt);
+  overflow: hidden;
+}
+
+.stats__progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.stats__goal {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.stats__goal-label {
+  font-size: 12px;
+}
+
+.stats__goal-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stats__goal-input {
+  width: 108px;
+  height: 34px;
+  text-align: right;
+}
+
+.stats__chart {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.stats__chart-title {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stats__chart-svg {
+  width: 100%;
+  height: 84px;
+  overflow: visible;
+}
+
+.stats__bar {
+  fill: var(--accent-soft-strong);
+}
+
+.stats__bar:hover {
+  fill: var(--accent);
+}
+
+.stats__bar--negative {
+  fill: var(--danger-soft);
+}
+
+.stats__chart-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.stats__error p {
+  margin: 0;
+}

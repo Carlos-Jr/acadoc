@@ -15,13 +15,15 @@ import {
   updateCompileJob,
 } from '../db/compile-jobs.js';
 import { listImages } from '../db/images.js';
+import { withTransaction } from '../db/index.js';
 import { findProject } from '../db/projects.js';
+import { createCommit } from '../history/commits.js';
 import { HttpError, notFoundError } from '../http/errors.js';
 import { imageFilePath } from '../storage/image-files.js';
 import { slugify } from '../utils/slug.js';
 import { compileProject } from '../compiler/index.js';
 import type { CompileInput, CompilerConfig } from '../compiler/types.js';
-import { currentUser, requireOwnedProject } from './helpers.js';
+import { currentUser, loadProjectForUser } from './helpers.js';
 
 const GENERIC_COMPILE_ERROR =
   'Não foi possível gerar o PDF. Revise o documento e tente novamente.';
@@ -107,7 +109,7 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
   app.post('/api/projects/:id/compile', authenticated, async (request, reply) => {
     const user = currentUser(request);
     const { id } = request.params as { id: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user);
 
     // No máximo um job ativo por projeto: devolve o job em andamento.
     const active = findActiveCompileJob(db, project.id);
@@ -115,18 +117,26 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
       return reply.status(202).send({ job: toCompileJob(active) });
     }
 
+    // Antes de gerar o PDF, o estado atual vira um ponto do histórico.
+    withTransaction(db, () => {
+      createCommit(
+        db,
+        { projectId: project.id, userId: user.id, trigger: 'compile' },
+        { config },
+      );
+    });
+
     const job = insertCompileJob(db, { projectId: project.id });
     setImmediate(() => {
       void runCompile(job.id, project.id);
     });
 
-    return reply.status(202).send({ job: toCompileJob(job) });
-  });
+    return reply.status(202).send({ job: toCompileJob(job) });  });
 
   app.get('/api/projects/:id/compile/:jobId', authenticated, async (request) => {
     const user = currentUser(request);
     const { id, jobId } = request.params as { id: string; jobId: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user);
 
     const job = findCompileJob(db, project.id, jobId);
     if (!job) throw notFoundError('Compilação não encontrada.');
@@ -136,7 +146,7 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
   app.get('/api/projects/:id/compile/:jobId/pdf', authenticated, async (request, reply) => {
     const user = currentUser(request);
     const { id, jobId } = request.params as { id: string; jobId: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user);
 
     const job = findCompileJob(db, project.id, jobId);
     if (!job) throw notFoundError('Compilação não encontrada.');

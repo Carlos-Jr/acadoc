@@ -8,18 +8,33 @@ import TextAlign from '@tiptap/extension-text-align';
 import { Color } from '@tiptap/extension-color';
 import { TextStyle } from '@tiptap/extension-text-style';
 import { TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
+import { writingExtensions } from '../../writing';
 import { Figure } from './figure';
 import { MathBlock } from './mathBlock';
 import { MathInline } from './mathInline';
 import { Citation } from './citation';
 import { CrossRef } from './crossRef';
 import { AcademicTable } from './table';
+import { Footnote } from './footnote';
+import { Acronym } from './acronym';
+import { Hint } from './hint';
+import { Pending } from './pending';
+import { HeadingLabels } from './headingLabels';
+import { Typography } from './typography';
+import { FindReplace } from '../find/findReplace';
+import { CommentHighlights } from '../comments/commentHighlights';
+import { SlashCommands, CitationSuggestions } from '../menus/suggestions';
 
 export interface EditorExtensionsOptions {
   placeholder?: string;
 }
 
-/** Lista de extensões do editor de capítulos. */
+/**
+ * Lista de extensões do editor de capítulos.
+ *
+ * Inclui as extensões do módulo de escrita (`writingExtensions`), registradas
+ * pelo próprio módulo para não haver duas listas divergentes.
+ */
 export function createEditorExtensions(options: EditorExtensionsOptions = {}): Extensions {
   return [
     StarterKit.configure({
@@ -38,7 +53,7 @@ export function createEditorExtensions(options: EditorExtensionsOptions = {}): E
     Subscript,
     Superscript,
     Placeholder.configure({
-      placeholder: options.placeholder ?? 'Comece a escrever ou escolha um trecho para formatar…',
+      placeholder: options.placeholder ?? 'Comece a escrever ou use / para inserir um elemento…',
     }),
     AcademicTable.configure({ resizable: false }),
     TableRow,
@@ -49,7 +64,33 @@ export function createEditorExtensions(options: EditorExtensionsOptions = {}): E
     MathInline,
     Citation,
     CrossRef,
+    Footnote,
+    Acronym,
+    Hint,
+    Pending,
+    HeadingLabels,
+    Typography,
+    FindReplace,
+    CommentHighlights,
+    SlashCommands,
+    CitationSuggestions,
+    ...writingExtensions,
   ];
 }
 
-export { Figure, MathBlock, MathInline, Citation, CrossRef, AcademicTable };
+export {
+  Figure,
+  MathBlock,
+  MathInline,
+  Citation,
+  CrossRef,
+  AcademicTable,
+  Footnote,
+  Acronym,
+  Hint,
+  Pending,
+  HeadingLabels,
+  Typography,
+  FindReplace,
+  CommentHighlights,
+};

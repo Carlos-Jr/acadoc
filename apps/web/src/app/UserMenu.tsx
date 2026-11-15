@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronDown, KeyRound, LogOut, Users } from 'lucide-react';
+import { ChevronDown, KeyRound, LogOut, Settings, Users } from 'lucide-react';
 import { useLogout } from '../api/hooks';
 import { initials } from '../lib/format';
 import { Menu, MenuItem, MenuSeparator, Popover, useToast } from '../ui';
@@ -65,6 +65,17 @@ export function UserMenu() {
                 }}
               >
                 Gestão de usuários
+              </MenuItem>
+            ) : null}
+            {isAdmin ? (
+              <MenuItem
+                icon={<Settings size={16} />}
+                onSelect={() => {
+                  close();
+                  navigate('/admin/configuracoes');
+                }}
+              >
+                Configurações do sistema
               </MenuItem>
             ) : null}
             <MenuSeparator />

@@ -11,15 +11,18 @@ interface ImageRow {
   default_caption: string;
   size: number;
   created_at: string;
+  deleted_at: string | null;
 }
 
 /** Imagem com o nome do arquivo no disco (não exposto pela API). */
 export interface ImageRecord extends ImageAsset {
   storedName: string;
+  /** Exclusão lógica: some da API, mas o arquivo pode ser usado pelo histórico. */
+  deletedAt: string | null;
 }
 
 const IMAGE_COLUMNS =
-  'id, project_id, filename, stored_name, mime_type, default_label, default_caption, size, created_at';
+  'id, project_id, filename, stored_name, mime_type, default_label, default_caption, size, created_at, deleted_at';
 
 function toRecord(row: ImageRow): ImageRecord {
   return {
@@ -32,6 +35,7 @@ function toRecord(row: ImageRow): ImageRecord {
     defaultCaption: row.default_caption,
     size: Number(row.size),
     createdAt: row.created_at,
+    deletedAt: row.deleted_at,
   };
 }
 
@@ -52,13 +56,34 @@ export function toImageAsset(image: ImageRecord): ImageAsset {
 export function listImages(db: DatabaseSync, projectId: string): ImageRecord[] {
   const rows = db
     .prepare(
-      `SELECT ${IMAGE_COLUMNS} FROM images WHERE project_id = ? ORDER BY created_at ASC, filename ASC`,
+      `SELECT ${IMAGE_COLUMNS} FROM images
+        WHERE project_id = ? AND deleted_at IS NULL
+        ORDER BY created_at ASC, filename ASC`,
     )
     .all(projectId) as unknown as ImageRow[];
   return rows.map(toRecord);
 }
 
+/** Imagem visível na API (excluídas logicamente não são encontradas). */
 export function findImage(
+  db: DatabaseSync,
+  projectId: string,
+  id: string,
+): ImageRecord | null {
+  const row = db
+    .prepare(
+      `SELECT ${IMAGE_COLUMNS} FROM images
+        WHERE project_id = ? AND id = ? AND deleted_at IS NULL`,
+    )
+    .get(projectId, id) as ImageRow | undefined;
+  return row ? toRecord(row) : null;
+}
+
+/**
+ * Imagem pelo identificador, inclusive excluída logicamente. Usada pelo fork,
+ * que precisa dos arquivos referenciados por um ponto do histórico.
+ */
+export function findImageRecord(
   db: DatabaseSync,
   projectId: string,
   id: string,
@@ -108,6 +133,7 @@ export function insertImage(db: DatabaseSync, input: InsertImageInput): ImageRec
     defaultCaption: input.defaultCaption,
     size: input.size,
     createdAt,
+    deletedAt: null,
   };
 }
 
@@ -147,9 +173,17 @@ export function updateImage(
   return findImage(db, projectId, id);
 }
 
+/**
+ * Exclusão lógica: a imagem some da API, mas o arquivo continua disponível
+ * enquanto algum ponto retido do histórico a referenciar. A poda remove os
+ * arquivos e registros órfãos.
+ */
 export function deleteImage(db: DatabaseSync, projectId: string, id: string): boolean {
   const result = db
-    .prepare('DELETE FROM images WHERE project_id = ? AND id = ?')
-    .run(projectId, id);
+    .prepare(
+      `UPDATE images SET deleted_at = ?
+        WHERE project_id = ? AND id = ? AND deleted_at IS NULL`,
+    )
+    .run(new Date().toISOString(), projectId, id);
   return Number(result.changes) > 0;
 }

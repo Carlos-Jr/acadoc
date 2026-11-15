@@ -1,21 +1,38 @@
 /**
- * Numeração automática de figuras, tabelas e equações.
+ * Numeração automática de figuras, tabelas, equações e seções.
  *
  * A numeração é contínua em todo o projeto e segue a ordem dos capítulos
  * incluídos no PDF. Figuras e tabelas são numeradas sempre; equações só recebem
  * número quando têm rótulo (equações sem rótulo são apenas exibidas, sem
  * numeração — igual ao LaTeX).
+ *
+ * Seções: capítulos (`kind` 'chapter') numerados 1, 2, 3…; subseções 3.1,
+ * 3.1.1…; apêndices "Apêndice A" e anexos "Anexo A" (cada um em ordem própria).
+ * Capítulos excluídos do PDF não consomem numeração.
  */
-import type { DocNode } from '@acadoc/shared';
+import { DOCUMENT_TERMS, type ChapterKind, type DocNode, type DocumentTerms } from '@acadoc/shared';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import type { ReferenceKind } from '../lib/labels';
 
+/** Tipo de uma seção numerada (capítulo, apêndice ou anexo). */
+export type SectionKind = 'section' | 'appendix' | 'annex';
+
+/** Qualquer alvo de referência cruzada. */
+export type NumberedKind = ReferenceKind | SectionKind;
+
 export interface NumberedItem {
-  kind: ReferenceKind;
+  kind: NumberedKind;
   label: string;
+  /** Posição na sequência do tipo (1, 2, 3…). */
   number: number;
+  /** Texto do número ("3.2", "A"); ausente usa `number`. */
+  numberText?: string;
   /** Legenda (figuras e tabelas) usada como contexto nos menus. */
   caption?: string;
+  /** Título da seção (usado no formato "número e título"). */
+  title?: string;
+  /** Nível do título (1 = capítulo, 2 = subseção…). */
+  level?: number;
   chapterId?: string;
   chapterTitle?: string;
 }
@@ -24,6 +41,8 @@ export interface Numbering {
   figures: NumberedItem[];
   tables: NumberedItem[];
   equations: NumberedItem[];
+  /** Seções em ordem de documento (com ou sem rótulo). */
+  sections: NumberedItem[];
   byLabel: Map<string, NumberedItem>;
 }
 
@@ -47,6 +66,8 @@ export interface ProjectChapterPart {
   chapterTitle?: string;
   content: DocNode;
   included: boolean;
+  /** Tipo da seção; padrão 'chapter'. */
+  kind?: ChapterKind;
 }
 
 /** Índice global do projeto, usado pelos chips, diálogos e menus. */
@@ -62,6 +83,7 @@ export const EMPTY_NUMBERING: Numbering = {
   figures: [],
   tables: [],
   equations: [],
+  sections: [],
   byLabel: new Map(),
 };
 
@@ -143,11 +165,118 @@ export function computeNumbering(entries: Iterable<NumberingEntry>): Numbering {
     }
   }
 
-  return { figures, tables, equations, byLabel };
+  return { figures, tables, equations, sections: [], byLabel };
 }
 
 export function computeNumberingFromDoc(doc: DocNode): Numbering {
-  return computeNumbering(walkDoc(doc));
+  const numbering = computeNumbering(walkDoc(doc));
+  return withSections(numbering, [
+    { chapterId: '', chapterTitle: '', included: true, kind: 'chapter', content: doc },
+  ]);
+}
+
+/**
+ * Acrescenta as seções ao índice de figuras/tabelas/equações.
+ *
+ * `parts` deve vir na ordem de leitura do projeto (os excluídos são ignorados).
+ */
+export function withSections(numbering: Numbering, parts: ProjectChapterPart[]): Numbering {
+  const sections = computeSections(parts);
+  const byLabel = new Map(numbering.byLabel);
+  for (const section of sections) {
+    if (section.label && !byLabel.has(section.label)) byLabel.set(section.label, section);
+  }
+  return { ...numbering, sections, byLabel };
+}
+
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function letterFor(index: number): string {
+  const letter = LETTERS[index % LETTERS.length] ?? 'A';
+  const cycle = Math.floor(index / LETTERS.length);
+  return cycle === 0 ? letter : `${letter}${cycle + 1}`;
+}
+
+export interface HeadingEntry {
+  level: number;
+  label: string;
+  text: string;
+}
+
+function nodeText(node: DocNode): string {
+  if (node.type === 'text') return node.text ?? '';
+  return (node.content ?? []).map(nodeText).join('');
+}
+
+/** Títulos do documento, na ordem em que aparecem. */
+export function collectHeadings(doc: DocNode): HeadingEntry[] {
+  const headings: HeadingEntry[] = [];
+  const visit = (node: DocNode) => {
+    if (node.type === 'heading') {
+      const raw = Number(node.attrs?.level ?? 1);
+      const level = Number.isFinite(raw) ? Math.min(6, Math.max(1, Math.trunc(raw))) : 1;
+      const label = typeof node.attrs?.label === 'string' ? node.attrs.label.trim() : '';
+      headings.push({ level, label, text: nodeText(node).replace(/\s+/g, ' ').trim() });
+    }
+    node.content?.forEach(visit);
+  };
+  visit(doc);
+  return headings;
+}
+
+/** Calcula os números de seção de todos os capítulos incluídos. */
+export function computeSections(parts: ProjectChapterPart[]): NumberedItem[] {
+  const sections: NumberedItem[] = [];
+  let chapterCount = 0;
+  const appendixCounts: Record<'appendix' | 'annex', number> = { appendix: 0, annex: 0 };
+
+  for (const part of parts) {
+    if (!part.included) continue;
+    const chapterKind = part.kind ?? 'chapter';
+    let chapterNumber: string;
+    let sectionKind: SectionKind;
+    if (chapterKind === 'chapter') {
+      chapterCount += 1;
+      chapterNumber = String(chapterCount);
+      sectionKind = 'section';
+    } else {
+      appendixCounts[chapterKind] += 1;
+      chapterNumber = letterFor(appendixCounts[chapterKind] - 1);
+      sectionKind = chapterKind;
+    }
+
+    const levels: number[] = [];
+    for (const heading of collectHeadings(part.content)) {
+      let numberText: string;
+      if (heading.level <= 1) {
+        levels.length = 0;
+        numberText = chapterNumber;
+      } else {
+        levels[heading.level] = (levels[heading.level] ?? 0) + 1;
+        for (let deeper = heading.level + 1; deeper <= 6; deeper += 1) levels[deeper] = 0;
+        const path: number[] = [];
+        for (let level = 2; level <= heading.level; level += 1) {
+          const value = levels[level] ?? 0;
+          if (value > 0 || path.length > 0) path.push(value);
+        }
+        numberText = [chapterNumber, ...path].join('.');
+      }
+
+      const title = heading.text || (heading.level <= 1 ? part.chapterTitle ?? '' : '');
+      sections.push({
+        kind: sectionKind,
+        label: heading.label,
+        number: sections.length + 1,
+        numberText,
+        level: heading.level,
+        title,
+        chapterId: part.chapterId,
+        chapterTitle: part.chapterTitle,
+      });
+    }
+  }
+
+  return sections;
 }
 
 /** Versão para o documento ProseMirror vivo (sem converter para JSON). */
@@ -203,7 +332,7 @@ export function computeProjectIndex(parts: ProjectChapterPart[]): ProjectIndex {
   }
 
   return {
-    numbering: computeNumbering(entries),
+    numbering: withSections(computeNumbering(entries), parts),
     offsets,
     citationNumbers,
   };
@@ -231,26 +360,71 @@ export function chapterOffset(
   return offsets.get(chapterId) ?? EMPTY_COUNTS;
 }
 
-export function referenceText(item: NumberedItem): string {
-  if (item.kind === 'figure') return `Figura ${item.number}`;
-  if (item.kind === 'table') return `Tabela ${item.number}`;
-  return `Equação (${item.number})`;
+export type CrossRefFormat = 'number' | 'number-title';
+
+/** Prefixo textual de um alvo ("Figura", "Seção", "Apêndice", "Anexo"). */
+function kindPrefix(kind: NumberedKind, terms: DocumentTerms): string {
+  if (kind === 'figure') return terms.figure;
+  if (kind === 'table') return terms.table;
+  if (kind === 'equation') return terms.equation;
+  if (kind === 'appendix') return terms.appendix;
+  if (kind === 'annex') return terms.annex;
+  return terms.section;
+}
+
+function numberLabel(item: NumberedItem): string {
+  return item.numberText ?? String(item.number);
+}
+
+export function referenceText(
+  item: NumberedItem,
+  terms: DocumentTerms = DOCUMENT_TERMS['pt-BR'],
+): string {
+  const number = numberLabel(item);
+  if (item.kind === 'equation') return `${terms.equation} (${number})`;
+  return `${kindPrefix(item.kind, terms)} ${number}`;
+}
+
+/**
+ * Texto da referência cruzada conforme o formato escolhido.
+ *
+ * Figura, tabela e equação sempre usam número; seções podem incluir o título
+ * atual ("Seção 3.2 – Metodologia").
+ */
+export function formattedReference(
+  item: NumberedItem,
+  format: CrossRefFormat = 'number',
+  terms: DocumentTerms = DOCUMENT_TERMS['pt-BR'],
+): string {
+  const base = referenceText(item, terms);
+  if (format !== 'number-title') return base;
+  if (item.kind === 'figure' || item.kind === 'table' || item.kind === 'equation') return base;
+  const title = item.title?.trim();
+  return title ? `${base} – ${title}` : base;
 }
 
 /** Texto curto com o número e um trecho da legenda, usado nos menus. */
-export function referenceSnippet(item: NumberedItem, limit = 60): string {
-  const text = referenceText(item);
-  const caption = item.caption?.trim();
-  if (!caption) return text;
+export function referenceSnippet(
+  item: NumberedItem,
+  limit = 60,
+  terms: DocumentTerms = DOCUMENT_TERMS['pt-BR'],
+): string {
+  const text = referenceText(item, terms);
+  const detail = (item.kind === 'figure' || item.kind === 'table' || item.kind === 'equation'
+    ? item.caption
+    : item.title
+  )?.trim();
+  if (!detail) return text;
 
-  const short = caption.length > limit ? `${caption.slice(0, limit - 1).trimEnd()}…` : caption;
+  const short = detail.length > limit ? `${detail.slice(0, limit - 1).trimEnd()}…` : detail;
   return `${text} — ${short}`;
 }
 
-export function kindLabel(kind: ReferenceKind): string {
-  if (kind === 'figure') return 'Figura';
-  if (kind === 'table') return 'Tabela';
-  return 'Equação';
+export function kindLabel(
+  kind: NumberedKind,
+  terms: DocumentTerms = DOCUMENT_TERMS['pt-BR'],
+): string {
+  return kindPrefix(kind, terms);
 }
 
 /** Busca um rótulo, tolerando espaços e diferenças de caixa. */
@@ -268,6 +442,11 @@ export function findReference(numbering: Numbering, target: string): NumberedIte
 /** Todos os alvos válidos para o diálogo de referência cruzada. */
 export function referenceTargets(numbering: Numbering): NumberedItem[] {
   return [...numbering.figures, ...numbering.tables, ...numbering.equations];
+}
+
+/** Alvos de referência incluindo seções (usado pelo seletor do editor). */
+export function referenceTargetsWithSections(numbering: Numbering): NumberedItem[] {
+  return [...referenceTargets(numbering), ...numbering.sections.filter((item) => item.label)];
 }
 
 export function numberingFromEntries(entries: NumberingEntry[]): Numbering {
@@ -291,6 +470,37 @@ export function nodeNumberAtPosition(
     return true;
   });
   return found;
+}
+
+/** Número (1, 2, 3…) da nota de rodapé na posição informada. */
+export function footnoteNumberAt(doc: ProseMirrorNode, position: number): number | null {
+  let count = 0;
+  let found: number | null = null;
+  doc.descendants((node, pos) => {
+    if (node.type.name !== 'footnote') return true;
+    count += 1;
+    if (pos === position) found = count;
+    return true;
+  });
+  return found;
+}
+
+/** A sigla na posição é a primeira ocorrência dela no documento? */
+export function isFirstAcronymOccurrence(
+  doc: ProseMirrorNode,
+  position: number,
+  key: string,
+): boolean {
+  if (!key) return false;
+  let first: number | null = null;
+  doc.descendants((node, pos) => {
+    if (node.type.name === 'acronym' && node.attrs.key === key) {
+      first = pos;
+      return false;
+    }
+    return true;
+  });
+  return first === position;
 }
 
 /** Número global do nó: quantidade anterior no projeto + posição no capítulo. */

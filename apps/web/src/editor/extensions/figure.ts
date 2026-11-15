@@ -7,6 +7,8 @@ export interface FigureAttrs {
   caption: string;
   label: string;
   width: number;
+  /** Fonte ABNT; vazio = "Elaborado pelo autor". */
+  source: string;
 }
 
 /**
@@ -26,6 +28,7 @@ export const Figure = Node.create({
       imageId: { default: '' },
       caption: { default: '' },
       label: { default: '' },
+      source: { default: '' },
       width: {
         default: 80,
         parseHTML: (element) => {

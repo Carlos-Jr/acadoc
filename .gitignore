@@ -10,3 +10,4 @@ data/
 test-results/
 playwright-report/
 .vite/
+e2e/.data/

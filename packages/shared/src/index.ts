@@ -5,3 +5,5 @@ export * from './labels.js';
 export * from './markdown/docToMarkdown.js';
 export * from './bibtex/index.js';
 export * from './writing/outlines.js';
+export * from './style/index.js';
+export * from './check/checkDocument.js';

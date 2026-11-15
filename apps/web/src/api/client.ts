@@ -12,6 +12,7 @@ import type {
   ChangePasswordRequest,
   Chapter,
   ChapterContent,
+  ChapterKind,
   ChapterSummary,
   CompileJob,
   CreateProjectRequest,
@@ -46,7 +47,7 @@ export class ApiError extends Error {
   }
 }
 
-interface RequestOptions {
+export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   json?: unknown;
   form?: FormData;
@@ -54,7 +55,8 @@ interface RequestOptions {
   keepalive?: boolean;
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+/** Requisição JSON tipada (reaproveitada pelos módulos de API novos). */
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   let body: BodyInit | undefined;
 
@@ -159,14 +161,25 @@ export const projectsApi = {
       method: 'PUT',
       json: body,
     }),
+  duplicate: (id: string) =>
+    request<{ project: Project }>(`/projects/${encode(id)}/duplicate`, { method: 'POST' }),
 };
+
+/**
+ * Endereço de exportação do projeto.
+ * `docx`: documento do Word gerado pelo Pandoc; `zip`: capítulos em Markdown,
+ * referências, imagens e metadados.
+ */
+export function exportUrl(projectId: string, format: 'docx' | 'zip'): string {
+  return `${API_BASE}/projects/${encode(projectId)}/export?format=${format}`;
+}
 
 // --- Capítulos ------------------------------------------------------------
 
 export const chaptersApi = {
   list: (projectId: string) =>
     request<{ chapters: ChapterSummary[] }>(`/projects/${encode(projectId)}/chapters`),
-  create: (projectId: string, body: { title: string }) =>
+  create: (projectId: string, body: { title: string; kind?: ChapterKind }) =>
     request<{ chapter: Chapter }>(`/projects/${encode(projectId)}/chapters`, {
       method: 'POST',
       json: body,

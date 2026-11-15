@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import {
@@ -6,37 +6,36 @@ import {
   AlignJustify,
   AlignLeft,
   AlignRight,
+  AlertTriangle,
   Bold,
   BookOpen,
   ChevronDown,
   Highlighter,
   Image,
-  Images,
   Italic,
+  Keyboard,
   Link2,
   List,
   ListOrdered,
   Palette,
   Quote,
+  Redo2,
+  Search,
   Sigma,
   Strikethrough,
+  StickyNote,
   Table2,
   Underline,
+  Undo2,
 } from 'lucide-react';
 import { errorMessage } from '../api/client';
 import { useUploadImage } from '../api/hooks';
-import { CitationDialog, type CitationValue } from '../dialogs/CitationDialog';
-import { CrossRefDialog, type CrossRefValue } from '../dialogs/CrossRefDialog';
 import { EquationDialog, type EquationValue } from '../dialogs/EquationDialog';
 import { useProjectData } from './projectStore';
-import {
-  kindLabel,
-  referenceSnippet,
-  referenceTargets,
-  type NumberedItem,
-} from './numbering';
-import { insertCitation, insertCrossRef, insertEquation, insertFigure } from './insert';
-import { Dialog, Menu, MenuItem, MenuSeparator, Popover, TextField, useToast } from '../ui';
+import { insertEquation, insertFigure, insertFootnote } from './insert';
+import { Dialog, Menu, MenuItem, Popover, TextField, useToast } from '../ui';
+import { useEditorMenu } from './menus/editorMenuStore';
+import { selectionAnchor } from './menus/anchor';
 
 const TEXT_COLORS = [
   { value: '#1b1b23', label: 'Preto' },
@@ -60,21 +59,21 @@ const HIGHLIGHT_COLORS = [
 
 interface ToolbarProps {
   editor: Editor;
+  /** Abre a barra de localizar ('find') ou de substituir ('replace'). */
+  onOpenFind: (mode: 'find' | 'replace') => void;
 }
 
-export function Toolbar({ editor }: ToolbarProps) {
+export function Toolbar({ editor, onOpenFind }: ToolbarProps) {
   const projectId = useProjectData((state) => state.projectId);
-  const entries = useProjectData((state) => state.bibliography);
-  const citationStyle = useProjectData((state) => state.citationStyle);
-  const citationNumbers = useProjectData((state) => state.citationNumbers);
-  const numbering = useProjectData((state) => state.numbering);
   const upload = useUploadImage(projectId ?? '');
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  const [equationOpen, setEquationOpen] = useState(false);
-  const [citationOpen, setCitationOpen] = useState(false);
-  const [crossRefOpen, setCrossRefOpen] = useState(false);
+  const equationOpen = useEditorMenu((state) => state.equationOpen);
+  const setEquationOpen = useEditorMenu((state) => state.setEquationOpen);
+  const openPicker = useEditorMenu((state) => state.openPicker);
+  const setShortcutsOpen = useEditorMenu((state) => state.setShortcutsOpen);
+
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkHref, setLinkHref] = useState('');
 
@@ -97,6 +96,9 @@ export function Toolbar({ editor }: ToolbarProps) {
         link: current.isActive('link'),
         bulletList: current.isActive('bulletList'),
         orderedList: current.isActive('orderedList'),
+        pending: current.isActive('pending'),
+        canUndo: current.can().undo(),
+        canRedo: current.can().redo(),
         align: current.isActive({ textAlign: 'center' })
           ? 'center'
           : current.isActive({ textAlign: 'right' })
@@ -107,15 +109,6 @@ export function Toolbar({ editor }: ToolbarProps) {
       };
     },
   });
-
-  const targets = referenceTargets(numbering);
-  const targetGroups = (
-    [
-      ['figure', targets.filter((item) => item.kind === 'figure')],
-      ['table', targets.filter((item) => item.kind === 'table')],
-      ['equation', targets.filter((item) => item.kind === 'equation')],
-    ] as Array<[NumberedItem['kind'], NumberedItem[]]>
-  ).filter(([, items]) => items.length > 0);
 
   const applyStyle = (value: string) => {
     const chain = editor.chain().focus();
@@ -174,6 +167,29 @@ export function Toolbar({ editor }: ToolbarProps) {
 
   return (
     <div className="toolbar" role="toolbar" aria-label="Formatação do texto">
+      <button
+        type="button"
+        className="toolbar__button"
+        aria-label="Desfazer"
+        title="Desfazer (Ctrl+Z)"
+        disabled={!state.canUndo}
+        onClick={() => editor.chain().focus().undo().run()}
+      >
+        <Undo2 size={18} />
+      </button>
+      <button
+        type="button"
+        className="toolbar__button"
+        aria-label="Refazer"
+        title="Refazer (Ctrl+Shift+Z)"
+        disabled={!state.canRedo}
+        onClick={() => editor.chain().focus().redo().run()}
+      >
+        <Redo2 size={18} />
+      </button>
+
+      <span className="toolbar__separator" aria-hidden="true" />
+
       <select
         className="toolbar__style"
         aria-label="Estilo do parágrafo"
@@ -448,9 +464,30 @@ export function Toolbar({ editor }: ToolbarProps) {
         className="toolbar__button"
         aria-label="Inserir citação"
         title="Inserir citação"
-        onClick={() => setCitationOpen(true)}
+        onClick={() => openPicker('citation', selectionAnchor(editor))}
       >
         <Quote size={18} />
+      </button>
+
+      <button
+        type="button"
+        className="toolbar__button"
+        aria-label="Inserir nota de rodapé"
+        title="Inserir nota de rodapé (Ctrl+Enter)"
+        onClick={() => insertFootnote(editor)}
+      >
+        <StickyNote size={18} />
+      </button>
+
+      <button
+        type="button"
+        className={['toolbar__button', state.pending ? 'toolbar__button--active' : ''].join(' ')}
+        aria-label="Marcar como pendente"
+        title="Marcar como pendente (Ctrl+Shift+P)"
+        aria-pressed={state.pending}
+        onClick={() => editor.chain().focus().toggleMark('pending').run()}
+      >
+        <AlertTriangle size={18} />
       </button>
 
       <button
@@ -463,67 +500,15 @@ export function Toolbar({ editor }: ToolbarProps) {
         <Link2 size={18} />
       </button>
 
-      <Popover
-        ariaLabel="Referência cruzada"
-        trigger={(props) => (
-          <button
-            type="button"
-            className="toolbar__button toolbar__button--split"
-            aria-label="Referência cruzada"
-            title="Referência cruzada"
-            {...props}
-          >
-            <BookOpen size={18} />
-            <ChevronDown size={12} />
-          </button>
-        )}
+      <button
+        type="button"
+        className="toolbar__button"
+        aria-label="Referência cruzada"
+        title="Referência cruzada"
+        onClick={() => openPicker('crossref', selectionAnchor(editor))}
       >
-        {(close) => (
-          <Menu label="Referência cruzada" className="reference-menu">
-            {targetGroups.length === 0 ? (
-              <MenuItem disabled onSelect={() => undefined}>
-                Nenhum elemento com rótulo
-              </MenuItem>
-            ) : (
-              targetGroups.map(([kind, items]) => (
-                <Fragment key={kind}>
-                  <div className="menu__group-label">{kindLabel(kind)}</div>
-                  {items.map((item) => (
-                    <MenuItem
-                      key={item.label}
-                      icon={
-                        kind === 'figure' ? (
-                          <Images size={16} />
-                        ) : kind === 'table' ? (
-                          <Table2 size={16} />
-                        ) : (
-                          <Sigma size={16} />
-                        )
-                      }
-                      onSelect={() => {
-                        insertCrossRef(editor, item.label);
-                        close();
-                      }}
-                    >
-                      {referenceSnippet(item, 48)}
-                    </MenuItem>
-                  ))}
-                </Fragment>
-              ))
-            )}
-            <MenuSeparator />
-            <MenuItem
-              icon={<BookOpen size={16} />}
-              onSelect={() => {
-                close();
-                setCrossRefOpen(true);
-              }}
-            >
-              Escolher outro rótulo…
-            </MenuItem>
-          </Menu>
-        )}
-      </Popover>
+        <BookOpen size={18} />
+      </button>
 
       <button
         type="button"
@@ -537,6 +522,27 @@ export function Toolbar({ editor }: ToolbarProps) {
         <Table2 size={18} />
       </button>
 
+      <span className="toolbar__separator" aria-hidden="true" />
+
+      <button
+        type="button"
+        className="toolbar__button"
+        aria-label="Localizar e substituir"
+        title="Localizar e substituir (Ctrl+F / Ctrl+H)"
+        onClick={() => onOpenFind('find')}
+      >
+        <Search size={18} />
+      </button>
+      <button
+        type="button"
+        className="toolbar__button"
+        aria-label="Atalhos de teclado"
+        title="Atalhos de teclado (Ctrl+/)"
+        onClick={() => setShortcutsOpen(true)}
+      >
+        <Keyboard size={18} />
+      </button>
+
       <EquationDialog
         open={equationOpen}
         mode="insert"
@@ -544,30 +550,6 @@ export function Toolbar({ editor }: ToolbarProps) {
         onSubmit={(value: EquationValue) => {
           insertEquation(editor, value);
           setEquationOpen(false);
-        }}
-      />
-
-      <CitationDialog
-        open={citationOpen}
-        mode="insert"
-        entries={entries}
-        citationStyle={citationStyle}
-        citationNumbers={citationNumbers}
-        onClose={() => setCitationOpen(false)}
-        onSubmit={(value: CitationValue) => {
-          insertCitation(editor, value);
-          setCitationOpen(false);
-        }}
-      />
-
-      <CrossRefDialog
-        open={crossRefOpen}
-        mode="insert"
-        numbering={numbering}
-        onClose={() => setCrossRefOpen(false)}
-        onSubmit={(value: CrossRefValue) => {
-          insertCrossRef(editor, value.target);
-          setCrossRefOpen(false);
         }}
       />
 

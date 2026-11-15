@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Radical, Sigma, SquareFunction } from 'lucide-react';
+import { ChevronDown, ChevronUp, Radical, Sigma, Sparkles, SquareFunction } from 'lucide-react';
 import { Button, FloatingPanel, Popover, TextField } from '../ui';
 import { MathField, type MathFieldHandle } from '../editor/MathField';
 import { Katex, renderLatex } from '../editor/katex';
 import { ensureLabelPrefix } from '../lib/labels';
+import { useProjectData } from '../editor/projectStore';
+import { buildEquationRequest } from '../assistant/request';
+import { useAssistantStatus } from '../assistant/status';
+import { useAssistant } from '../assistant/useAssistant';
 
 const GREEK_LETTERS: Array<{ latex: string; label: string }> = [
   { latex: '\\alpha', label: 'alfa' },
@@ -115,13 +119,58 @@ export function EquationDialog({
   const [error, setError] = useState('');
   const fieldRef = useRef<MathFieldHandle | null>(null);
 
+  const assistantEnabled = useAssistantStatus().enabled;
+  const storeProjectId = useProjectData((state) => state.projectId);
+  const storeChapterId = useProjectData((state) => state.chapterId);
+  const assistantProjectId = storeProjectId ?? '';
+  const assistant = useAssistant(assistantProjectId);
+  const [describeOpen, setDescribeOpen] = useState(false);
+  const [description, setDescription] = useState('');
+  const [assistantError, setAssistantError] = useState('');
+
   useEffect(() => {
     if (!open) return;
     setLatex(initialLatex);
     setLabel(initialLabel ?? '');
     setPreviewOpen(true);
     setError('');
+    setDescribeOpen(false);
+    setDescription('');
+    setAssistantError('');
+    assistant.reset();
+    // Só ao abrir o painel; o Assistente é reiniciado junto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialLatex, initialLabel]);
+
+  const generateFromDescription = () => {
+    if (!description.trim()) {
+      setAssistantError('Descreva a fórmula em palavras.');
+      return;
+    }
+    if (!storeProjectId || !storeChapterId) {
+      setAssistantError('Abra um capítulo para usar o Assistente.');
+      return;
+    }
+    setAssistantError('');
+    void assistant.send(
+      buildEquationRequest({
+        latex,
+        instruction: description.trim(),
+        chapterId: storeChapterId,
+      }),
+    );
+  };
+
+  const useSuggestedFormula = () => {
+    const suggestion = assistant.suggestion;
+    if (!suggestion || suggestion.kind !== 'latex') return;
+    setLatex(suggestion.latex);
+    setError('');
+    fieldRef.current?.focus();
+  };
+
+  const latestLatex =
+    assistant.suggestion?.kind === 'latex' ? assistant.suggestion.latex : null;
 
   const preview = renderLatex(latex || '\\;', true);
 
@@ -236,6 +285,84 @@ export function EquationDialog({
           ariaLabel="Expressão da equação"
         />
       </div>
+
+      {assistantEnabled ? (
+        <section className="equation-describe">
+          <button
+            type="button"
+            className="equation-describe__toggle"
+            aria-expanded={describeOpen}
+            onClick={() => setDescribeOpen((value) => !value)}
+          >
+            <Sparkles size={15} aria-hidden="true" />
+            Descrever em palavras
+            {describeOpen ? (
+              <ChevronUp size={15} aria-hidden="true" style={{ marginLeft: 'auto' }} />
+            ) : (
+              <ChevronDown size={15} aria-hidden="true" style={{ marginLeft: 'auto' }} />
+            )}
+          </button>
+          {describeOpen ? (
+            <div className="equation-describe__body">
+              <TextField
+                label="Descreva a fórmula"
+                placeholder="ex.: integral de 0 a infinito de e elevado a menos x ao quadrado"
+                value={description}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  setAssistantError('');
+                }}
+                hint="Descreva em palavras; a fórmula é gerada e pode ser ajustada antes de inserir."
+              />
+              <div className="assistant-actions">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  loading={assistant.phase === 'running'}
+                  onClick={generateFromDescription}
+                >
+                  Gerar fórmula
+                </Button>
+                {assistant.phase === 'running' ? (
+                  <Button variant="ghost" size="sm" onClick={assistant.stop}>
+                    Parar
+                  </Button>
+                ) : null}
+              </div>
+              {assistant.phase === 'error' ? (
+                <p className="field__error" role="alert">
+                  {assistant.error}
+                </p>
+              ) : null}
+              {assistant.phase === 'running' && assistant.streamedText ? (
+                <p className="equation-describe__explanation" aria-live="polite">
+                  {assistant.streamedText}
+                </p>
+              ) : null}
+              {latestLatex !== null ? (
+                <div className="equation-describe__result">
+                  <Katex latex={latestLatex} display />
+                  {assistant.suggestion?.explanation ? (
+                    <p className="equation-describe__explanation">
+                      {assistant.suggestion.explanation}
+                    </p>
+                  ) : null}
+                  <div className="assistant-actions">
+                    <Button variant="primary" size="sm" onClick={useSuggestedFormula}>
+                      Usar esta fórmula
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+              {assistantError ? (
+                <p className="field__error" role="alert">
+                  {assistantError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="equation-preview">
         <button

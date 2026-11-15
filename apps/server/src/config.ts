@@ -24,6 +24,8 @@ export interface Config {
   webDist: string | null;
   adminUsername: string;
   adminPassword: string | null;
+  /** Segredo do servidor (APP_SECRET); quando ausente, é gerado em DATA_DIR. */
+  appSecret: string | null;
   /** Envia o cookie de sessão apenas por HTTPS. */
   cookieSecure: boolean;
   pandocBin: string;
@@ -84,6 +86,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webDist,
     adminUsername: env.ADMIN_USERNAME?.trim() || 'admin',
     adminPassword: env.ADMIN_PASSWORD?.trim() || null,
+    appSecret: env.APP_SECRET?.trim() || null,
     cookieSecure,
     pandocBin: env.PANDOC_BIN?.trim() || 'pandoc',
     pdfEngine: env.PDF_ENGINE?.trim() === 'xelatex' ? 'xelatex' : 'tectonic',
@@ -110,4 +113,9 @@ export function projectImagesDir(config: Config, projectId: string): string {
 /** Diretório exclusivo de um build de compilação. */
 export function projectBuildDir(config: Config, projectId: string, jobId: string): string {
   return path.join(projectDataDir(config, projectId), 'builds', jobId);
+}
+
+/** Arquivo com o segredo gerado quando APP_SECRET não está definido. */
+export function appSecretFile(config: Config): string {
+  return path.join(config.dataDir, 'secret.key');
 }

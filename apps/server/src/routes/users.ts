@@ -16,7 +16,7 @@ import {
   updateUser,
   type UserRecord,
 } from '../db/users.js';
-import { listProjects } from '../db/projects.js';
+import { listOwnedProjects } from '../db/projects.js';
 import { conflictError, notFoundError } from '../http/errors.js';
 import { createUserSchema, updateUserSchema } from '../http/schemas.js';
 import { parseInput } from '../http/validation.js';
@@ -113,7 +113,7 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
       throw conflictError('last_admin', 'Não é possível remover o último administrador.');
     }
 
-    const projects = listProjects(db, target.id);
+    const projects = listOwnedProjects(db, target.id);
     deleteUser(db, id);
     await Promise.all(
       projects.map((project) =>

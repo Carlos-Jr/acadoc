@@ -1,9 +1,34 @@
 // Assistente de escrita. O editor monta AssistantBubbleButton no menu de seleção e
 // dispara window CustomEvent 'acadoc:assistant' para os demais modos (legenda, equação, continuar).
-import type { ComponentType } from 'react';
-import type { Editor } from '@tiptap/core';
+import { mountAssistantEventHost } from './eventHost';
 
-export interface AssistantBubbleButtonProps { editor: Editor; projectId: string; chapterId: string }
+mountAssistantEventHost();
 
-/** Botão do menu de seleção; null enquanto o módulo não estiver disponível. */
-export const AssistantBubbleButton: ComponentType<AssistantBubbleButtonProps> | null = null;
+export { AssistantBubbleButton, dispatchAssistantEvent } from './AssistantBubbleButton';
+export type { AssistantBubbleButtonProps } from './AssistantBubbleButton';
+export {
+  closeAssistantEventHost,
+  mountAssistantEventHost,
+  resetAssistantEventHost,
+} from './eventHost';
+export type { AssistantEventDetail } from './eventHost';
+export { AssistantPopover } from './AssistantPopover';
+export type { AssistantPopoverProps } from './AssistantPopover';
+export { useAssistant, suggestionValue } from './useAssistant';
+export {
+  assistantStatusKey,
+  getAssistantStatus,
+  refreshAssistantStatus,
+  resetAssistantStatus,
+  resetProjectRoles,
+  useAssistantStatus,
+  useProjectAccess,
+  useProjectRole,
+} from './status';
+export { serializeSelection } from './serialize';
+export type { SerializedSelection } from './serialize';
+export { diffAssistantText } from './diff';
+export type { AssistantDiffPart } from './diff';
+export { streamAssistant } from './stream';
+export { loadInstructionHistory, rememberInstruction } from './history';
+export { quickActions } from './actions';

@@ -1,12 +1,20 @@
 import { useState } from 'react';
 import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewWrapper, useEditorState } from '@tiptap/react';
-import { ImageOff, Images, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { ImageOff, Images, MoreHorizontal, Pencil, Sparkles, Trash2 } from 'lucide-react';
+import { DOCUMENT_TERMS } from '@acadoc/shared';
 import { imageFileUrl } from '../../api/client';
 import { FigureDialog, type FigureValue } from '../../dialogs/FigureDialog';
 import { IconButton, Menu, MenuItem, Popover } from '../../ui';
 import { globalNumber, nodeNumberAtPosition } from '../numbering';
 import { useProjectData } from '../projectStore';
+import { useEditorMenu } from '../menus/editorMenuStore';
+
+/** Texto de apoio da legenda vazia (não existe no PDF, só no editor). */
+const CAPTION_PLACEHOLDER = {
+  'pt-BR': 'Adicione uma legenda',
+  en: 'Add a caption',
+} as const;
 
 function readAttrs(attrs: Record<string, unknown>) {
   return {
@@ -14,6 +22,7 @@ function readAttrs(attrs: Record<string, unknown>) {
     caption: typeof attrs.caption === 'string' ? attrs.caption : '',
     label: typeof attrs.label === 'string' ? attrs.label : '',
     width: typeof attrs.width === 'number' ? attrs.width : 80,
+    source: typeof attrs.source === 'string' ? attrs.source : '',
   };
 }
 
@@ -22,7 +31,12 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
   const projectId = useProjectData((state) => state.projectId);
   const chapterId = useProjectData((state) => state.chapterId);
   const offsets = useProjectData((state) => state.chapterOffsets);
+  const language = useProjectData((state) => state.language);
+  const images = useProjectData((state) => state.images);
+  const assistantEnabled = useEditorMenu((state) => state.assistantEnabled);
+  const terms = DOCUMENT_TERMS[language];
   const attrs = readAttrs(node.attrs);
+
   const localNumber = useEditorState({
     editor,
     selector: ({ editor: current }) =>
@@ -32,23 +46,49 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
 
   const source = projectId && attrs.imageId ? imageFileUrl(projectId, attrs.imageId) : '';
   const alt = attrs.caption || 'Figura sem legenda';
+  const image = images.find((candidate) => candidate.id === attrs.imageId) ?? null;
 
   const handleSave = (value: FigureValue) => {
     updateAttributes(value);
     setDialogOpen(false);
   };
 
+  const suggestCaption = () => {
+    window.dispatchEvent(
+      new CustomEvent('acadoc:assistant', {
+        detail: {
+          mode: 'caption',
+          editor,
+          pos: getPos() ?? 0,
+          figure: {
+            imageId: attrs.imageId,
+            filename: image?.filename ?? '',
+            label: attrs.label,
+          },
+          caption: attrs.caption,
+        },
+      }),
+    );
+  };
+
   return (
     <NodeViewWrapper className="figure-node" contentEditable={false}>
-      <div
-        className="figure-node__toolbar"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
+      <div className="figure-node__toolbar" onMouseDown={(event) => event.stopPropagation()}>
         <span className="chip chip--label">
           <Images size={14} aria-hidden="true" />
           {attrs.label || 'figura'}
         </span>
         <div className="figure-node__actions">
+          {assistantEnabled ? (
+            <IconButton
+              label="Sugerir legenda"
+              title="Sugerir legenda com o assistente"
+              size="sm"
+              onClick={suggestCaption}
+            >
+              <Sparkles size={16} />
+            </IconButton>
+          ) : null}
           <IconButton label="Editar figura" size="sm" onClick={() => setDialogOpen(true)}>
             <Pencil size={16} />
           </IconButton>
@@ -113,15 +153,28 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
       </div>
 
       <div className="figure-node__caption">
-        <span className="figure-node__caption-prefix">Figura {number ?? '—'}.</span>
+        <span className="figure-node__caption-prefix">
+          {terms.figure} {number ?? '—'}.
+        </span>
         <input
           className="figure-node__caption-input"
           aria-label="Legenda da figura"
           value={attrs.caption}
-          placeholder="Adicione uma legenda"
+          placeholder={CAPTION_PLACEHOLDER[language]}
           style={{ width: `${Math.max(attrs.caption.length + 2, 12)}ch` }}
           onChange={(event) => updateAttributes({ caption: event.target.value })}
           onMouseDown={(event) => event.stopPropagation()}
+        />
+      </div>
+
+      <div className="figure-node__source" onMouseDown={(event) => event.stopPropagation()}>
+        <span className="figure-node__source-label">{terms.source}:</span>
+        <input
+          className="figure-node__source-input"
+          aria-label={`${terms.source} da figura`}
+          value={attrs.source}
+          placeholder={terms.defaultSource}
+          onChange={(event) => updateAttributes({ source: event.target.value })}
         />
       </div>
 

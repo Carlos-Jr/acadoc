@@ -129,6 +129,15 @@ export function useDeleteProject() {
   });
 }
 
+export function useDuplicateProject() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (projectId: string) =>
+      projectsApi.duplicate(projectId).then((result) => result.project),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.projects }),
+  });
+}
+
 export function useUpdateSettings(projectId: string) {
   const client = useQueryClient();
   return useMutation({

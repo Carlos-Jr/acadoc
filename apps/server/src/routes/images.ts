@@ -14,6 +14,7 @@ import {
   toImageAsset,
   updateImage,
 } from '../db/images.js';
+import { pruneDeletedImageFiles } from '../history/retention.js';
 import { HttpError, notFoundError, validationError } from '../http/errors.js';
 import { imageUpdateSchema } from '../http/schemas.js';
 import { parseInput } from '../http/validation.js';
@@ -24,7 +25,7 @@ import {
   labelFromFilename,
   sanitizeFilename,
 } from '../storage/image-files.js';
-import { currentUser, requireOwnedProject } from './helpers.js';
+import { currentUser, loadProjectForUser } from './helpers.js';
 
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
@@ -41,14 +42,14 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   app.get('/api/projects/:id/images', authenticated, async (request) => {
     const user = currentUser(request);
     const { id } = request.params as { id: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user);
     return { images: listImages(db, project.id).map(toImageAsset) };
   });
 
   app.post('/api/projects/:id/images', authenticated, async (request, reply) => {
     const user = currentUser(request);
     const { id } = request.params as { id: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user, 'editor');
 
     const upload = await request.file();
     if (!upload) {
@@ -105,7 +106,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   app.patch('/api/projects/:id/images/:iid', authenticated, async (request) => {
     const user = currentUser(request);
     const { id, iid } = request.params as { id: string; iid: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user, 'editor');
     const body = parseInput(imageUpdateSchema, request.body, 'Dados da imagem inválidos.');
 
     const existing = findImage(db, project.id, iid);
@@ -118,15 +119,15 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   app.delete('/api/projects/:id/images/:iid', authenticated, async (request, reply) => {
     const user = currentUser(request);
     const { id, iid } = request.params as { id: string; iid: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user, 'editor');
 
     const existing = findImage(db, project.id, iid);
     if (!existing) throw notFoundError('Imagem não encontrada.');
 
+    // Exclusão lógica: o arquivo só sai do disco se nenhum ponto do histórico
+    // retido (nem o conteúdo atual) o referenciar.
     deleteImage(db, project.id, iid);
-    await rm(imageFilePath(config, project.id, existing.storedName), { force: true }).catch(
-      () => undefined,
-    );
+    pruneDeletedImageFiles(db, config);
 
     return reply.status(204).send();
   });
@@ -134,7 +135,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
   app.get('/api/projects/:id/images/:iid/file', authenticated, async (request, reply) => {
     const user = currentUser(request);
     const { id, iid } = request.params as { id: string; iid: string };
-    const project = requireOwnedProject(db, id, user.id);
+    const { project } = loadProjectForUser(db, id, user);
 
     const image = findImage(db, project.id, iid);
     if (!image) throw notFoundError('Imagem não encontrada.');

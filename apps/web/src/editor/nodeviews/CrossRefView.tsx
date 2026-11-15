@@ -1,43 +1,64 @@
-import { useState } from 'react';
 import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewWrapper } from '@tiptap/react';
-import { CrossRefDialog, type CrossRefValue } from '../../dialogs/CrossRefDialog';
-import { findReference, referenceText } from '../numbering';
+import { DOCUMENT_TERMS } from '@acadoc/shared';
+import { Popover } from '../../ui';
+import { findReference, formattedReference, type CrossRefFormat } from '../numbering';
 import { useProjectData } from '../projectStore';
+import { CrossRefList } from '../menus/CrossRefList';
 
+/**
+ * Chip da referência cruzada, resolvido ao vivo a partir do índice do projeto.
+ *
+ * Clicar abre o seletor junto do chip para trocar o alvo e o formato
+ * ("Seção 3.2" ou "Seção 3.2 – Título atual").
+ */
 export function CrossRefView({ node, updateAttributes, deleteNode }: NodeViewProps) {
-  const [dialogOpen, setDialogOpen] = useState(false);
   const numbering = useProjectData((state) => state.numbering);
-  const target = typeof node.attrs.target === 'string' ? node.attrs.target : '';
-  const entry = findReference(numbering, target);
-  const text = entry ? referenceText(entry) : null;
+  const language = useProjectData((state) => state.language);
+  const terms = DOCUMENT_TERMS[language];
 
-  const handleSave = (value: CrossRefValue) => {
-    updateAttributes({ target: value.target });
-    setDialogOpen(false);
-  };
+  const target = typeof node.attrs.target === 'string' ? node.attrs.target : '';
+  const format: CrossRefFormat =
+    node.attrs.format === 'number-title' ? 'number-title' : 'number';
+  const entry = findReference(numbering, target);
+  const text = entry ? formattedReference(entry, format, terms) : null;
 
   return (
     <NodeViewWrapper as="span" className="cross-ref-node" contentEditable={false}>
-      <button
-        type="button"
-        className={text ? 'cross-ref' : 'cross-ref cross-ref--broken'}
-        aria-label={text ? `Abrir referência: ${text}` : 'Referência quebrada'}
-        title={text ?? `Rótulo não encontrado: ${target}`}
-        onMouseDown={(event) => event.stopPropagation()}
-        onClick={() => setDialogOpen(true)}
+      <Popover
+        ariaLabel="Editar referência cruzada"
+        trigger={(props) => (
+          <button
+            type="button"
+            className={text ? 'cross-ref' : 'cross-ref cross-ref--broken'}
+            aria-label={text ? `Abrir referência: ${text}` : 'Referência quebrada'}
+            title={text ?? `Rótulo não encontrado: ${target}`}
+            onMouseDown={(event) => event.stopPropagation()}
+            {...props}
+          >
+            {text ?? 'referência quebrada'}
+          </button>
+        )}
       >
-        {text ?? 'referência quebrada'}
-      </button>
-      <CrossRefDialog
-        open={dialogOpen}
-        mode="edit"
-        numbering={numbering}
-        initialTarget={target}
-        onClose={() => setDialogOpen(false)}
-        onSubmit={handleSave}
-        onDelete={() => deleteNode()}
-      />
+        {(close) => (
+          <CrossRefList
+            numbering={numbering}
+            terms={terms}
+            initialTarget={target}
+            initialFormat={format}
+            editing
+            onClose={close}
+            onDelete={() => {
+              close();
+              deleteNode();
+            }}
+            onSelect={(choice) => {
+              updateAttributes({ target: choice.target, format: choice.format });
+              close();
+            }}
+          />
+        )}
+      </Popover>
     </NodeViewWrapper>
   );
 }

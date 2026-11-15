@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { BibEntry, BibEntryType } from '@acadoc/shared';
+import type { BibAttachment, BibEntry, BibEntryType } from '@acadoc/shared';
 
 interface BibEntryRow {
   id: string;
@@ -9,14 +9,31 @@ interface BibEntryRow {
   type: string;
   fields: string;
   created_at: string;
+  attachment_filename: string | null;
+  attachment_size: number | null;
+  attachment_uploaded_at: string | null;
 }
 
-const BIB_COLUMNS = 'id, project_id, key, type, fields, created_at';
+const BIB_COLUMNS =
+  'id, project_id, key, type, fields, created_at, ' +
+  'attachment_filename, attachment_size, attachment_uploaded_at';
+
+function toAttachment(row: BibEntryRow): BibAttachment | null {
+  if (!row.attachment_filename || row.attachment_size === null || !row.attachment_uploaded_at) {
+    return null;
+  }
+  return {
+    filename: row.attachment_filename,
+    size: Number(row.attachment_size),
+    uploadedAt: row.attachment_uploaded_at,
+  };
+}
 
 function toEntry(row: BibEntryRow): BibEntry {
   return {
     id: row.id,
     projectId: row.project_id,
+    attachment: toAttachment(row),
     key: row.key,
     type: row.type as BibEntryType,
     fields: JSON.parse(row.fields) as Record<string, string>,
@@ -60,19 +77,36 @@ export interface InsertBibEntryInput {
   key: string;
   type: BibEntryType;
   fields: Record<string, string>;
+  attachment?: BibAttachment | null;
+  /** Identificador fixo (usado ao duplicar um projeto, para reaproveitar o anexo). */
+  id?: string;
 }
 
 export function insertBibEntry(db: DatabaseSync, input: InsertBibEntryInput): BibEntry {
-  const id = randomUUID();
+  const id = input.id ?? randomUUID();
   const createdAt = new Date().toISOString();
+  const attachment = input.attachment ?? null;
   db.prepare(
-    `INSERT INTO bib_entries (id, project_id, key, type, fields, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(id, input.projectId, input.key, input.type, JSON.stringify(input.fields), createdAt);
+    `INSERT INTO bib_entries
+       (id, project_id, key, type, fields, created_at,
+        attachment_filename, attachment_size, attachment_uploaded_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    input.projectId,
+    input.key,
+    input.type,
+    JSON.stringify(input.fields),
+    createdAt,
+    attachment?.filename ?? null,
+    attachment?.size ?? null,
+    attachment?.uploadedAt ?? null,
+  );
 
   return {
     id,
     projectId: input.projectId,
+    attachment,
     key: input.key,
     type: input.type,
     fields: input.fields,
@@ -113,6 +147,30 @@ export function updateBibEntry(
       `UPDATE bib_entries SET ${assignments.join(', ')} WHERE project_id = ? AND id = ?`,
     ).run(...values, projectId, id);
   }
+  return findBibEntry(db, projectId, id);
+}
+
+/**
+ * Registra (ou remove, com `null`) o PDF anexado à referência. O arquivo em si
+ * é gravado pelo módulo de anexos; aqui fica apenas o metadado.
+ */
+export function setBibAttachment(
+  db: DatabaseSync,
+  projectId: string,
+  id: string,
+  attachment: BibAttachment | null,
+): BibEntry | null {
+  db.prepare(
+    `UPDATE bib_entries
+        SET attachment_filename = ?, attachment_size = ?, attachment_uploaded_at = ?
+      WHERE project_id = ? AND id = ?`,
+  ).run(
+    attachment?.filename ?? null,
+    attachment?.size ?? null,
+    attachment?.uploadedAt ?? null,
+    projectId,
+    id,
+  );
   return findBibEntry(db, projectId, id);
 }
 
