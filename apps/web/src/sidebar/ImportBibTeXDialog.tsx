@@ -68,7 +68,7 @@ export function ImportBibTeXDialog({ open, projectId, onClose }: ImportBibTeXDia
       open={open}
       onClose={onClose}
       title="Importar BibTeX"
-      description="Cole o conteúdo de um arquivo .bib ou envie o arquivo do seu gerenciador de referências."
+      info="Cole o conteúdo de um arquivo .bib ou envie o arquivo do seu gerenciador de referências."
       size="lg"
       footer={
         <>

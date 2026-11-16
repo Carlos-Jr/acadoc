@@ -29,7 +29,7 @@ export function friendlyCompileError(input: FriendlyErrorInput): string {
       : 'O Pandoc não foi encontrado. Verifique a instalação do Pandoc.';
   }
 
-  const log = input.log;
+  const log = withoutEngineWarnings(input.log);
   const lower = log.toLowerCase();
   const chapter = chapterFromLog(input.tex, log);
   const suffix = chapter ? ` no capítulo "${chapter}"` : '';
@@ -81,6 +81,22 @@ export function friendlyCompileError(input: FriendlyErrorInput): string {
   }
 
   return 'Não foi possível gerar o PDF. O registro completo da compilação foi salvo para consulta.';
+}
+
+/**
+ * Remove avisos do motor que não são erros de compilação.
+ *
+ * O fvextra (quebra de linhas dos blocos de código) carrega o `lineno.sty`,
+ * que o XeTeX lê com um byte fora do UTF-8 e avisa a cada compilação
+ * ("Invalid UTF-8 byte or sequence"). O aviso não altera o PDF e não pode ser
+ * confundido com um caractere que o texto não conseguiu representar.
+ */
+function withoutEngineWarnings(log: string): string {
+  if (!log.includes('Invalid UTF-8 byte')) return log;
+  return log
+    .split('\n')
+    .filter((line) => !/\.sty:\d+: Invalid UTF-8 byte or sequence/.test(line))
+    .join('\n');
 }
 
 function isNearEquation(tex: string | undefined, log: string): boolean {

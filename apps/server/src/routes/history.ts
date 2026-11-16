@@ -195,6 +195,12 @@ export function registerHistoryRoutes(
         }
       }
 
+      // Restauração é uma ação explícita do usuário (não um salvamento
+      // automático): o bloqueio de escrita do capítulo é ignorado aqui. Quem
+      // estava editando recebe `acadoc:restored` no navegador, recarrega o
+      // conteúdo restaurado e continua com o bloqueio; nada é sobrescrito em
+      // silêncio (o hash de base do próximo PATCH gera 409 e o editor recarrega).
+
       const commit = withTransaction(db, () =>
         history.restore({
           projectId: project.id,

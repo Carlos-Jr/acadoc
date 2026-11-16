@@ -116,6 +116,15 @@ oneside
   \DeclareUnicodeCharacter{200C}{}
   \DeclareUnicodeCharacter{200D}{}
   \DeclareUnicodeCharacter{FEFF}{}
+  % Caracteres comuns em código colado (espaço fixo, hífen tipográfico,
+  % acento agudo solto e aspas angulares).
+  \DeclareUnicodeCharacter{00A0}{~}
+  \DeclareUnicodeCharacter{00AD}{}
+  \DeclareUnicodeCharacter{00B4}{\textasciiacute}
+  \DeclareUnicodeCharacter{2010}{-}
+  \DeclareUnicodeCharacter{2011}{-}
+  \DeclareUnicodeCharacter{00AB}{\guillemotleft}
+  \DeclareUnicodeCharacter{00BB}{\guillemotright}
 \else
   % xelatex e lualatex: fontes OpenType Latin Modern.
   \usepackage{fontspec}
@@ -148,7 +157,16 @@ oneside
 \IfFileExists{xurl.sty}{\usepackage{xurl}}{}
 \urlstyle{same}
 \usepackage{bookmark}
-\hypersetup{hidelinks}
+% Links clicáveis (URL, DOI, citações, sumário e remissões), em preto e sem
+% moldura: o texto impresso não muda.
+\hypersetup{%
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  filecolor=black,
+  urlcolor=black,
+  pdfborder={0 0 0}
+}
 \providecommand{\phantomsection}{}
 \providecommand{\nameref}[1]{\ref{#1}}
 
@@ -173,12 +191,55 @@ oneside
 \makeatother
 
 % ---------------------------------------------------------------------------
+% Blocos de código sem linguagem
+%
+% O Pandoc emite `verbatim` para um bloco sem linguagem; aqui ele usa a mesma
+% fonte monoespaçada do texto (um pouco menor) e, com o fvextra do TeX Live,
+% quebra as linhas longas em vez de estourar a margem. O código sai sempre em
+% espaço simples: `baselinestretch=1` anula o \linespread do documento (1,5 ou
+% 2,0 nas configurações ABNT) dentro do bloco.
+% ---------------------------------------------------------------------------
+$if(codeBlocks)$
+\usepackage{fancyvrb}
+\IfFileExists{fvextra.sty}{%
+  \usepackage{fvextra}%
+  \RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\small,baselinestretch=1,breaklines=true,breakanywhere=true}%
+}{%
+  \RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\small,baselinestretch=1}%
+}
+$endif$
+
+% ---------------------------------------------------------------------------
 % Realce de código emitido pelo Pandoc
+%
+% O bloco de código do editor chega como Highlighting dentro de Shaded. O
+% fundo é cinza bem claro em todos os temas, a fonte monoespaçada é um pouco
+% menor que o texto e as linhas longas quebram dentro da margem (fvextra,
+% quando disponível). Os números de linha vêm de `numbers=left` e ficam
+% pequenos à esquerda.
+%
+% O bloco sai sempre em espaço simples, qualquer que seja o \linespread do
+% documento: `baselinestretch=1` vale para todas as linhas (inclusive as
+% numeradas, que ficam alinhadas às linhas de código) e o grupo em volta de
+% Shaded isola o espaçamento, devolvendo o do texto ao fim do bloco.
 % ---------------------------------------------------------------------------
 $if(highlighting-macros)$
 $highlighting-macros$
 \definecolor{shadecolor}{RGB}{248,248,248}
-\renewenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+\renewenvironment{Shaded}{%
+  \begingroup\linespread{1}\selectfont
+  \begin{snugshade}%
+}{%
+  \end{snugshade}\endgroup
+}
+\IfFileExists{fvextra.sty}{%
+  \usepackage{fvextra}%
+  \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small,baselinestretch=1,breaklines=true,breakanywhere=true}%
+}{%
+  \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small,baselinestretch=1}%
+}
+\renewcommand{\theFancyVerbLine}{\ttfamily\tiny\arabic{FancyVerbLine}}
+\fvset{numbersep=5pt,baselinestretch=1}
 $endif$
 
 % ---------------------------------------------------------------------------
@@ -216,13 +277,66 @@ $endif$
 % Metadados do PDF
 % ---------------------------------------------------------------------------
 \hypersetup{%
-  hidelinks,
   pdftitle={$if(title)$$title$$endif$},
   pdfauthor={$for(authors)$$authors$$sep$; $endfor$}
 }
 
+% ---------------------------------------------------------------------------
+% Rodapé configurável (somente páginas textuais)
+%
+% Até três itens, cada um na sua posição (esquerda, centro ou direita). Itens
+% que dividem a mesma posição ficam juntos, separados por " · ". Fonte pequena
+% para que um título longo caiba na faixa. O estilo de página é aplicado
+% somente antes do corpo do texto (e à abertura de capítulo), de modo que
+% capa, folha de rosto, resumo e sumário continuem sem rodapé.
+% ---------------------------------------------------------------------------
+$if(footerEnabled)$
+\makepagestyle{acadocfooter}
+% O número da página aparece em um lugar só. Quando ele vai para o rodapé, o
+% cabeçalho fica vazio; quando não vai, continua no canto superior direito,
+% como no padrão ABNT. No artigo o número fica no rodapé central da classe.
+$if(article)$
+\makeevenhead{acadocfooter}{}{}{}
+\makeoddhead{acadocfooter}{}{}{}
+$else$
+$if(footerPageInFooter)$
+\makeevenhead{acadocfooter}{}{}{}
+\makeoddhead{acadocfooter}{}{}{}
+$else$
+\makeevenhead{acadocfooter}{\footnotesize\thepage}{}{}
+\makeoddhead{acadocfooter}{}{}{\footnotesize\thepage}
+$endif$
+$endif$
+\makeevenfoot{acadocfooter}{$for(footerLeft)${\footnotesize $if(footerLeft.page)$\thepage$else$$if(footerLeft.mark)$\leftmark$else$$footerLeft.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerCenter)${\footnotesize $if(footerCenter.page)$\thepage$else$$if(footerCenter.mark)$\leftmark$else$$footerCenter.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerRight)${\footnotesize $if(footerRight.page)$\thepage$else$$if(footerRight.mark)$\leftmark$else$$footerRight.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}
+\makeoddfoot{acadocfooter}{$for(footerLeft)${\footnotesize $if(footerLeft.page)$\thepage$else$$if(footerLeft.mark)$\leftmark$else$$footerLeft.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerCenter)${\footnotesize $if(footerCenter.page)$\thepage$else$$if(footerCenter.mark)$\leftmark$else$$footerCenter.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerRight)${\footnotesize $if(footerRight.page)$\thepage$else$$if(footerRight.mark)$\leftmark$else$$footerRight.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}
+% Marca do capítulo para o nome da seção: "1 Introdução" (sem "Capítulo" em
+% caixa alta), e a seção atual no artigo.
+$if(footerSectionMark)$
+\makeatletter
+\makepsmarks{acadocfooter}{%
+$if(article)$
+  \def\sectionmark##1{\markboth{\ifnum\c@section>\z@ \thesection\ \fi ##1}{}}%
+$else$
+  \def\chaptermark##1{\markboth{\ifnum\c@chapter>\z@ \thechapter\ \fi ##1}{}}%
+$endif$
+}
+\makeatother
+$endif$
+$endif$
+
 \begin{document}
 $if(languageEnglish)$\selectlanguage{english}$endif$
+
+% ---------------------------------------------------------------------------
+% Parte pré-textual: capa, folha de rosto, resumo, listas e sumário.
+%
+% Pela NBR 14724 as folhas são contadas a partir da folha de rosto, mas o
+% número só é impresso na parte textual. O \pretextual do abnTeX2 deixa as
+% páginas sem cabeçalho e sem rodapé; a capa (titlingpage) não entra na
+% contagem porque o ambiente devolve o contador para 1 no fim, e a folha de
+% rosto (titlingpage*) preserva esse contador.
+% ---------------------------------------------------------------------------
+\pretextual
 
 % ---------------------------------------------------------------------------
 % Nomes e termos do documento (fonte única: DOCUMENT_TERMS do projeto)
@@ -292,7 +406,9 @@ $if(year)$$year$ \par$endif$
 $endif$
 
 $if(titlePage)$
-\begin{titlingpage}
+% A folha de rosto já vale como página 1 da contagem (a capa não conta), por
+% isso não usamos o \begin{titlingpage}, que zera o contador.
+\begin{titlingpage*}
 \thispagestyle{empty}
 \begin{center}
 $for(authors)${\large $authors$ \par}$endfor$
@@ -318,7 +434,7 @@ $endif$
 $if(city)$$city$ \par$endif$
 $if(year)$$year$ \par$endif$
 \end{center}
-\end{titlingpage}
+\end{titlingpage*}
 $endif$
 
 $if(article)$
@@ -411,6 +527,28 @@ $endif$
 $if(toc)$
 \tableofcontents*
 \cleardoublepage
+$endif$
+
+% ---------------------------------------------------------------------------
+% Parte textual: a numeração (já contada desde a folha de rosto) passa a ser
+% impressa a partir daqui, no canto superior direito, inclusive nas páginas de
+% abertura de capítulo (estilo abntchapfirst). O \postextual, que abre
+% referências, apêndices e anexos, é emitido junto do conteúdo.
+% ---------------------------------------------------------------------------
+\textual
+
+% No artigo genérico o texto começa em página nova depois do título e do
+% resumo, que não são contados: a primeira página do texto é a página 1.
+$if(article)$
+\setcounter{page}{1}
+$endif$
+
+% A partir daqui (páginas textuais) o rodapé configurado é aplicado também à
+% primeira página de cada capítulo, que usa o estilo "chapter" do memoir.
+$if(footerEnabled)$
+\pagestyle{acadocfooter}
+\aliaspagestyle{chapter}{acadocfooter}
+\aliaspagestyle{plain}{acadocfooter}
 $endif$
 
 $body$

@@ -51,12 +51,21 @@ describe('comandos de aplicação', () => {
   it('oferece Gerar PDF, verificação, histórico e exportações no grupo Documento', () => {
     const documento = commands.filter((item) => item.group === 'Documento').map((item) => item.id);
     expect(documento).toContain('doc.generate-pdf');
+    expect(documento).toContain('doc.generate-pdf-draft');
     expect(documento).toContain('doc.verify');
     expect(documento).toContain('doc.history');
     expect(documento).toContain('doc.save-point');
     expect(documento).toContain('doc.export-docx');
+    expect(documento).toContain('doc.export-md');
     expect(documento).toContain('doc.export-zip');
-    expect(documento.filter((id) => id.startsWith('doc.settings.'))).toHaveLength(6);
+    expect(documento.filter((id) => id.startsWith('doc.settings.'))).toHaveLength(7);
+    expect(documento).toContain('doc.settings.rodape');
+
+    // Nomes exatos usados pela paleta para o rascunho e o Markdown.
+    expect(command(commands, 'doc.generate-pdf-draft').title).toBe(
+      'Gerar PDF rápido (rascunho)',
+    );
+    expect(command(commands, 'doc.export-md').title).toBe('Exportar Markdown');
   });
 
   it('dispara os eventos existentes em vez de reimplementar as ações', () => {
@@ -64,9 +73,17 @@ describe('comandos de aplicação', () => {
     command(commands, 'doc.generate-pdf').run(context());
     expect(stopGenerate()).toBeTruthy();
 
+    const stopDraft = captureEvent('acadoc:generate-pdf');
+    command(commands, 'doc.generate-pdf-draft').run(context());
+    expect((stopDraft()?.detail as { mode?: string } | undefined)?.mode).toBe('draft');
+
     const stopSettings = captureEvent('acadoc:open-settings');
     command(commands, 'doc.settings.informacoes').run(context());
     expect(stopSettings()?.detail).toEqual({ tab: 'informacoes' });
+
+    const stopFooter = captureEvent('acadoc:open-settings');
+    command(commands, 'doc.settings.rodape').run(context());
+    expect(stopFooter()?.detail).toEqual({ tab: 'rodape' });
 
     const stopHistory = captureEvent('acadoc:open-history');
     command(commands, 'doc.history').run(context());
@@ -126,12 +143,14 @@ describe('comandos de aplicação', () => {
     };
     try {
       downloadProjectExport('p1', 'docx');
+      downloadProjectExport('p1', 'md');
       downloadProjectExport('p1', 'zip');
     } finally {
       HTMLAnchorElement.prototype.click = original;
     }
     expect(clicks).toEqual([
       '/api/projects/p1/export?format=docx',
+      '/api/projects/p1/export?format=md',
       '/api/projects/p1/export?format=zip',
     ]);
   });

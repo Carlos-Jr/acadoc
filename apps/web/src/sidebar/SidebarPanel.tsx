@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { ChevronsLeft } from 'lucide-react';
-import { IconButton } from '../ui';
+import { IconButton, InfoTip } from '../ui';
 import {
   PANEL_MAX_WIDTH,
   PANEL_MIN_WIDTH,
@@ -10,7 +10,17 @@ import {
 
 export interface SidebarPanelProps {
   title: string;
+  /**
+   * Explicação curta do painel: aparece em uma dica ao lado do título, no
+   * lugar de um texto fixo embaixo dele.
+   */
+  info?: string;
   children: ReactNode;
+  /**
+   * Ocupa a altura toda e deixa a rolagem para o conteúdo (listas com barra
+   * fixa no topo, como Histórico e Verificar documento).
+   */
+  fill?: boolean;
 }
 
 /** Passo do ajuste de largura pelo teclado. */
@@ -21,7 +31,7 @@ const KEYBOARD_STEP = 16;
  *
  * A rolagem é própria: listas longas (100+ imagens) não crescem a página.
  */
-export function SidebarPanel({ title, children }: SidebarPanelProps) {
+export function SidebarPanel({ title, info, children, fill = false }: SidebarPanelProps) {
   const panelWidth = useUiStore((state) => state.panelWidth);
   const setPanelWidth = useUiStore((state) => state.setPanelWidth);
   const closePanel = useUiStore((state) => state.closePanel);
@@ -77,13 +87,18 @@ export function SidebarPanel({ title, children }: SidebarPanelProps) {
       style={{ width, flexBasis: width }}
     >
       <header className="panel__header">
-        <h2 className="panel__title">{title}</h2>
+        <div className="panel__heading">
+          <h2 className="panel__title">{title}</h2>
+          {info ? <InfoTip label={`Sobre ${title}`}>{info}</InfoTip> : null}
+        </div>
         <IconButton label="Recolher painel" size="sm" onClick={closePanel}>
           <ChevronsLeft size={17} />
         </IconButton>
       </header>
 
-      <div className="panel__body">{children}</div>
+      <div className={['panel__body', fill ? 'panel__body--fill' : ''].filter(Boolean).join(' ')}>
+        {children}
+      </div>
 
       <div
         className="panel__resizer"

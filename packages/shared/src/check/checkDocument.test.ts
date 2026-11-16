@@ -520,6 +520,96 @@ describe('checkDocument — bibliografia', () => {
 // ---------------------------------------------------------------------------
 
 describe('checkDocument — figuras e tabelas', () => {
+  it('acusa figura sem imagem como erro, com o número e o ir-até', () => {
+    const issues = run({
+      images: [image('img-1')],
+      chapters: [
+        chapter(
+          'c1',
+          doc(
+            heading(1, 'Introdução'),
+            paragraph(text('Veja '), crossRef('fig-uma')),
+            figure({ imageId: '' }),
+          ),
+        ),
+      ],
+    });
+
+    const withoutImage = find(issues, 'figure_without_image');
+    expect(withoutImage).toHaveLength(1);
+    expect(withoutImage[0]).toMatchObject({
+      severity: 'error',
+      chapterId: 'c1',
+      target: 'fig-uma',
+      message: 'Figura 1 sem imagem: envie o arquivo na própria figura.',
+    });
+  });
+
+  it('acusa figura cuja imagem não existe mais no projeto', () => {
+    const issues = run({
+      chapters: [
+        chapter(
+          'c1',
+          doc(
+            heading(1, 'Introdução'),
+            paragraph(text('Veja '), crossRef('fig-uma')),
+            figure({ imageId: 'img-apagada' }),
+          ),
+        ),
+      ],
+    });
+
+    expect(find(issues, 'figure_without_image')).toHaveLength(1);
+  });
+
+  it('numera as figuras na ordem dos capítulos incluídos', () => {
+    const issues = run({
+      images: [image('img-1')],
+      chapters: [
+        chapter(
+          'c1',
+          doc(heading(1, 'Introdução'), figure({ label: 'fig-a', imageId: 'img-1' })),
+        ),
+        chapter(
+          'c2',
+          doc(heading(1, 'Método'), figure({ label: 'fig-b', imageId: '' })),
+          { title: 'Método' },
+        ),
+        chapter(
+          'c3',
+          doc(heading(1, 'Fora'), figure({ label: 'fig-fora', imageId: '' })),
+          { included: false },
+        ),
+      ],
+    });
+
+    const withoutImage = find(issues, 'figure_without_image');
+    expect(withoutImage).toHaveLength(1);
+    expect(withoutImage[0]).toMatchObject({
+      chapterId: 'c2',
+      target: 'fig-b',
+      message: 'Figura 2 sem imagem: envie o arquivo na própria figura.',
+    });
+  });
+
+  it('não acusa figura com imagem existente', () => {
+    const issues = run({
+      images: [image('img-1')],
+      chapters: [
+        chapter(
+          'c1',
+          doc(
+            heading(1, 'Introdução'),
+            paragraph(text('Veja '), crossRef('fig-uma')),
+            figure({ imageId: 'img-1' }),
+          ),
+        ),
+      ],
+    });
+
+    expect(find(issues, 'figure_without_image')).toHaveLength(0);
+  });
+
   it('acusa figura sem legenda como erro', () => {
     const issues = run({
       images: [image('img-1')],

@@ -1,6 +1,7 @@
 import type { AuthorDetail } from '@acadoc/shared';
+import './settings-extra.css';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { Button, IconButton, TextField } from '../../ui';
+import { Button, IconButton, InfoTip, TextField } from '../../ui';
 import { isValidEmail } from './validation';
 
 export interface AuthorsEditorProps {
@@ -32,13 +33,13 @@ export function AuthorsEditor({ value, nameError, onChange }: AuthorsEditorProps
     <div className="authors-editor">
       <div className="authors-editor__header">
         <span className="field__label">Autores</span>
-        <span className="authors-editor__hint">
+        <InfoTip label="Sobre a lista de autores">
           A ordem desta lista é a ordem que aparece no PDF.
-        </span>
+        </InfoTip>
       </div>
 
       {value.length === 0 ? (
-        <p className="settings-note">Nenhum autor informado.</p>
+        <p className="authors-editor__empty">Nenhum autor informado.</p>
       ) : null}
 
       {value.map((detail, index) => (

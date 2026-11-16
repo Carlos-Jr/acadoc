@@ -1319,3 +1319,165 @@ body.focus-mode .toolbar:focus-within,
 .acadoc-editor p.is-empty + h2 {
   margin-top: 16px;
 }
+
+/* --- Bloco de código ----------------------------------------------------- */
+
+/* Trechos `verbatim`/`lstlisting` colados de LaTeX viram blocos de código com
+   a mesma tipografia do restante da interface. */
+.acadoc-editor pre {
+  margin: 12px 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.acadoc-editor pre code {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* --- Bloco de código: cabeçalho, calha e código -------------------------- */
+
+/* O cabeçalho ocupa uma faixa própria acima do código, com o fundo do tema e
+   altura fixa. Fora de uso ele mostra só a linguagem, discreta; os botões
+   (numeração, cópia e menu) e a moldura do seletor aparecem com o mouse sobre
+   o bloco, a seleção do editor dentro dele ou o foco nos controles. Nada se
+   desloca quando aparecem e o texto nunca fica coberto.
+   O foco do teclado fica no contenteditable raiz do ProseMirror, não no bloco:
+   `:focus-within` sozinho não sabe onde o cursor está. Por isso o NodeView marca
+   `.code-node--active` quando a seleção do editor está dentro do bloco.
+   `pointer-events: none` evita que os botões invisíveis roubem o clique. Eles
+   continuam alcançáveis pelo Tab. */
+.code-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 12px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.code-node__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--border);
+  background: var(--code-bg, var(--surface-soft));
+}
+
+/* Fora de uso, a faixa é só um cabeçalho discreto com a linguagem; os botões
+   e a moldura do seletor aparecem com o cursor no bloco ou o mouse sobre ele. */
+.code-node__actions {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.code-node:hover .code-node__actions,
+.code-node--active .code-node__actions,
+.code-node:focus-within .code-node__actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.code-node:not(:hover, :focus-within, .code-node--active) .code-node__language .field__input {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--muted);
+}
+
+/* O seletor de linguagem é compacto; o rótulo continua disponível para
+   leitores de tela, mas não ocupa espaço no cabeçalho. */
+.code-node__language {
+  gap: 0;
+}
+
+.code-node__language .field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.code-node__language .field__input {
+  min-height: 26px;
+  padding: 2px 24px 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  background-position: calc(100% - 12px) 11px, calc(100% - 7px) 11px;
+}
+
+.code-node__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.code-node__body {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 auto;
+}
+
+/* Calha dos números de linha: fora do texto editável, sem entrar na cópia. */
+.code-node__gutter {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 8px 12px 10px;
+  border-right: 1px solid var(--border);
+  background: rgb(0 0 0 / 3%);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: right;
+  user-select: none;
+}
+
+.code-node .code-node__pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: pre;
+}
+
+.code-node .code-node__code {
+  /* O conteúdo do React NodeView é um div: com o `code` em linha, essa caixa
+     abria uma linha vazia no começo e desalinhava a calha. */
+  display: block;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  /* O ProseMirror grava `white-space: pre-wrap` em linha no bloco `code`;
+     sem a quebra desligada, uma linha longa desalinha a calha dos números. */
+  white-space: pre !important;
+  outline: none;
+}

@@ -1,9 +1,12 @@
 import {
   DOCUMENT_TERMS,
+  normalizeFooter,
   type AcademicInfo,
   type Acronym,
   type AuthorDetail,
   type DocumentLanguage,
+  type FooterPosition,
+  type FooterSettings,
   type Project,
   type TemplateId,
 } from '@acadoc/shared';
@@ -45,6 +48,7 @@ export function buildMetadata(
   const isArticle = settings.template === 'artigo';
   const english = language === 'en';
   const preamble = info.preamble.trim() || defaultPreamble(settings.template, info, language);
+  const documentTitle = escapeLatex(info.title.trim() || project.title.trim());
 
   const primary = english
     ? { text: info.abstractEn, keywords: info.keywordsEn, label: terms.abstract, keywordsLabel: terms.keywords }
@@ -55,7 +59,7 @@ export function buildMetadata(
     : { text: info.abstractEn, keywords: info.keywordsEn, label: terms.abstractSecondary, keywordsLabel: terms.keywordsSecondary };
 
   const metadata: BuildMetadata = {
-    title: escapeLatex(info.title.trim() || project.title.trim()),
+    title: documentTitle,
     subtitle: escapeLatex(info.subtitle.trim()),
     authors: info.authors.map((author) => escapeLatex(author.trim())).filter(Boolean),
     advisor: escapeLatex(info.advisor.trim()),
@@ -126,6 +130,8 @@ export function buildMetadata(
     lof: settings.elements.listOfFigures && (content ? content.figures > 0 : true),
     lot: settings.elements.listOfTables && (content ? content.tables > 0 : true),
     loq: (settings.elements.listOfCharts ?? true) && (content ? content.charts > 0 : false),
+    // O template carrega fancyvrb/fvextra apenas quando há bloco de código.
+    codeBlocks: content ? content.codeBlocks > 0 : false,
     bibliography: settings.elements.bibliography,
     fontsize: settings.fontSize,
     linespacing: settings.lineSpacing,
@@ -149,7 +155,77 @@ export function buildMetadata(
     email: detail.email.trim(),
   }));
 
+  addFooterMetadata(metadata, settings, documentTitle);
+
   return metadata;
+}
+
+// ---------------------------------------------------------------------------
+// Rodapé
+// ---------------------------------------------------------------------------
+
+/**
+ * Os leiautes SBC e IEEE seguem o padrão da publicação e ignoram o rodapé
+ * configurável; só o template acadêmico (abnTeX2 e artigo genérico) o aplica.
+ */
+function footerSupported(settings: Project['settings']): boolean {
+  if (settings.template !== 'artigo') return true;
+  return settings.articleLayout !== 'sbc' && settings.articleLayout !== 'ieee';
+}
+
+/**
+ * Distribui os itens ligados do rodapé pelas três posições, na ordem em que
+ * aparecem na interface (número, título e capítulo). Dois itens na mesma
+ * posição ficam juntos, separados por " · " no template.
+ *
+ * Cada item vira `{ page: true }` (número da página), `{ mark: true }` (marca
+ * do capítulo atual) ou `{ text }` (texto já escapado para o LaTeX).
+ */
+function footerPositions(
+  footer: FooterSettings,
+  documentTitle: string,
+): Record<FooterPosition, MetadataMap[]> {
+  const positions: Record<FooterPosition, MetadataMap[]> = { left: [], center: [], right: [] };
+  const add = (item: MetadataMap, position: FooterPosition) => {
+    positions[position].push(item);
+  };
+
+  if (footer.pageNumber.enabled) add({ page: true }, footer.pageNumber.position);
+  if (footer.documentTitle.enabled && documentTitle) {
+    add({ text: documentTitle }, footer.documentTitle.position);
+  }
+  if (footer.sectionName.enabled) add({ mark: true }, footer.sectionName.position);
+
+  return positions;
+}
+
+function addFooterMetadata(
+  metadata: BuildMetadata,
+  settings: Project['settings'],
+  documentTitle: string,
+): void {
+  if (!footerSupported(settings)) return;
+
+  const footer = normalizeFooter(settings.footer);
+  const positions = footerPositions(footer, documentTitle);
+  const enabled = positions.left.length + positions.center.length + positions.right.length > 0;
+  // Sem nenhum item ligado o PDF fica como antes (sem estilo de página próprio).
+  if (!enabled) return;
+
+  // No artigo genérico o número da página fica no rodapé central, como no
+  // padrão da classe. Se o usuário não escolhe outra posição, ele continua ali
+  // para a página não ficar sem número.
+  const article = settings.template === 'artigo';
+  if (article && !footer.pageNumber.enabled) positions.center.unshift({ page: true });
+
+  metadata.footerEnabled = true;
+  if (positions.left.length > 0) metadata.footerLeft = positions.left;
+  if (positions.center.length > 0) metadata.footerCenter = positions.center;
+  if (positions.right.length > 0) metadata.footerRight = positions.right;
+  if (footer.sectionName.enabled) metadata.footerSectionMark = true;
+  // O número impresso no rodapé deixa o cabeçalho sem ele (nunca nos dois lugares).
+  metadata.footerPageInFooter = [...positions.left, ...positions.center, ...positions.right]
+    .some((item) => item.page === true);
 }
 
 /** Serializa as variáveis em YAML (strings entre aspas, arrays em fluxo). */

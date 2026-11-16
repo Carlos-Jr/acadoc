@@ -15,6 +15,13 @@
   min-height: 34px;
 }
 
+.writing-panel__heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .writing-panel__title {
   display: flex;
   align-items: center;

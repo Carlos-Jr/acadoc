@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
-import fastifyStatic from '@fastify/static';
 
 import { buildApp, type NotFoundHandler } from './app.js';
 import { ensureAdmin } from './auth/admin.js';
@@ -8,6 +7,7 @@ import { databaseFile, loadConfig, type Config } from './config.js';
 import { migrate, openDatabase } from './db/index.js';
 import { failInterruptedCompileJobs } from './db/compile-jobs.js';
 import { pruneHistory } from './history/retention.js';
+import { HTML_CACHE, readWebVersion, registerWebStatic } from './web-static.js';
 
 function notFoundJson(): Record<string, string> {
   return { error: 'not_found', message: 'Recurso não encontrado.' };
@@ -25,7 +25,7 @@ function spaNotFoundHandler(): NotFoundHandler {
       reply.status(404).send(notFoundJson());
       return;
     }
-    reply.sendFile('index.html');
+    reply.header('Cache-Control', HTML_CACHE).sendFile('index.html');
   };
 }
 
@@ -33,11 +33,7 @@ function spaNotFoundHandler(): NotFoundHandler {
 async function registerWeb(app: FastifyInstance, config: Config): Promise<void> {
   if (!config.webDist || !existsSync(config.webDist)) return;
 
-  await app.register(fastifyStatic, {
-    root: config.webDist,
-    wildcard: false,
-    index: ['index.html'],
-  });
+  await registerWebStatic(app, config.webDist);
 }
 
 async function main(): Promise<void> {
@@ -66,6 +62,7 @@ async function main(): Promise<void> {
     config,
     db,
     notFoundHandler: hasWebDist ? spaNotFoundHandler() : undefined,
+    appVersion: hasWebDist && config.webDist ? readWebVersion(config.webDist) : null,
   });
   await registerWeb(app, config);
 

@@ -4,6 +4,7 @@ import {
   DEFAULT_PREFERENCES,
   PANEL_MAX_WIDTH,
   PANEL_MIN_WIDTH,
+  PANEL_TITLES,
   UI_STORAGE_KEY,
   clampPanelWidth,
   loadUiPreferences,
@@ -132,7 +133,35 @@ describe('abas internas dos painéis', () => {
     expect(storedPreferences()).toMatchObject({ activePanel: 'writing', writingTab: 'stats' });
   });
 
-  it('traz painéis antigos salvos no navegador para os cinco itens atuais', () => {
+  it('abre Verificar e Histórico como painéis do trilho esquerdo', () => {
+    useUiStore.getState().openPanel('review');
+    expect(useUiStore.getState().activePanel).toBe('review');
+    expect(useUiStore.getState().collapsed).toBe(false);
+
+    useUiStore.getState().openPanel('history');
+    expect(useUiStore.getState().activePanel).toBe('history');
+    expect(storedPreferences()).toMatchObject({ activePanel: 'history', collapsed: false });
+
+    expect(PANEL_TITLES.review).toBe('Verificar documento');
+    expect(PANEL_TITLES.history).toBe('Histórico do projeto');
+    expect(parseUiPreferences(JSON.stringify({ activePanel: 'review' })).activePanel).toBe('review');
+    expect(parseUiPreferences(JSON.stringify({ activePanel: 'history' })).activePanel).toBe(
+      'history',
+    );
+  });
+
+  it('abre o Assistente como painel do trilho esquerdo', () => {
+    useUiStore.getState().openPanel('assistant');
+    expect(useUiStore.getState().activePanel).toBe('assistant');
+    expect(useUiStore.getState().collapsed).toBe(false);
+    expect(storedPreferences()).toMatchObject({ activePanel: 'assistant', collapsed: false });
+    expect(PANEL_TITLES.assistant).toBe('Assistente');
+    expect(parseUiPreferences(JSON.stringify({ activePanel: 'assistant' })).activePanel).toBe(
+      'assistant',
+    );
+  });
+
+  it('traz painéis antigos salvos no navegador para os itens atuais', () => {
     expect(parseUiPreferences(JSON.stringify({ activePanel: 'images' }))).toMatchObject({
       activePanel: 'resources',
       resourceTab: 'images',

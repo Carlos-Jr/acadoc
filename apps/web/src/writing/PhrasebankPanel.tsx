@@ -1,6 +1,8 @@
 import { Fragment, useId, useMemo, useState } from 'react';
 import type { DocumentLanguage } from '@acadoc/shared';
 import { Library, Search, X } from 'lucide-react';
+import { useCommandContext } from '../commands/registry';
+import { InfoTip } from '../ui';
 import './writing.css';
 import { GAP_MARKER, insertAcademicText } from './insertText';
 import {
@@ -43,13 +45,25 @@ export function PhrasebankPanel({ projectId, chapterId, language }: PhrasebankPa
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const prefix = useId();
+  const commandContext = useCommandContext();
+
+  // O editor do capítulo aberto chega pelo contexto de comandos; se o painel
+  // estiver em outro capítulo (troca em andamento), não usamos o editor errado.
+  const editor =
+    commandContext?.editor && (!chapterId || commandContext.chapterId === chapterId || !commandContext.chapterId)
+      ? commandContext.editor
+      : null;
 
   const categories = useMemo(() => phrasebankFor(language_), [language_]);
   const filtered = useMemo(() => filterPhrasebank(categories, query), [categories, query]);
   const total = phraseCount(categories);
 
   const handleInsert = (phrase: string) => {
-    insertAcademicText(phrase, chapterId);
+    const inserted = insertAcademicText(phrase, chapterId, editor);
+    if (!inserted) {
+      setStatus('Abra um capítulo para inserir a frase no texto.');
+      return;
+    }
     setStatus(
       hasGap(phrase)
         ? 'Frase inserida. Preencha a lacuna selecionada.'
@@ -60,19 +74,19 @@ export function PhrasebankPanel({ projectId, chapterId, language }: PhrasebankPa
   return (
     <section className="writing-panel phrasebank" aria-label="Banco de frases">
       <header className="writing-panel__header">
-        <h2 className="writing-panel__title">
-          <Library size={18} aria-hidden="true" />
-          Banco de frases
-        </h2>
+        <div className="writing-panel__heading">
+          <h2 className="writing-panel__title">
+            <Library size={18} aria-hidden="true" />
+            Banco de frases
+          </h2>
+          <InfoTip label="Sobre o banco de frases">
+            {`Clique para inserir no cursor. As lacunas ${GAP_MARKER} ficam selecionadas para você preencher.`}
+          </InfoTip>
+        </div>
         <span className="writing-panel__count" aria-label={`${total} frases disponíveis`}>
           {total} frases
         </span>
       </header>
-
-      <p className="writing-panel__hint">
-        Clique para inserir no cursor. As lacunas {GAP_MARKER} ficam selecionadas para você
-        preencher.
-      </p>
 
       <div className="phrasebank__search">
         <Search size={15} className="phrasebank__search-icon" aria-hidden="true" />

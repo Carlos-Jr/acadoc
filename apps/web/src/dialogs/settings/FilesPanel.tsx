@@ -41,11 +41,6 @@ export function FilesPanel({
 
   return (
     <div className="settings-stack">
-      <p className="settings-note">
-        Arraste para mudar a ordem dos capítulos no PDF, escolha o tipo de cada documento e quais
-        entram na compilação. Apêndices e anexos aparecem depois dos capítulos.
-      </p>
-
       {groups.map((group) => {
         if (group.chapters.length === 0) return null;
         return (

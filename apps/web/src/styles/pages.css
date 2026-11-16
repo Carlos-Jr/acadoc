@@ -321,7 +321,9 @@
   display: flex;
   flex: 1;
   min-height: 0;
-  padding: 0 32px 32px 16px;
+  /* Sem folga à esquerda: quem abre o respiro do trilho é a barra lateral, para
+     que os ícones fiquem centrados entre a janela e o conteúdo (sidebar.css). */
+  padding: 0 32px 32px 0;
 }
 
 .sidebar {
@@ -411,9 +413,9 @@
 
 @media (max-width: 900px) {
   .app-header {
-    padding: 10px 14px;
+    padding: 8px 14px;
     gap: 10px;
-    min-height: 64px;
+    min-height: var(--header-height);
   }
 
   .app-header__left {
@@ -457,7 +459,7 @@
   }
 
   .editor-layout {
-    padding: 0 12px 12px;
+    padding: 0 12px 12px 0;
   }
 
   .editor-card {
@@ -476,10 +478,6 @@
 
   .save-indicator__text {
     display: none;
-  }
-
-  .logo__text {
-    font-size: 23px;
   }
 
   .page-heading {
@@ -557,6 +555,27 @@
 }
 
 /* --- Projetos: busca, ordenação e compartilhamento ----------------------- */
+
+.projects-panel {
+  padding-top: 20px;
+}
+
+.projects-tabs .tabs__badge {
+  min-width: 20px;
+  height: 19px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.projects-tabs .tabs__tab--active .tabs__badge {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
 
 .projects-toolbar {
   display: grid;

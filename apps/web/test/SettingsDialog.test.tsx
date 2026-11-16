@@ -276,6 +276,106 @@ describe('SettingsDialog: artigo, citação e arquivos', () => {
   });
 });
 
+describe('SettingsDialog: rodapé', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  let saved: Record<string, unknown> | null = null;
+
+  beforeEach(() => {
+    saved = null;
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('/settings') && init?.method === 'PUT') {
+        saved = JSON.parse(String(init.body)) as Record<string, unknown>;
+        return jsonResponse({ project: buildProject() });
+      }
+      return jsonResponse({});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('começa desligado, com as posições sugeridas e a pré-visualização vazia', async () => {
+    const user = userEvent.setup();
+    renderDialog(() => undefined, 'rodape');
+
+    expect(screen.getByRole('tab', { name: 'Rodapé' })).toHaveAttribute('aria-selected', 'true');
+    for (const label of ['Número da página', 'Título do documento', 'Nome do capítulo']) {
+      expect(screen.getByRole('switch', { name: label })).toHaveAttribute('aria-checked', 'false');
+    }
+
+    const pagePosition = screen.getByLabelText('Posição de "Número da página"');
+    expect(pagePosition).toBeDisabled();
+    expect(pagePosition).toHaveValue('right');
+    expect(screen.getByLabelText('Posição de "Título do documento"')).toHaveValue('left');
+    expect(screen.getByLabelText('Posição de "Nome do capítulo"')).toHaveValue('center');
+
+    expect(screen.getByTestId('footer-preview').textContent).not.toContain('12');
+
+    await user.click(screen.getByRole('switch', { name: 'Número da página' }));
+    expect(pagePosition).toBeEnabled();
+  });
+
+  it('liga os itens, escolhe as posições, pré-visualiza e salva', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderDialog(onClose, 'rodape');
+
+    await user.click(screen.getByRole('switch', { name: 'Número da página' }));
+    await user.selectOptions(screen.getByLabelText('Posição de "Número da página"'), 'center');
+    await user.click(screen.getByRole('switch', { name: 'Título do documento' }));
+    await user.selectOptions(screen.getByLabelText('Posição de "Título do documento"'), 'right');
+    await user.click(screen.getByRole('switch', { name: 'Nome do capítulo' }));
+
+    const preview = screen.getByTestId('footer-preview');
+    expect(preview.textContent).toContain('12 · 1 Introdução');
+    expect(preview.textContent).toContain('Meu trabalho');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar configurações' }));
+
+    await waitFor(() => expect(saved).not.toBeNull());
+    expect(saved).toMatchObject({
+      footer: {
+        pageNumber: { enabled: true, position: 'center' },
+        documentTitle: { enabled: true, position: 'right' },
+        sectionName: { enabled: true, position: 'center' },
+      },
+    });
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('junta na pré-visualização os itens que dividem a mesma posição', async () => {
+    const user = userEvent.setup();
+    const settings = defaultSettings('tcc', 'Meu trabalho');
+    settings.footer = {
+      pageNumber: { enabled: true, position: 'right' },
+      documentTitle: { enabled: true, position: 'right' },
+      sectionName: { enabled: false, position: 'center' },
+    };
+    renderDialog(() => undefined, 'rodape', buildProject(settings));
+
+    const preview = screen.getByTestId('footer-preview');
+    expect(preview.textContent).toContain('12 · Meu trabalho');
+  });
+
+  it('desabilita as opções nos leiautes SBC e IEEE', () => {
+    const settings = defaultSettings('artigo', 'Artigo');
+    settings.articleLayout = 'sbc';
+    renderDialog(() => undefined, 'rodape', buildProject(settings));
+
+    expect(
+      screen.getByText(/Este leiaute segue o padrão da publicação e não permite configurar o rodapé/),
+    ).toBeInTheDocument();
+    for (const label of ['Número da página', 'Título do documento', 'Nome do capítulo']) {
+      expect(screen.getByRole('switch', { name: label })).toBeDisabled();
+    }
+    expect(screen.getByLabelText('Posição de "Número da página"')).toBeDisabled();
+  });
+});
+
 describe('SettingsDialog: salvar', () => {
   const fetchMock = vi.fn<typeof fetch>();
   let saved: Record<string, unknown> | null = null;

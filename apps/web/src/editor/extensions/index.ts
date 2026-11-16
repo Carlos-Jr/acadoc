@@ -10,6 +10,7 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import { TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import { writingExtensions } from '../../writing';
 import { Figure } from './figure';
+import { AcademicCodeBlock } from './codeBlock';
 import { MathBlock } from './mathBlock';
 import { MathInline } from './mathInline';
 import { Citation } from './citation';
@@ -64,10 +65,21 @@ export function createEditorExtensions(options: EditorExtensionsOptions = {}): E
         autolink: true,
         HTMLAttributes: { rel: 'noopener noreferrer' },
       },
+      // O bloco de código é registrado à parte (`AcademicCodeBlock`), sem as
+      // regras de entrada do Markdown.
       codeBlock: false,
       // `trailingNode` (padrão do StarterKit) garante um parágrafo no fim do
       // capítulo: o Ctrl+End e o clique após o último bloco atômico sempre têm
       // um bloco de texto editável onde colocar o cursor.
+    }),
+    AcademicCodeBlock.configure({
+      // Blocos `verbatim`/`lstlisting` colados de LaTeX viram blocos de código.
+      exitOnTripleEnter: true,
+      exitOnArrowDown: true,
+      exitOnArrowUp: true,
+      // Tab indenta com dois espaços e Shift+Tab desindenta, como no código.
+      enableTabIndentation: true,
+      tabSize: 2,
     }),
     Highlight.configure({ multicolor: true }),
     TextStyle,
@@ -108,6 +120,7 @@ export function createEditorExtensions(options: EditorExtensionsOptions = {}): E
 
 export {
   Figure,
+  AcademicCodeBlock,
   MathBlock,
   MathInline,
   Citation,

@@ -8,7 +8,7 @@
 import type {
   DocumentLanguage,
   Acronym, Comment, ProjectMember, ProjectRole, TextAnchor,
-  BibEntry, BibEntryType, Chapter, ChapterContent, ChapterKind, ChapterSummary, CompileJob,
+  BibEntry, BibEntryType, Chapter, ChapterContent, ChapterKind, ChapterSummary, CompileJob, CompileMode,
   DocumentSettings, ImageAsset, Project, ProjectSummary, TemplateId, User, UserRole,
 } from './types.js';
 
@@ -65,7 +65,9 @@ export interface UpdateAdminSettingsRequest {
 // DELETE /api/projects/:id        -> 204
 // PUT    /api/projects/:id/settings body DocumentSettings -> 200 { project: Project }
 // POST   /api/projects/:id/duplicate  -> 201 { project: Project } (copia capítulos, imagens, bibliografia; título "<título> (cópia)")
-// GET    /api/projects/:id/export?format=docx|zip -> arquivo (docx via Pandoc; zip com capítulos .md, refs.bib, imagens e metadata.yaml)
+// GET    /api/projects/:id/export?format=docx|zip|md -> arquivo (docx via Pandoc; zip com capítulos .md, refs.bib, imagens e metadata.yaml;
+//        md = um único arquivo Markdown "<título>.md" com todos os capítulos incluídos, citações já formatadas como texto
+//        pelo estilo do projeto (citeproc) e a lista de referências no fim; imagens referenciadas como images/<arquivo>)
 //
 // Configurações antigas sem campos novos (ex.: `pretextual`) devem ser completadas com defaultSettings ao ler.
 export interface CreateProjectRequest { title: string; template: TemplateId; language?: DocumentLanguage }
@@ -161,6 +163,67 @@ export interface BibImportResult { imported: BibEntry[]; skipped: { key: string;
 // GET /api/projects passa a incluir projetos compartilhados; ProjectSummary ganha `role` (papel do usuário atual).
 // Projeto inclui `role`. reviewer recebe 403 em qualquer escrita, exceto comentários.
 
+// --- Presença e bloqueio de escrita por capítulo ------------------------------------
+// Estado em memória no servidor (processo único), sem persistência.
+// POST   /api/projects/:id/presence            body PresenceHeartbeat -> 200 PresenceState
+//        Enviado pelo navegador a cada ~4 s enquanto o projeto está aberto (e imediatamente ao trocar de
+//        capítulo, ao começar a digitar e ao mover o cursor para outro bloco, com debounce).
+//        Presença expira 30 s após o último heartbeat (aba fechada, rede caída).
+//        Bloqueio: `wantsLock: true` pede o direito de escrita do capítulo `chapterId`. O servidor concede se
+//        ninguém tem o bloqueio, se o dono expirou (sem heartbeat há 30 s) ou se o dono está ocioso
+//        (sem `typing` há 10 min). Um mesmo usuário em duas abas: a aba (sessionKey) que já tem o bloqueio mantém.
+//        Ao sair do capítulo o cliente envia chapterId novo (ou null) e o bloqueio anterior é liberado.
+//        reviewer nunca recebe bloqueio (só leitura), mas aparece na presença.
+// DELETE /api/projects/:id/presence?sessionKey= -> 204 (saída explícita; também via navigator.sendBeacon com POST
+//        /api/projects/:id/presence/leave body { sessionKey } -> 204)
+// PATCH de conteúdo de capítulo (e outras escritas no conteúdo do capítulo) por usuário que não detém o bloqueio,
+// enquanto outro usuário detém um bloqueio válido: 423 { error: 'locked', message: 'Fulano está editando este capítulo.' }.
+// Sem bloqueio de ninguém, o PATCH é aceito (compatibilidade com clientes sem presença, ex.: testes).
+export interface PresenceHeartbeat {
+  /** Identificador aleatório da aba/sessão do editor (gerado no navegador). */
+  sessionKey: string;
+  chapterId: string | null;
+  /** Índice do bloco de topo (filho de doc) onde está o cursor; null sem cursor. */
+  blockIndex: number | null;
+  /** Usuário digitou desde o último heartbeat. */
+  typing: boolean;
+  wantsLock: boolean;
+  /**
+   * "Editar aqui": assume o bloqueio que pertence a OUTRA sessão do MESMO usuário (outra aba ou
+   * dispositivo, ou aba fechada de repente). Nunca toma o bloqueio de outro usuário. A sessão que
+   * perdeu o bloqueio entra em modo leitura no próximo heartbeat (e um PATCH dela recebe 423).
+   */
+  takeOver?: boolean;
+}
+
+export interface PresenceUser {
+  userId: string;
+  displayName: string;
+  /** Cor estável derivada do userId (hex), para avatar e marcador. */
+  color: string;
+  sessionKey: string;
+  chapterId: string | null;
+  blockIndex: number | null;
+  lastSeenAt: string;
+}
+
+export interface ChapterLock {
+  chapterId: string;
+  userId: string;
+  displayName: string;
+  sessionKey: string;
+  since: string;
+}
+
+export interface PresenceState {
+  /** Outras sessões ativas no projeto (exclui a própria sessionKey). */
+  others: PresenceUser[];
+  /** Todos os bloqueios válidos do projeto. */
+  locks: ChapterLock[];
+  /** Esta sessão detém o bloqueio do capítulo pedido. */
+  lockGranted: boolean;
+}
+
 // --- Comentários --------------------------------------------------------------
 // GET    /api/projects/:id/comments?chapterId= -> 200 { comments: Comment[] }
 // POST   /api/projects/:id/comments            body { chapterId: string; anchor: TextAnchor; body: string } -> 201 { comment }
@@ -200,10 +263,92 @@ export type AssistantSuggestion =
   | { kind: 'caption'; caption: string; explanation: string | null }
   | { kind: 'latex'; latex: string; explanation: string | null };
 
+// --- Chat do Assistente com ferramentas (tool-calling) ------------------------------
+// POST   /api/projects/:id/assistant/chat      body AssistantChatRequest -> 200 text/event-stream com AssistantChatEvent.
+//        Protocolo sem estado: o cliente guarda a conversa e a reenvia inteira a cada pedido.
+//        O servidor roda o laço com o modelo (function calling da API DeepSeek), executando as
+//        ferramentas de SERVIDOR na hora (até 8 rodadas por pedido). Quando o modelo chama uma
+//        ferramenta de CLIENTE, o servidor encerra o stream com `clientTools` + `messages`; o
+//        navegador executa (com confirmação do usuário quando altera o texto), acrescenta uma
+//        mensagem `tool` por chamada e envia novo pedido com a conversa atualizada.
+//        Mesmas regras do Assistente: 429 rate_limited (cada pedido conta 1), 503 assistant_disabled,
+//        reviewer 403. Limites: até 60 mensagens e 60 000 caracteres somados; acima disso 400 validation.
+//        O texto do documento e da conversa nunca é registrado em log.
+
+/** Ferramentas executadas pelo servidor (dados do projeto e busca externa). */
+export type AssistantServerToolName =
+  | 'buscar_referencias'   // { consulta: string; limite?: number (1-10, padrão 5) } -> candidatos de Crossref (e OpenAlex), NÃO salva
+  | 'listar_referencias'   // { busca?: string } -> referências do projeto (chave, autores, ano, título, doi)
+  | 'adicionar_referencia' // { doi: string } | { dados: BibEntryInput parcial } -> salva na bibliografia; DOI já existente devolve a entrada existente
+  | 'listar_siglas'        // {} -> siglas do projeto
+  | 'adicionar_sigla'      // { sigla: string; significado: string } -> salva; sigla existente devolve a existente (sem duplicar)
+  | 'listar_capitulos'     // {} -> id, título, tipo, incluído no PDF, nº de palavras
+  | 'ler_capitulo';        // { capituloId: string } -> texto simples do capítulo (no máx. 20 000 caracteres), com títulos de seção
+
+/** Ferramentas executadas no navegador, sobre o capítulo aberto no editor. */
+export type AssistantClientToolName =
+  | 'inserir_citacao'      // { chaves: string[]; modo?: 'parentetica' | 'narrativa'; pagina?: string } -> insere no cursor (ou ao fim da seleção)
+  | 'marcar_sigla'         // { sigla: string } -> troca ocorrências em texto simples da sigla no capítulo aberto pelo nó de sigla
+  | 'propor_texto'         // { texto: string; explicacao?: string; onde: 'substituir_selecao' | 'inserir_no_cursor' } -> mostra proposta; aplica só se o usuário aceitar
+  | 'verificar_documento'; // {} -> roda as verificações de "Verificar documento" e devolve o resumo dos problemas
+
+export type AssistantToolName = AssistantServerToolName | AssistantClientToolName;
+
+export interface AssistantToolCall {
+  id: string;
+  name: AssistantToolName;
+  /** Argumentos já decodificados do JSON enviado pelo modelo. */
+  args: Record<string, unknown>;
+}
+
+export type AssistantChatMessage =
+  | { role: 'user'; content: string }
+  | { role: 'assistant'; content: string; toolCalls?: AssistantToolCall[] }
+  | {
+      role: 'tool';
+      toolCallId: string;
+      name: AssistantToolName;
+      /** Resultado em JSON (string) que volta ao modelo. */
+      content: string;
+      /** Resumo curto para exibir no chat, ex.: "Referência adicionada: Silva (2024)". */
+      summary: string;
+      ok: boolean;
+    };
+
+/** Estado do editor no momento do pedido (o capítulo aberto pode não existir, ex.: tela de configurações). */
+export interface AssistantChatContext {
+  chapterId: string | null;
+  /** Seleção atual com marcadores ⟦n⟧ (mesmo formato de AssistantRequest.text); vazia sem seleção. */
+  selection: string;
+  placeholders: Record<string, string>;
+  /** Texto simples ao redor do cursor (até ~1500 caracteres de cada lado). */
+  before: string;
+  after: string;
+}
+
+export interface AssistantChatRequest {
+  messages: AssistantChatMessage[];
+  context: AssistantChatContext;
+}
+
+export type AssistantChatEvent =
+  | { delta: string }                                                    // texto do assistente em streaming
+  | { toolStart: AssistantToolCall }                                      // ferramenta de servidor iniciada
+  | { toolResult: { id: string; name: AssistantServerToolName; ok: boolean; summary: string } }
+  | { clientTools: AssistantToolCall[]; messages: AssistantChatMessage[] } // fim do stream: executar no navegador e reenviar
+  | { done: true; messages: AssistantChatMessage[] }                      // fim do stream: conversa completa atualizada
+  | { error: string };                                                    // mensagem amigável; encerra o stream
+
 // --- Compilação ------------------------------------------------------------
-// POST   /api/projects/:id/compile             -> 202 { job: CompileJob }
+// POST   /api/projects/:id/compile             body CompileRequest (opcional) -> 202 { job: CompileJob }
+//        mode 'full' (padrão): PDF completo com o template acadêmico (capa, pré-textuais, ABNT).
+//        mode 'draft' ("PDF rápido (rascunho)"): PDF direto do Markdown dos capítulos incluídos, sem capa, folha de rosto,
+//        resumo, sumário ou listas; título do documento no topo, citações e referências formatadas, figuras, tabelas e
+//        equações mantidas, marca "Rascunho" discreta no rodapé. Mesma fila e mesmas rotas de status/PDF.
 // GET    /api/projects/:id/compile/:jobId      -> 200 { job: CompileJob }
 // GET    /api/projects/:id/compile/:jobId/pdf  -> application/pdf (?download=1 força Content-Disposition attachment)
+
+export interface CompileRequest { mode?: CompileMode }
 
 export type {
   Acronym, Comment, ProjectMember, ProjectRole, TextAnchor,

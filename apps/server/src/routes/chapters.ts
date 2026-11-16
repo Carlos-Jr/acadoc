@@ -20,7 +20,7 @@ import { withTransaction } from '../db/index.js';
 import { touchProject } from '../db/projects.js';
 import { addWritingDelta } from '../db/stats.js';
 import { createCommit, latestCommit } from '../history/commits.js';
-import { notFoundError, validationError } from '../http/errors.js';
+import { lockedError, notFoundError, validationError } from '../http/errors.js';
 import {
   chapterOrderSchema,
   createChapterSchema,
@@ -29,7 +29,9 @@ import {
 import { parseInput } from '../http/validation.js';
 import { isoDate } from '../utils/dates.js';
 import { countDocumentWords } from '../utils/words.js';
+import type { PresenceRegistry } from '../presence/index.js';
 import { currentUser, initialChapterContent, loadProjectForUser } from './helpers.js';
+import { presenceSessionKey } from './presence.js';
 
 /** Intervalo mínimo entre dois pontos automáticos do projeto. */
 const AUTO_COMMIT_INTERVAL_MS = 10 * 60 * 1000;
@@ -52,13 +54,15 @@ export interface ChaptersRoutesDeps {
   db: DatabaseSync;
   config: Config;
   guards: Guards;
+  /** Bloqueios de escrita por capítulo (423 para quem não os detém). */
+  presence: PresenceRegistry;
 }
 
 export function registerChaptersRoutes(
   app: FastifyInstance,
   deps: ChaptersRoutesDeps,
 ): void {
-  const { db, config, guards } = deps;
+  const { db, config, guards, presence } = deps;
   const authenticated = { preHandler: guards.requireUser };
 
   app.get('/api/projects/:id/chapters', authenticated, async (request) => {
@@ -104,6 +108,17 @@ export function registerChaptersRoutes(
 
     const existing = findChapter(db, project.id, cid);
     if (!existing) throw notFoundError('Capítulo não encontrado.');
+
+    // Bloqueio de escrita: só o TEXTO é protegido. Título, notas, meta,
+    // inclusão no PDF e tipo continuam livres. A sessão que pediu o bloqueio
+    // (cabeçalho X-Presence-Session) pode gravar; outra sessão — inclusive do
+    // mesmo usuário em outra aba — recebe 423 enquanto o dono estiver ativo.
+    if (body.content !== undefined) {
+      const lock = presence.lockForChapter(project.id, cid);
+      if (lock && lock.sessionKey !== presenceSessionKey(request)) {
+        throw lockedError(`${lock.displayName} está editando este capítulo.`);
+      }
+    }
 
     // Controle otimista: um texto mais novo de outra fonte nunca é sobrescrito em
     // silêncio. Só o TEXTO conta: alterar título, notas, meta ou inclusão no PDF

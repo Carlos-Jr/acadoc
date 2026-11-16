@@ -1,0 +1,75 @@
+# Dissertação (ABNT) com o rodapé configurado ligado nos três itens:
+# título do documento à esquerda, nome do capítulo ao centro e número da página
+# à direita. É o mesmo documento de dissertacao.yaml, para que o build da imagem
+# compile também o caso em que o número sai do cabeçalho e vai para o rodapé.
+title: Verificação de compilação com pdflatex
+subtitle: Dissertação de exemplo com rodapé
+authors:
+  - Ana Silva
+  - Bruno Souza
+authorDetails:
+  - name: Ana Silva
+    affiliation: Instituto de Computação – Universidade Federal
+    email: ana@exemplo.com
+  - name: Bruno Souza
+    affiliation: Instituto de Computação – Universidade Federal
+    email: bruno@exemplo.com
+institution: Universidade Federal
+faculty: Instituto de Computação
+program: Programa de Pós-Graduação em Computação
+city: São Paulo
+year: '2026'
+preamble: >-
+  Dissertação apresentada ao Programa de Pós-Graduação em Computação da
+  Universidade Federal como requisito parcial para a obtenção do título de
+  Mestre em Computação.
+abstract: true
+abstractPrimary: >-
+  Resumo de verificação: compilação com pdflatex, citações, figuras, tabelas e
+  equações, com o rodapé configurável ligado.
+keywordsPrimary:
+  - Pandoc
+  - LaTeX
+  - paginação
+abstractSecondary: >-
+  Verification abstract: compilation with pdflatex, citations, figures, tables
+  and equations, with the configurable footer enabled.
+keywordsSecondary:
+  - Pandoc
+  - LaTeX
+cover: true
+titlePage: true
+toc: true
+lof: true
+lot: true
+acronyms:
+  - key: ABNT
+    long: Associação Brasileira de Normas Técnicas
+  - key: PDF
+    long: Portable Document Format
+article: false
+fontsize: 12
+paper: a4
+linespacing: '1.5'
+
+# Quadro e capa (opções institucionais)
+chartName: Quadro
+listOfChartsTitle: Lista de quadros
+loq: true
+advisorsOnCover: true
+advisor: Prof. Dr. Carlos Lima
+advisorInstitution: CEFET-MG
+logo: images/figura.png
+
+# Rodapé configurável (mesmas variáveis que o compilador gera)
+footerEnabled: true
+footerLeft:
+  - text: Verificação de compilação com pdflatex
+footerCenter:
+  - mark: true
+footerRight:
+  - page: true
+footerSectionMark: true
+# O número sai do cabeçalho quando é impresso no rodapé (o compilador envia
+# esta variável junto com os itens).
+footerPageInFooter: true

@@ -10,6 +10,7 @@ import { buildApp } from '../src/app.js';
 import { ensureAdmin } from '../src/auth/admin.js';
 import { loadConfig, type Config } from '../src/config.js';
 import { migrate, openDatabase } from '../src/db/index.js';
+import type { PresenceRegistry } from '../src/presence/index.js';
 
 export interface TestContext {
   app: FastifyInstance;
@@ -19,8 +20,16 @@ export interface TestContext {
   close: () => Promise<void>;
 }
 
+export interface TestContextOptions {
+  /** Registro de presença com relógio simulado (os testes de bloqueio usam). */
+  presence?: PresenceRegistry;
+  /** Versão do frontend anunciada no cabeçalho X-App-Version. */
+  appVersion?: string;
+}
+
 export async function createTestContext(
   env: Record<string, string> = {},
+  options: TestContextOptions = {},
 ): Promise<TestContext> {
   const dataDir = await mkdtemp(path.join(tmpdir(), 'acadoc-test-'));
   const config = loadConfig({
@@ -36,7 +45,12 @@ export async function createTestContext(
   migrate(db);
   await ensureAdmin(db, config);
 
-  const app = await buildApp({ config, db });
+  const app = await buildApp({
+    config,
+    db,
+    ...(options.presence ? { presence: options.presence } : {}),
+    ...(options.appVersion ? { appVersion: options.appVersion } : {}),
+  });
   await app.ready();
 
   return {

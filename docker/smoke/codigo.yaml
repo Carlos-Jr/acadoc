@@ -1,0 +1,3 @@
+# Amostra de blocos de código: avisa o template para carregar fancyvrb/fvextra
+# (no compilador do Acadoc essa variável vem de buildMetadata).
+codeBlocks: true

@@ -26,8 +26,12 @@ import { registerDoiRoutes } from './routes/doi.js';
 import { registerExportRoutes } from './routes/export.js';
 import { registerAttachmentRoutes } from './routes/attachments.js';
 import { registerAssistantRoutes } from './routes/assistant.js';
+import { registerAssistantChatRoutes } from './routes/assistant-chat.js';
 import { registerHistoryRoutes } from './routes/history.js';
+import { registerPresenceRoutes } from './routes/presence.js';
+import { PresenceRegistry } from './presence/index.js';
 import { registerAssistantAdminRoutes } from './assistant/admin-routes.js';
+import { AssistantRateLimiter } from './assistant/rate-limit.js';
 import { createAssistantSettingsStore } from './assistant/settings.js';
 
 export type NotFoundHandler = (request: FastifyRequest, reply: FastifyReply) => void;
@@ -37,6 +41,19 @@ export interface BuildAppOptions {
   db: DatabaseSync;
   /** Tratamento de rotas não encontradas; padrão: JSON 404 da API. */
   notFoundHandler?: NotFoundHandler;
+  /** Registro de presença; os testes injetam um com relógio simulado. */
+  presence?: PresenceRegistry;
+  /**
+   * Liga a limpeza periódica da presença em segundo plano. Padrão: ligada
+   * fora dos testes (os testes não deixam timers rodando).
+   */
+  presenceCleanup?: boolean;
+  /**
+   * Versão do frontend em produção (do `version.json` do build). Vai no
+   * cabeçalho `X-App-Version` de toda resposta da API: uma aba com a versão
+   * antiga percebe a diferença e se atualiza.
+   */
+  appVersion?: string | null;
 }
 
 /** Monta a instância do Fastify (usada pelo servidor e pelos testes). */
@@ -44,12 +61,22 @@ export async function buildApp({
   config,
   db,
   notFoundHandler,
+  presence: providedPresence,
+  presenceCleanup,
+  appVersion,
 }: BuildAppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: config.nodeEnv === 'test' ? false : { level: 'info' },
     bodyLimit: 10 * 1024 * 1024,
     trustProxy: true,
   });
+
+  if (appVersion) {
+    app.addHook('onSend', async (_request, reply, payload) => {
+      reply.header('X-App-Version', appVersion);
+      return payload;
+    });
+  }
 
   await app.register(cookie);
   await app.register(multipart, {
@@ -65,9 +92,19 @@ export async function buildApp({
 
   const guards = createGuards(db, config);
   const limiter = new LoginRateLimiter(5, 60_000);
+  // Presença em memória: sem persistência, some quando o processo encerra.
+  const presence = providedPresence ?? new PresenceRegistry();
+  if (presenceCleanup ?? config.nodeEnv !== 'test') presence.start();
+  app.addHook('onClose', async () => {
+    presence.stop();
+  });
   // Configuração efetiva do Assistente (banco > ambiente > padrões), com cache
   // em memória invalidado a cada PUT do administrador.
   const assistantSettings = createAssistantSettingsStore({ db, config });
+  // O Assistente de escrita e o chat com ferramentas dividem o mesmo limite.
+  const assistantLimiter = new AssistantRateLimiter(
+    assistantSettings.getEffective().ratePerHour,
+  );
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof HttpError) {
@@ -113,8 +150,9 @@ export async function buildApp({
   registerAuthRoutes(app, { db, config, limiter, guards });
   registerUsersRoutes(app, { db, config, guards });
   registerProjectsRoutes(app, { db, config, guards });
-  registerChaptersRoutes(app, { db, config, guards });
+  registerChaptersRoutes(app, { db, config, guards, presence });
   registerHistoryRoutes(app, { db, config, guards });
+  registerPresenceRoutes(app, { db, guards, presence });
   registerBibRoutes(app, { db, guards });
   registerImagesRoutes(app, { db, config, guards });
   registerCompileRoutes(app, { db, config, guards });
@@ -128,6 +166,13 @@ export async function buildApp({
     config,
     guards,
     settings: assistantSettings,
+    limiter: assistantLimiter,
+  });
+  registerAssistantChatRoutes(app, {
+    db,
+    guards,
+    settings: assistantSettings,
+    limiter: assistantLimiter,
   });
   registerAssistantAdminRoutes(app, {
     guards,

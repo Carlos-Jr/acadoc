@@ -6,12 +6,8 @@ import type { Chapter, ChapterContent, ProjectRole } from '@acadoc/shared';
 import { chaptersApi } from '../api/client';
 import { queryKeys } from '../api/keys';
 import { createEditorExtensions } from './extensions';
-import {
-  useChapterAutosave,
-  type ChapterConflict,
-  type SaveState,
-} from './useChapterAutosave';
-import { clearConflict, loadConflict, storeConflict, type StoredConflict } from './conflict';
+import { useChapterAutosave, type ChapterConflict, type LockedSave, type SaveState } from './useChapterAutosave';
+import { chapterPlainText, clearConflict, loadConflict, storeConflict, type StoredConflict } from './conflict';
 import { ConflictNotice } from './components/ConflictNotice';
 import { ensureChapterHeading, insertFootnote } from './insert';
 import { useProjectData } from './projectStore';
@@ -41,6 +37,17 @@ import {
   useTypewriter,
   useUserTyping,
 } from './hooks/useEditorEvents';
+import {
+  PresenceGrantedNote,
+  PresenceHolderBar,
+  PresenceLockedBar,
+  clearLockedChanges,
+  loadLockedChanges,
+  storeLockedChanges,
+  usePresenceMarks,
+  type LockedChanges,
+  type PresenceEditorState,
+} from '../presence';
 import { useAssistantStatus } from '../assistant';
 import { useUploadImage } from '../api/hooks';
 import { errorMessage } from '../api/client';
@@ -50,6 +57,8 @@ import './editor-extras.css';
 export interface ChapterEditorHandle {
   getEditor: () => Editor | null;
   flush: () => Promise<void>;
+  /** Recarrega o capítulo do servidor (antes de assumir o bloqueio de escrita). */
+  reload: () => Promise<void>;
 }
 
 interface ActiveConflict {
@@ -68,11 +77,15 @@ interface ChapterEditorProps {
   role?: ProjectRole;
   /** Força o modo somente leitura independente do papel. */
   readOnly?: boolean;
+  /** Presença e bloqueio do capítulo aberto (quem está editando / liberação). */
+  presence?: Pick<PresenceEditorState, 'editable' | 'holder' | 'notice'>;
+  /** Avisa a página quando o servidor recusa um salvamento com 423. */
+  onLockLost?: () => void;
 }
 
 export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>(
   function ChapterEditor(
-    { projectId, chapter, onStateChange, onEditorReady, role, readOnly },
+    { projectId, chapter, onStateChange, onEditorReady, role, readOnly, presence, onLockLost },
     ref,
   ) {
     const normalized = useMemo(
@@ -87,7 +100,18 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
     const documentContext = useDocumentContext(projectId);
     const language = documentContext.language;
     const currentRole = role ?? documentContext.role;
-    const isReadOnly = readOnly ?? currentRole === 'reviewer';
+    const roleReadOnly = readOnly ?? currentRole === 'reviewer';
+    const presenceEditable = presence?.editable ?? true;
+
+    // 423: o servidor recusou o texto porque outra pessoa detém o bloqueio.
+    // O editor entra em leitura e as alterações locais ficam para copiar.
+    const [lockedMessage, setLockedMessage] = useState<string | null>(null);
+    const [lockedChanges, setLockedChanges] = useState<LockedChanges | null>(() =>
+      loadLockedChanges(projectId, chapter.id),
+    );
+    const [copiedLocked, setCopiedLocked] = useState(false);
+
+    const isReadOnly = roleReadOnly || !presenceEditable || lockedMessage !== null;
 
     const readOnlyRef = useRef(isReadOnly);
     readOnlyRef.current = isReadOnly;
@@ -119,11 +143,34 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
       [chapter.id, projectId],
     );
 
+    const handleLocked = useCallback(
+      (info: LockedSave) => {
+        // O texto recusado não se perde: fica guardado no navegador e pode ser
+        // copiado do aviso no topo do capítulo.
+        const stored: LockedChanges = {
+          projectId,
+          chapterId: chapter.id,
+          title: info.localTitle,
+          content: info.localContent,
+          message: info.message,
+          savedAt: new Date().toISOString(),
+        };
+        storeLockedChanges(stored);
+        setLockedChanges(stored);
+        setLockedMessage(info.message);
+        setCopiedLocked(false);
+        onLockLost?.();
+      },
+      [chapter.id, onLockLost, projectId],
+    );
+
     const { state, schedule, flush, rebase } = useChapterAutosave({
       projectId,
       chapter,
       initialContent: normalized.content,
+      canSave: presenceEditable && lockedMessage === null,
       onConflict: handleConflict,
+      onLocked: handleLocked,
     });
 
     const acronymsQuery = useAcronyms(projectId);
@@ -194,13 +241,26 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
       await flush();
     }, [flush]);
 
+    // Carrega a versão mais recente do servidor no editor, sem salvar e sem
+    // gerar alteração: base do salvamento automático é atualizada junto.
+    const reload = useCallback(async () => {
+      const fresh = (await chaptersApi.get(projectId, chapter.id)).chapter;
+      if (!editor || editor.isDestroyed) return;
+      const content = ensureChapterHeading(fresh.content, fresh.title).content;
+      editor.commands.setContent(content, { emitUpdate: false });
+      setLiveChapter(chapter.id, content);
+      rebase(content, fresh.updatedAt);
+      client.setQueryData(queryKeys.chapter(projectId, chapter.id), fresh);
+    }, [chapter.id, client, editor, projectId, rebase, setLiveChapter]);
+
     useImperativeHandle(
       ref,
       () => ({
         getEditor: () => editor,
         flush: flushRef,
+        reload,
       }),
-      [editor, flushRef],
+      [editor, flushRef, reload],
     );
 
     useEffect(() => {
@@ -249,23 +309,13 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
       const onRestored = (event: Event) => {
         const detail = (event as CustomEvent<{ projectId?: string }>).detail;
         if (detail?.projectId && detail.projectId !== projectId) return;
-        void (async () => {
-          try {
-            const fresh = (await chaptersApi.get(projectId, chapter.id)).chapter;
-            if (editor.isDestroyed) return;
-            const content = ensureChapterHeading(fresh.content, fresh.title).content;
-            editor.commands.setContent(content, { emitUpdate: false });
-            setLiveChapter(chapter.id, content);
-            rebase(content, fresh.updatedAt);
-            client.setQueryData(queryKeys.chapter(projectId, chapter.id), fresh);
-          } catch {
-            // Sem a versão nova, mantém o texto atual; o histórico avisa do erro.
-          }
-        })();
+        void reload().catch(() => {
+          // Sem a versão nova, mantém o texto atual; o histórico avisa do erro.
+        });
       };
       window.addEventListener('acadoc:restored', onRestored);
       return () => window.removeEventListener('acadoc:restored', onRestored);
-    }, [chapter.id, client, editor, projectId, rebase, setLiveChapter]);
+    }, [editor, projectId, reload]);
 
     const handleUseLocalVersion = useCallback(async () => {
       if (!conflict || !editor) return;
@@ -307,6 +357,35 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
       setConflict(null);
     }, [chapter.id, projectId]);
 
+    // O bloqueio chegou nesta sessão: sai do modo de leitura e o aviso de 423
+    // deixa de travar o editor (o texto local continua guardado até ser copiado).
+    const wasPresenceEditable = useRef(presenceEditable);
+    useEffect(() => {
+      if (presenceEditable && !wasPresenceEditable.current) setLockedMessage(null);
+      wasPresenceEditable.current = presenceEditable;
+    }, [presenceEditable]);
+
+    const copyLockedChanges = useCallback(async () => {
+      if (!lockedChanges) return;
+      try {
+        await navigator.clipboard.writeText(chapterPlainText(lockedChanges.content));
+        setCopiedLocked(true);
+        window.setTimeout(() => setCopiedLocked(false), 1_800);
+      } catch {
+        toast.push(
+          'Não foi possível copiar automaticamente. Selecione o texto do editor e copie.',
+          'error',
+        );
+      }
+    }, [lockedChanges, toast]);
+
+    const dismissLockedChanges = useCallback(() => {
+      clearLockedChanges(projectId, chapter.id);
+      setLockedChanges(null);
+      setLockedMessage(null);
+      setCopiedLocked(false);
+    }, [chapter.id, projectId]);
+
     // Idioma do documento (o texto usa os termos do projeto e o corretor do
     // navegador segue o atributo lang).
     useEffect(() => {
@@ -326,7 +405,8 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
 
     useEffect(() => {
       if (!editor) return;
-      editor.setEditable(!isReadOnly);
+      // `emitUpdate: false`: mudar o modo leitura não é uma edição do texto.
+      editor.setEditable(!isReadOnly, false);
     }, [editor, isReadOnly]);
 
     useEffect(() => {
@@ -340,6 +420,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
     useUserTyping(editor, chapter.id);
     useAcronymSuggestions(editor);
     useHeadingLabelSync(editor);
+    usePresenceMarks(editor, chapter.id);
 
     const openCommentList = useMemo(
       () => openComments(commentsQuery.data),
@@ -432,6 +513,24 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
           .join(' ')}
       >
         {!isReadOnly ? <Toolbar editor={editor} onOpenFind={setFindMode} /> : null}
+
+        {presence?.holder ? (
+          <PresenceHolderBar
+            name={presence.holder.displayName}
+            color={presence.holder.color}
+          />
+        ) : presence?.notice ? (
+          <PresenceGrantedNote text={presence.notice} />
+        ) : null}
+
+        {lockedChanges ? (
+          <PresenceLockedBar
+            message={lockedMessage ?? lockedChanges.message}
+            onCopy={() => void copyLockedChanges()}
+            onDismiss={dismissLockedChanges}
+            copied={copiedLocked}
+          />
+        ) : null}
 
         {conflict ? (
           <ConflictNotice

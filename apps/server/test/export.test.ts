@@ -263,6 +263,37 @@ describe('exportação do projeto', () => {
     });
   });
 
+  it('exporta Markdown UTF-8 com o nome do projeto', async () => {
+    const inputs: ExportInput[] = [];
+    const exportMarkdown = vi.fn(async (input: ExportInput) => {
+      inputs.push(input);
+      return Buffer.from('# Dissertação\n\nConteúdo.');
+    });
+    context = await createContext({
+      exportDocx: vi.fn(),
+      exportZip: vi.fn(),
+      exportMarkdown,
+    });
+
+    const { cookie } = await login(context.app);
+    const { project } = seedProject(context);
+
+    const response = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/export?format=md`,
+      headers: { cookie },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toBe('text/markdown; charset=utf-8');
+    expect(response.headers['content-disposition']).toBe(
+      'attachment; filename="dissertacao-de-mestrado-teste.md"',
+    );
+    expect(response.rawPayload.toString('utf8')).toContain('Conteúdo.');
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]?.chapters.map((chapter) => chapter.title)).toEqual(['Introdução']);
+  });
+
   it('rejeita formato desconhecido', async () => {
     const exportDocx = vi.fn();
     context = await createContext({ exportDocx, exportZip: vi.fn() });
@@ -422,6 +453,8 @@ describe('exportação real (Pandoc)', () => {
             { type: 'crossRef', attrs: { target: 'sec-metodo', format: 'number-title' } },
             { type: 'text', text: '. Usamos ' },
             { type: 'acronym', attrs: { key: 'LLM' } },
+            { type: 'text', text: ' conforme ' },
+            { type: 'citation', attrs: { keys: ['vaswani2017'], mode: 'parenthetical', locator: null } },
             { type: 'text', text: '.' },
           ],
         },
@@ -508,6 +541,59 @@ describe('exportação real (Pandoc)', () => {
       expect(text).toContain('Large Language Model (LLM)');
       expect(text).not.toContain('\\ref{');
       expect(text).toContain('Arquitetura do sistema');
+    },
+    exportTimeout,
+  );
+
+  it.skipIf(!hasPandoc)(
+    'gera um único .md com citações formatadas, referências e nenhum LaTeX cru',
+    async () => {
+      context = await createContext(undefined, { PANDOC_BIN: pandocBin });
+      const { cookie } = await login(context.app);
+      const { project } = await seedProjectWithReferences();
+
+      const response = await context.app.inject({
+        method: 'GET',
+        url: `/api/projects/${project.id}/export?format=md`,
+        headers: { cookie },
+      });
+
+      expect(response.statusCode, response.body.slice(0, 300)).toBe(200);
+      expect(response.headers['content-type']).toBe('text/markdown; charset=utf-8');
+      expect(response.headers['content-disposition']).toBe(
+        'attachment; filename="exportacao-real.md"',
+      );
+
+      const markdown = response.rawPayload.toString('utf8');
+
+      // Título no topo e capítulos na ordem.
+      expect(markdown.trimStart().startsWith('# Exportação real')).toBe(true);
+      expect(markdown).toContain('# Introdução');
+
+      // Citação já formatada pelo CSL do projeto, sem a sintaxe @chave.
+      expect(markdown).toContain('(Vaswani, 2017)');
+      expect(markdown).not.toContain('@vaswani2017');
+
+      // Referências no fim.
+      expect(markdown).toMatch(/#+\s*Referências/);
+      expect(markdown).toContain('VASWANI, Ashish');
+
+      // Referências cruzadas com o número já resolvido, sem \ref/\label.
+      expect(markdown).toContain('Figura 1');
+      expect(markdown).toContain('Tabela 1');
+      expect(markdown).toContain('Equação (1)');
+      expect(markdown).toContain('Seção 1.1');
+      expect(markdown).toContain('Metodologia');
+      expect(markdown).not.toContain('\\ref{');
+      expect(markdown).not.toContain('\\label{');
+      expect(markdown).not.toContain('\\begin{');
+
+      // Imagens com o caminho relativo e equações em $…$.
+      expect(markdown).toContain('images/arquitetura.png');
+      expect(markdown).toContain('E = mc^2');
+
+      // Texto acentuado preservado (UTF-8).
+      expect(markdown).toContain('Large Language Model (LLM)');
     },
     exportTimeout,
   );

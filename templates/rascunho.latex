@@ -1,0 +1,281 @@
+% Template do "PDF rápido (rascunho)" do Acadoc.
+%
+% Documento simples, direto do Markdown dos capítulos: classe `article`,
+% margens de 2,5 cm, título, autores e data no topo e nenhum elemento
+% pré-textual (capa, folha de rosto, resumo, sumário ou listas). Figuras,
+% tabelas, quadros e equações mantêm a numeração e as referências cruzadas do
+% PDF completo; a fonte de figuras/tabelas continua vindo do filtro Lua.
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[%
+$if(fontsize)$$fontsize$pt,$else$12pt,$endif$%
+$if(paper)$$paper$paper,$else$a4paper,$endif$%
+oneside
+]{article}
+
+\usepackage[top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+
+% ---------------------------------------------------------------------------
+% Fontes e codificação — funciona com pdflatex, xelatex e lualatex.
+% ---------------------------------------------------------------------------
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+  \usepackage{textcomp}
+  \usepackage{amsmath,amssymb}
+  % Caracteres Unicode comuns em texto acadêmico e em código.
+  \DeclareUnicodeCharacter{00B0}{\textdegree}
+  \DeclareUnicodeCharacter{00B1}{\ensuremath{\pm}}
+  \DeclareUnicodeCharacter{00B5}{\textmu}
+  \DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+  \DeclareUnicodeCharacter{00F7}{\ensuremath{\div}}
+  \DeclareUnicodeCharacter{2013}{\textendash}
+  \DeclareUnicodeCharacter{2014}{\textemdash}
+  \DeclareUnicodeCharacter{2018}{\textquoteleft}
+  \DeclareUnicodeCharacter{2019}{\textquoteright}
+  \DeclareUnicodeCharacter{201C}{\textquotedblleft}
+  \DeclareUnicodeCharacter{201D}{\textquotedblright}
+  \DeclareUnicodeCharacter{2022}{\textbullet}
+  \DeclareUnicodeCharacter{2026}{\textellipsis}
+  \DeclareUnicodeCharacter{2032}{\ensuremath{\prime}}
+  \DeclareUnicodeCharacter{2113}{\ensuremath{\ell}}
+  \DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+  \DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+  \DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+  \DeclareUnicodeCharacter{2211}{\ensuremath{\sum}}
+  \DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+  \DeclareUnicodeCharacter{221A}{\ensuremath{\surd}}
+  \DeclareUnicodeCharacter{221D}{\ensuremath{\propto}}
+  \DeclareUnicodeCharacter{221E}{\ensuremath{\infty}}
+  \DeclareUnicodeCharacter{2227}{\ensuremath{\wedge}}
+  \DeclareUnicodeCharacter{2228}{\ensuremath{\vee}}
+  \DeclareUnicodeCharacter{222B}{\ensuremath{\int}}
+  \DeclareUnicodeCharacter{2248}{\ensuremath{\approx}}
+  \DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+  \DeclareUnicodeCharacter{2261}{\ensuremath{\equiv}}
+  \DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
+  \DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+  \DeclareUnicodeCharacter{2208}{\ensuremath{\in}}
+  \DeclareUnicodeCharacter{20AC}{\texteuro}
+  \DeclareUnicodeCharacter{0393}{\ensuremath{\Gamma}}
+  \DeclareUnicodeCharacter{0394}{\ensuremath{\Delta}}
+  \DeclareUnicodeCharacter{0398}{\ensuremath{\Theta}}
+  \DeclareUnicodeCharacter{039B}{\ensuremath{\Lambda}}
+  \DeclareUnicodeCharacter{039E}{\ensuremath{\Xi}}
+  \DeclareUnicodeCharacter{03A0}{\ensuremath{\Pi}}
+  \DeclareUnicodeCharacter{03A3}{\ensuremath{\Sigma}}
+  \DeclareUnicodeCharacter{03A6}{\ensuremath{\Phi}}
+  \DeclareUnicodeCharacter{03A8}{\ensuremath{\Psi}}
+  \DeclareUnicodeCharacter{03A9}{\ensuremath{\Omega}}
+  \DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+  \DeclareUnicodeCharacter{03B2}{\ensuremath{\beta}}
+  \DeclareUnicodeCharacter{03B3}{\ensuremath{\gamma}}
+  \DeclareUnicodeCharacter{03B4}{\ensuremath{\delta}}
+  \DeclareUnicodeCharacter{03B5}{\ensuremath{\varepsilon}}
+  \DeclareUnicodeCharacter{03B6}{\ensuremath{\zeta}}
+  \DeclareUnicodeCharacter{03B7}{\ensuremath{\eta}}
+  \DeclareUnicodeCharacter{03B8}{\ensuremath{\theta}}
+  \DeclareUnicodeCharacter{03B9}{\ensuremath{\iota}}
+  \DeclareUnicodeCharacter{03BA}{\ensuremath{\kappa}}
+  \DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
+  \DeclareUnicodeCharacter{03BC}{\ensuremath{\mu}}
+  \DeclareUnicodeCharacter{03BD}{\ensuremath{\nu}}
+  \DeclareUnicodeCharacter{03BE}{\ensuremath{\xi}}
+  \DeclareUnicodeCharacter{03BF}{\ensuremath{o}}
+  \DeclareUnicodeCharacter{03C0}{\ensuremath{\pi}}
+  \DeclareUnicodeCharacter{03C1}{\ensuremath{\rho}}
+  \DeclareUnicodeCharacter{03C2}{\ensuremath{\varsigma}}
+  \DeclareUnicodeCharacter{03C3}{\ensuremath{\sigma}}
+  \DeclareUnicodeCharacter{03C4}{\ensuremath{\tau}}
+  \DeclareUnicodeCharacter{03C5}{\ensuremath{\upsilon}}
+  \DeclareUnicodeCharacter{03C6}{\ensuremath{\varphi}}
+  \DeclareUnicodeCharacter{03C7}{\ensuremath{\chi}}
+  \DeclareUnicodeCharacter{03C8}{\ensuremath{\psi}}
+  \DeclareUnicodeCharacter{03C9}{\ensuremath{\omega}}
+  \DeclareUnicodeCharacter{200B}{}
+  \DeclareUnicodeCharacter{200C}{}
+  \DeclareUnicodeCharacter{200D}{}
+  \DeclareUnicodeCharacter{FEFF}{}
+  \DeclareUnicodeCharacter{00A0}{~}
+  \DeclareUnicodeCharacter{00AD}{}
+  \DeclareUnicodeCharacter{00B4}{\textasciiacute}
+  \DeclareUnicodeCharacter{2010}{-}
+  \DeclareUnicodeCharacter{2011}{-}
+  \DeclareUnicodeCharacter{00AB}{\guillemotleft}
+  \DeclareUnicodeCharacter{00BB}{\guillemotright}
+\else
+  \usepackage{fontspec}
+  \defaultfontfeatures{Ligatures=TeX}
+  \setmainfont{Latin Modern Roman}
+  \setsansfont{Latin Modern Sans}
+  \setmonofont{Latin Modern Mono}
+  \usepackage{unicode-math}
+  \setmathfont{Latin Modern Math}
+\fi
+
+\usepackage[$babelLang$]{babel}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{calc}
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\usepackage{etoolbox}
+\usepackage{framed}
+\usepackage{fancyvrb}
+\usepackage{float}
+\usepackage{soul}
+\sethlcolor{yellow}
+\usepackage{bookmark}
+\usepackage{fancyhdr}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{}
+\urlstyle{same}
+% Links clicáveis (URL, DOI, citações, sumário e remissões), em preto e sem
+% moldura: o texto impresso não muda.
+\hypersetup{%
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  filecolor=black,
+  urlcolor=black,
+  pdfborder={0 0 0}
+}
+\providecommand{\phantomsection}{}
+\providecommand{\nameref}[1]{\ref{#1}}
+
+\setlength{\emergencystretch}{3em}
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+% ---------------------------------------------------------------------------
+% Fonte de figuras e tabelas (mesmo comando do abnTeX2, com o termo do projeto)
+% ---------------------------------------------------------------------------
+\providecommand{\fonte}[1]{\par\vspace{0.35em}{\footnotesize \textbf{$sourceLabel$:} #1\par}}
+
+% Quadro (ABNT separa quadro de tabela): float próprio com numeração contínua.
+\newfloat{quadro}{tbp}{loq}
+\floatname{quadro}{$chartName$}
+
+% ---------------------------------------------------------------------------
+% Imagens: limita ao espaço disponível
+% ---------------------------------------------------------------------------
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{%
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi}
+\def\fps@figure{htbp}
+\makeatother
+
+% ---------------------------------------------------------------------------
+% Blocos de código
+%
+% O bloco do editor chega como Highlighting dentro de Shaded (inclusive o bloco
+% sem linguagem, que usa a classe neutra). Fundo cinza bem claro em todos os
+% temas, fonte um pouco menor e linhas longas quebradas dentro da margem.
+%
+% O código sai sempre em espaço simples, mesmo com o documento em 1,5 ou 2,0:
+% `baselinestretch=1` vale para todas as linhas (inclusive as numeradas, que
+% ficam alinhadas às linhas de código) e o grupo em volta de Shaded isola o
+% espaçamento, devolvendo o do texto ao fim do bloco.
+% ---------------------------------------------------------------------------
+$if(codeBlocks)$
+\usepackage{fancyvrb}
+\IfFileExists{fvextra.sty}{%
+  \usepackage{fvextra}%
+  \RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\small,baselinestretch=1,breaklines=true,breakanywhere=true}%
+}{%
+  \RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\small,baselinestretch=1}%
+}
+$endif$
+
+$if(highlighting-macros)$
+$highlighting-macros$
+\definecolor{shadecolor}{RGB}{248,248,248}
+\renewenvironment{Shaded}{%
+  \begingroup\linespread{1}\selectfont
+  \begin{snugshade}%
+}{%
+  \end{snugshade}\endgroup
+}
+\IfFileExists{fvextra.sty}{%
+  \usepackage{fvextra}%
+  \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small,baselinestretch=1,breaklines=true,breakanywhere=true}%
+}{%
+  \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small,baselinestretch=1}%
+}
+\renewcommand{\theFancyVerbLine}{\ttfamily\tiny\arabic{FancyVerbLine}}
+\fvset{numbersep=5pt,baselinestretch=1}
+$endif$
+
+% ---------------------------------------------------------------------------
+% Citações (CSL/citeproc)
+% ---------------------------------------------------------------------------
+\NewDocumentCommand\citeproctext{}{}
+\NewDocumentCommand\citeproc{mm}{%
+  \begingroup\def\citeproctext{#2}\cite{#1}\endgroup}
+\makeatletter
+\let\@cite@ofmt\@firstofone
+\def\@biblabel#1{}
+\def\@cite#1#2{{#1\if@tempswa , #2\fi}}
+\makeatother
+\newlength{\cslhangindent}
+\setlength{\cslhangindent}{1.5em}
+\newlength{\csllabelwidth}
+\setlength{\csllabelwidth}{3em}
+\newenvironment{CSLReferences}[2]%
+ {\begin{list}{}{%
+  \setlength{\itemindent}{0pt}%
+  \setlength{\leftmargin}{0pt}%
+  \setlength{\parsep}{0pt}%
+  \ifodd #1%
+   \setlength{\leftmargin}{\cslhangindent}%
+   \setlength{\itemindent}{-1\cslhangindent}%
+  \fi
+  \setlength{\itemsep}{#2\baselineskip}}}
+ {\end{list}}
+\newcommand{\CSLBlock}[1]{\hfill\break\parbox[t]{\linewidth}{\strut\ignorespaces#1\strut}}
+\newcommand{\CSLLeftMargin}[1]{\parbox[t]{\csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLRightInline}[1]{\parbox[t]{\linewidth - \csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+
+% ---------------------------------------------------------------------------
+% Rodapé discreto: número da página à direita e a marca de rascunho à esquerda.
+% ---------------------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[L]{{\footnotesize\color{gray} $draftLabel$}}
+\fancyfoot[R]{{\footnotesize\thepage}}
+
+\begin{document}
+
+\renewcommand{\contentsname}{$contentsTitle$}
+\renewcommand{\refname}{$referencesTitle$}
+\renewcommand{\figurename}{$figureName$}
+\renewcommand{\tablename}{$tableName$}
+
+% Título, autores e data no topo — sem capa nem folha de rosto.
+\begin{center}
+$if(title)${\LARGE\bfseries $title$ \par}$endif$
+$if(subtitle)$\vspace{0.4em}{\large $subtitle$ \par}$endif$
+$if(authors)$
+\vspace{0.9em}
+$for(authors)${\large $authors$ \par}$endfor$
+$endif$
+\vspace{0.5em}
+{\small \today \par}
+\end{center}
+\vspace{1.2em}
+
+$body$
+
+\end{document}

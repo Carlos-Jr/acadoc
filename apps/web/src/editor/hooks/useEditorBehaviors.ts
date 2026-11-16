@@ -1,14 +1,22 @@
 import { useEffect } from 'react';
 import type { Editor } from '@tiptap/core';
 import type { EditorView } from '@tiptap/pm/view';
-import { Fragment, Slice } from '@tiptap/pm/model';
-import type { ImageAsset } from '@acadoc/shared';
+import { Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model';
+import { TextSelection, type Transaction } from '@tiptap/pm/state';
+import { ReplaceAroundStep, ReplaceStep } from '@tiptap/pm/transform';
+import {
+  latexToDoc,
+  shouldConvertLatexClipboard,
+  type DocNode,
+  type ImageAsset,
+} from '@acadoc/shared';
 import { labelFromFilename } from '../../lib/labels';
 import { insertCitation, insertCrossRef } from '../insert';
 import { parseTabularData, tabularDataToTable } from '../paste';
 import { clampPosition } from '../menus/anchor';
 import { useEditorMenu } from '../menus/editorMenuStore';
 import { useProjectData } from '../projectStore';
+import { useToast } from '../../ui';
 
 export interface EditorBehaviors {
   handlePaste: (view: EditorView, event: ClipboardEvent) => boolean;
@@ -28,6 +36,85 @@ export interface UseEditorBehaviorsOptions {
 
 function isImageFile(file: File): boolean {
   return /^image\//.test(file.type) || file.type === 'application/pdf';
+}
+
+/** Blocos que precisam de um parágrafo depois para o cursor continuar no texto. */
+const ATOMIC_BLOCKS = new Set(['table', 'mathBlock', 'codeBlock', 'figure']);
+
+/**
+ * Blocos que podem se fundir com o texto onde o cursor está sem virar outro
+ * bloco: um parágrafo colado no fim de um parágrafo continua o mesmo texto.
+ */
+const MERGEABLE_TYPES = new Set(['paragraph']);
+
+/**
+ * Monta a fatia da colagem.
+ *
+ * Uma colagem de texto (o primeiro bloco é um parágrafo) tem as duas pontas
+ * abertas e se funde com o texto do cursor, como em qualquer colagem comum. Um
+ * trecho estruturado — título, lista, equação, figura ou tabela no começo —
+ * entra como blocos fechados: com o início fechado, o ProseMirror divide o
+ * parágrafo do cursor em vez de fundir o texto do título nele ("Início.Modelo
+ * proposto" era o defeito) e o texto que ficar depois do cursor continua em
+ * parágrafo próprio.
+ */
+function pasteSlice(content: readonly PMNode[], textLike: boolean): Slice {
+  const last = content[content.length - 1];
+  if (!last) return Slice.empty;
+
+  const openStart = textLike ? 1 : 0;
+  const openEnd = textLike && MERGEABLE_TYPES.has(last.type.name) ? 1 : 0;
+  return new Slice(Fragment.fromArray([...content]), openStart, openEnd);
+}
+
+/**
+ * Coloca o cursor no fim do conteúdo colado.
+ *
+ * Mapear a posição original não serve: com a fatia fechada, quem divide o
+ * parágrafo é o próprio ProseMirror, e a posição mapeada para no meio do
+ * caminho. O mapa do último passo diz onde o trecho colado termina. Nos blocos
+ * fechados ele ainda inclui o parágrafo vazio que recebe o texto que já estava
+ * no documento depois do cursor — por isso o cursor fica uma posição antes.
+ */
+function selectPasteEnd(tr: Transaction, textLike: boolean): void {
+  const index = tr.steps.length - 1;
+  if (index < 0) return;
+  const step = tr.steps[index];
+  if (!(step instanceof ReplaceStep || step instanceof ReplaceAroundStep)) return;
+
+  let end = -1;
+  tr.mapping.maps[index]?.forEach((_from, _to, _newFrom, newTo) => {
+    if (end < 0) end = newTo;
+  });
+  if (end < 0) return;
+
+  const target = Math.max(0, Math.min(textLike ? end : end - 1, tr.doc.content.size));
+  tr.setSelection(TextSelection.near(tr.doc.resolve(target), -1));
+}
+
+/**
+ * Substitui a seleção pelo documento convertido, numa única transação: um
+ * Ctrl+Z devolve o texto que estava lá antes da colagem. O cursor fica no fim
+ * do conteúdo colado.
+ */
+function insertLatexDoc(view: EditorView, doc: DocNode): boolean {
+  const nodes = [...(doc.content ?? [])];
+  const last = nodes[nodes.length - 1];
+  if (!last) return false;
+  if (ATOMIC_BLOCKS.has(last.type)) nodes.push({ type: 'paragraph' });
+
+  try {
+    const { state } = view;
+    const content = nodes.map((node) => state.schema.nodeFromJSON(node));
+    const textLike = MERGEABLE_TYPES.has(content[0]?.type.name ?? '');
+    const tr = state.tr;
+    tr.replaceSelection(pasteSlice(content, textLike));
+    selectPasteEnd(tr, textLike);
+    view.dispatch(tr.scrollIntoView());
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Cola texto sem formatação estranha: o conteúdo entra como parágrafos simples. */
@@ -56,6 +143,9 @@ function cleanPaste(view: EditorView, text: string): boolean {
  * - imagem já existente do projeto (arrastada da barra lateral) → figura;
  * - item da bibliografia (`application/x-acadoc-cite`) → citação;
  * - dados com tabulações/CSV → tabela com cabeçalho e pedido de legenda;
+ * - trecho LaTeX (Overleaf, artigo, tese) → títulos, listas, tabelas, equações,
+ *   figuras sem imagem, citações e referências cruzadas do editor, em uma única
+ *   transação;
  * - texto comum → parágrafos simples.
  */
 export function useEditorBehaviors({
@@ -65,6 +155,8 @@ export function useEditorBehaviors({
   onUploadError,
   target: behaviors,
 }: UseEditorBehaviorsOptions): void {
+  const toast = useToast();
+
   useEffect(() => {
     if (!editor) {
       behaviors.current = null;
@@ -149,6 +241,38 @@ export function useEditorBehaviors({
 
         const text = data.getData('text/plain');
         if (!text) return false;
+
+        // Dentro de um bloco de código, o texto entra exatamente como colado.
+        if (view.state.selection.$from.parent.type.name === 'codeBlock') {
+          event.preventDefault();
+          view.dispatch(view.state.tr.insertText(text.replace(/\r\n?/g, '\n')));
+          return true;
+        }
+
+        // Trecho LaTeX (Overleaf, artigo, tese): vira os nós do editor.
+        const html = data.getData('text/html');
+        if (shouldConvertLatexClipboard({ text, html })) {
+          event.preventDefault();
+          const converted = latexToDoc(text, {
+            existingLabels: useProjectData.getState().numbering.byLabel.keys(),
+          });
+          const hasContent = (converted.doc.content?.length ?? 0) > 0;
+
+          // Só preâmbulo e comandos estruturais: nada a inserir.
+          if (!hasContent) return true;
+
+          if (insertLatexDoc(view, converted.doc)) {
+            toast.push('LaTeX convertido para o editor.', 'info');
+            return true;
+          }
+
+          toast.push(
+            'Não foi possível converter o trecho colado; ele entrou como texto.',
+            'error',
+          );
+          return cleanPaste(view, text);
+        }
+
         if (insertTableAt(text, view)) {
           event.preventDefault();
           return true;
@@ -200,5 +324,5 @@ export function useEditorBehaviors({
     return () => {
       behaviors.current = null;
     };
-  }, [editor, onUploadError, requestCaption, uploadFile]);
+  }, [editor, onUploadError, requestCaption, toast, uploadFile]);
 }

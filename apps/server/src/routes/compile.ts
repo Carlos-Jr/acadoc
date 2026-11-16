@@ -2,6 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
+import type { CompileMode } from '@acadoc/shared';
 
 import { projectBuildDir, type Config } from '../config.js';
 import type { Guards } from '../auth/guard.js';
@@ -12,6 +13,7 @@ import {
   findActiveCompileJob,
   findCompileJob,
   insertCompileJob,
+  isCompileMode,
   toCompileJob,
   updateCompileJob,
 } from '../db/compile-jobs.js';
@@ -19,7 +21,7 @@ import { listImages } from '../db/images.js';
 import { withTransaction } from '../db/index.js';
 import { findProject } from '../db/projects.js';
 import { createCommit } from '../history/commits.js';
-import { HttpError, notFoundError } from '../http/errors.js';
+import { HttpError, notFoundError, validationError } from '../http/errors.js';
 import { imageFilePath } from '../storage/image-files.js';
 import { slugify } from '../utils/slug.js';
 import { compileProject } from '../compiler/index.js';
@@ -28,6 +30,26 @@ import { currentUser, loadProjectForUser } from './helpers.js';
 
 const GENERIC_COMPILE_ERROR =
   'Não foi possível gerar o PDF. Revise o documento e tente novamente.';
+
+/**
+ * Lê o corpo opcional do POST /compile.
+ *
+ * Sem corpo (ou sem `mode`) a compilação é a completa. Um valor desconhecido é
+ * recusado com 400 em vez de virar outra coisa em silêncio.
+ */
+export function readCompileMode(body: unknown): CompileMode {
+  if (body === undefined || body === null) return 'full';
+  if (typeof body !== 'object' || Array.isArray(body)) {
+    throw validationError('Corpo de compilação inválido. Envie { "mode": "full" } ou { "mode": "draft" }.');
+  }
+
+  const raw = (body as { mode?: unknown }).mode;
+  if (raw === undefined || raw === null) return 'full';
+  if (!isCompileMode(raw)) {
+    throw validationError('Modo de compilação inválido. Use "full" (PDF completo) ou "draft" (PDF rápido).');
+  }
+  return raw;
+}
 
 export interface CompileRoutesDeps {
   db: DatabaseSync;
@@ -47,7 +69,11 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
     timeoutMs: config.compileTimeoutMs,
   };
 
-  async function runCompile(jobId: string, projectId: string): Promise<void> {
+  async function runCompile(
+    jobId: string,
+    projectId: string,
+    mode: CompileMode,
+  ): Promise<void> {
     updateCompileJob(db, jobId, { status: 'running' });
 
     try {
@@ -79,6 +105,7 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
         images,
         bib,
         acronyms,
+        mode,
         workDir,
         config: compilerConfig,
       };
@@ -114,8 +141,10 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
     const user = currentUser(request);
     const { id } = request.params as { id: string };
     const { project } = loadProjectForUser(db, id, user);
+    const mode = readCompileMode(request.body);
 
-    // No máximo um job ativo por projeto: devolve o job em andamento.
+    // No máximo um job ativo por projeto: devolve o job em andamento (a fila é
+    // a mesma para o PDF completo e para o rascunho).
     const active = findActiveCompileJob(db, project.id);
     if (active) {
       return reply.status(202).send({ job: toCompileJob(active) });
@@ -130,12 +159,13 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
       );
     });
 
-    const job = insertCompileJob(db, { projectId: project.id });
+    const job = insertCompileJob(db, { projectId: project.id, mode });
     setImmediate(() => {
-      void runCompile(job.id, project.id);
+      void runCompile(job.id, project.id, mode);
     });
 
-    return reply.status(202).send({ job: toCompileJob(job) });  });
+    return reply.status(202).send({ job: toCompileJob(job) });
+  });
 
   app.get('/api/projects/:id/compile/:jobId', authenticated, async (request) => {
     const user = currentUser(request);

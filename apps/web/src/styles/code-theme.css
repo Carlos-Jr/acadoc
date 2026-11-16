@@ -1,0 +1,197 @@
+/* --- Temas de realce dos blocos de código -------------------------------- */
+
+/* As cores seguem os estilos de mesmo nome do Pandoc (arquivos .theme em
+   templates/), aproximadas para o realce do editor e da pré-visualização.
+   Todos os temas são para fundo claro: o PDF e o texto impresso continuam
+   legíveis em preto e branco. */
+
+.code-theme {
+  background: var(--code-bg);
+  color: var(--code-text);
+}
+
+.code-theme .hljs-comment,
+.code-theme .hljs-quote {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.code-theme .hljs-keyword,
+.code-theme .hljs-literal,
+.code-theme .hljs-selector-tag {
+  color: var(--code-keyword);
+  font-weight: var(--code-keyword-weight, 400);
+}
+
+.code-theme .hljs-string,
+.code-theme .hljs-regexp,
+.code-theme .hljs-template-tag,
+.code-theme .hljs-template-variable,
+.code-theme .hljs-addition,
+.code-theme .hljs-char {
+  color: var(--code-string);
+}
+
+.code-theme .hljs-number,
+.code-theme .hljs-symbol,
+.code-theme .hljs-bullet {
+  color: var(--code-number);
+}
+
+.code-theme .hljs-title,
+.code-theme .hljs-section {
+  color: var(--code-function);
+}
+
+.code-theme .hljs-type,
+.code-theme .hljs-title.class_,
+.code-theme .hljs-doctag {
+  color: var(--code-type);
+}
+
+.code-theme .hljs-built_in {
+  color: var(--code-builtin);
+}
+
+.code-theme .hljs-variable,
+.code-theme .hljs-params {
+  color: var(--code-variable);
+}
+
+.code-theme .hljs-meta {
+  color: var(--code-meta);
+}
+
+.code-theme .hljs-attr,
+.code-theme .hljs-attribute,
+.code-theme .hljs-property,
+.code-theme .hljs-selector-attr,
+.code-theme .hljs-selector-class,
+.code-theme .hljs-selector-id {
+  color: var(--code-attr);
+}
+
+.code-theme .hljs-name,
+.code-theme .hljs-tag {
+  color: var(--code-tag);
+}
+
+.code-theme .hljs-emphasis {
+  font-style: italic;
+}
+
+.code-theme .hljs-strong {
+  font-weight: 700;
+}
+
+.code-theme .hljs-deletion {
+  color: var(--code-comment);
+}
+
+/* Preto e branco: nenhuma cor, palavras-chave em negrito. */
+.code-theme-monochrome {
+  --code-bg: #ffffff;
+  --code-text: #111111;
+  --code-keyword: #000000;
+  --code-keyword-weight: 700;
+  --code-string: #111111;
+  --code-comment: #555555;
+  --code-number: #111111;
+  --code-function: #000000;
+  --code-type: #000000;
+  --code-builtin: #111111;
+  --code-variable: #111111;
+  --code-meta: #555555;
+  --code-attr: #111111;
+  --code-tag: #111111;
+}
+
+/* Tons de cinza: o tema próprio do Acadoc. */
+.code-theme-gray {
+  --code-bg: #fafafa;
+  --code-text: #262626;
+  --code-keyword: #1a1a1a;
+  --code-keyword-weight: 700;
+  --code-string: #4a4a4a;
+  --code-comment: #8c8c8c;
+  --code-number: #333333;
+  --code-function: #1f1f1f;
+  --code-type: #404040;
+  --code-builtin: #3a3a3a;
+  --code-variable: #4d4d4d;
+  --code-meta: #6b6b6b;
+  --code-attr: #333333;
+  --code-tag: #2b2b2b;
+}
+
+/* Pygments. */
+.code-theme-pygments {
+  --code-bg: #f8f8f8;
+  --code-text: #111111;
+  --code-keyword: #008000;
+  --code-keyword-weight: 700;
+  --code-string: #ba2121;
+  --code-comment: #3d7b7b;
+  --code-number: #666666;
+  --code-function: #0000ff;
+  --code-type: #b00040;
+  --code-builtin: #008000;
+  --code-variable: #19177c;
+  --code-meta: #aa22ff;
+  --code-attr: #7d9029;
+  --code-tag: #062873;
+}
+
+/* Tango. */
+.code-theme-tango {
+  --code-bg: #f8f8f8;
+  --code-text: #111111;
+  --code-keyword: #204a87;
+  --code-keyword-weight: 700;
+  --code-string: #4e9a06;
+  --code-comment: #8f5902;
+  --code-number: #0000cf;
+  --code-function: #000000;
+  --code-type: #204a87;
+  --code-builtin: #204a87;
+  --code-variable: #000000;
+  --code-meta: #34a39a;
+  --code-attr: #c4a000;
+  --code-tag: #204a87;
+}
+
+/* Kate. */
+.code-theme-kate {
+  --code-bg: #ffffff;
+  --code-text: #111111;
+  --code-keyword: #0000ff;
+  --code-keyword-weight: 700;
+  --code-string: #dd1144;
+  --code-comment: #808080;
+  --code-number: #af0f91;
+  --code-function: #005ae0;
+  --code-type: #445588;
+  --code-builtin: #0086b3;
+  --code-variable: #005ae0;
+  --code-meta: #8a8a8a;
+  --code-attr: #008080;
+  --code-tag: #000080;
+}
+
+/* Haddock. */
+.code-theme-haddock {
+  --code-bg: #ffffff;
+  --code-text: #111111;
+  --code-keyword: #0000ff;
+  --code-keyword-weight: 700;
+  --code-string: #008000;
+  --code-comment: #408080;
+  --code-number: #666666;
+  --code-function: #0000ff;
+  --code-type: #0000ff;
+  --code-builtin: #007020;
+  --code-variable: #19177c;
+  --code-meta: #8f5902;
+  --code-attr: #7d9029;
+  --code-tag: #062873;
+}

@@ -10,11 +10,15 @@ import { useParams } from 'react-router';
 import type { ProjectRole } from '@acadoc/shared';
 import {
   AlertCircle,
+  BookOpen,
   Check,
+  ChevronDown,
   Clock,
   Download,
   Eye,
   FileArchive,
+  FileCode,
+  FileDown,
   FileText,
   Loader2,
   Menu as MenuIcon,
@@ -23,11 +27,13 @@ import {
   Settings,
   Share2,
   ShieldCheck,
+  Zap,
 } from 'lucide-react';
-import { errorMessage, exportUrl } from '../api/client';
+import { bibExportUrl, errorMessage, exportUrl, pdfUrl } from '../api/client';
 import { useProject, useUpdateProject } from '../api/hooks';
 import { useHistory } from '../history/context';
 import { formatRelativeDate } from '../lib/format';
+import { useLastPdf } from '../pdf/lastPdfStore';
 import { Button, IconButton, Menu, MenuItem, MenuSeparator, Popover } from '../ui';
 import { Logo } from './Logo';
 import { UserMenu } from './UserMenu';
@@ -65,11 +71,15 @@ export interface AppHeaderProps {
   onRetrySave?: () => void;
   onOpenSettings?: () => void;
   onGeneratePdf?: () => void;
+  /** "PDF rápido (rascunho)": mesmo diálogo, sem capa nem pré-textuais. */
+  onGeneratePdfDraft?: () => void;
   generatingPdf?: boolean;
   breadcrumb?: ReactNode;
   /** Exibe o botão de menu que abre a gaveta da barra lateral. */
   onToggleSidebar?: () => void;
   sidebarOpen?: boolean;
+  /** Avatares de quem mais está no projeto (aparecem antes do indicador de salvamento). */
+  presence?: ReactNode;
   /** Projeto exibido; por padrão vem da rota `/projeto/:id`. */
   projectId?: string;
   /** Título já carregado pela página (evita uma consulta extra). */
@@ -210,10 +220,12 @@ export function AppHeader({
   onRetrySave,
   onOpenSettings,
   onGeneratePdf,
+  onGeneratePdfDraft,
   generatingPdf = false,
   breadcrumb,
   onToggleSidebar,
   sidebarOpen = false,
+  presence,
   projectId,
   projectTitle,
   role: roleProp,
@@ -231,8 +243,8 @@ export function AppHeader({
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
   const [renameError, setRenameError] = useState('');
-  const [exportOpen, setExportOpen] = useState(false);
   const committingRef = useRef(false);
+  const lastPdf = useLastPdf(routeProjectId);
 
   const openHistory = () => {
     window.dispatchEvent(
@@ -364,6 +376,7 @@ export function AppHeader({
       </div>
 
       <div className="app-header__actions">
+        {presence ?? null}
         {saveState ? (
           <>
             <SilentErrorBoundary fallback={<SaveIndicator state={saveState} onRetry={onRetrySave} />}>
@@ -386,10 +399,11 @@ export function AppHeader({
         {onOpenSettings ? (
           <Button
             variant="outline"
+            size="sm"
             className="app-header__action app-header__settings"
             aria-label="Configurações do documento"
             title="Configurações do documento"
-            iconLeft={<Settings size={17} aria-hidden="true" />}
+            iconLeft={<Settings size={16} aria-hidden="true" />}
             onClick={onOpenSettings}
           >
             Configurações do documento
@@ -403,6 +417,7 @@ export function AppHeader({
             trigger={(props) => (
               <Button
                 variant="outline"
+                size="sm"
                 className="app-header__action app-header__more"
                 aria-label="Mais ações"
                 title="Mais ações"
@@ -442,70 +457,136 @@ export function AppHeader({
                     Compartilhar
                   </MenuItem>
                 ) : null}
-                <MenuSeparator />
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="menu__item"
-                  aria-label="Exportar"
-                  aria-haspopup="menu"
-                  aria-expanded={exportOpen}
-                  onClick={() => setExportOpen((value) => !value)}
-                >
-                  <span className="menu__icon">
-                    <Download size={16} />
-                  </span>
-                  <span className="menu__label">Exportar</span>
-                  <span className="menu__check" aria-hidden="true">
-                    ▸
-                  </span>
-                </button>
-                {exportOpen ? (
-                  <div className="menu__submenu" role="group" aria-label="Exportar">
-                    <a
-                      className="menu__item menu__item--sub"
-                      role="menuitem"
-                      href={exportUrl(routeProjectId, 'docx')}
-                      download
-                      onClick={close}
-                    >
-                      <span className="menu__icon">
-                        <FileText size={16} />
-                      </span>
-                      <span className="menu__label">Word (.docx)</span>
-                    </a>
-                    <a
-                      className="menu__item menu__item--sub"
-                      role="menuitem"
-                      href={exportUrl(routeProjectId, 'zip')}
-                      download
-                      onClick={close}
-                    >
-                      <span className="menu__icon">
-                        <FileArchive size={16} />
-                      </span>
-                      <span className="menu__label">Fontes (.zip)</span>
-                    </a>
-                  </div>
-                ) : null}
-                <p className="menu__caption">O arquivo é gerado na hora, com o conteúdo atual.</p>
               </Menu>
             )}
           </Popover>
         ) : null}
 
         {onGeneratePdf ? (
-          <Button
-            variant="primary"
-            className="app-header__action"
-            aria-label="Gerar PDF"
-            title="Gerar PDF"
-            iconLeft={<Download size={18} aria-hidden="true" />}
-            onClick={onGeneratePdf}
-            loading={generatingPdf}
-          >
-            Gerar PDF
-          </Button>
+          <div className="split-button">
+            <Button
+              variant="primary"
+              size="sm"
+              className="app-header__action split-button__main"
+              aria-label="Gerar PDF"
+              title="Gerar PDF"
+              iconLeft={<Download size={17} aria-hidden="true" />}
+              onClick={onGeneratePdf}
+              loading={generatingPdf}
+            >
+              Gerar PDF
+            </Button>
+            <Popover
+              align="end"
+              ariaLabel="PDF e exportação"
+              className="split-button__popover"
+              trigger={(props) => (
+                <button
+                  type="button"
+                  className="split-button__toggle"
+                  aria-label="PDF e exportação"
+                  title="PDF e exportação"
+                  {...props}
+                >
+                  <ChevronDown size={15} aria-hidden="true" />
+                </button>
+              )}
+            >
+              {(close) => (
+                <Menu label="PDF e exportação">
+                  <MenuItem
+                    icon={<FileDown size={16} />}
+                    disabled={generatingPdf}
+                    onSelect={() => {
+                      close();
+                      onGeneratePdf();
+                    }}
+                  >
+                    Gerar PDF
+                  </MenuItem>
+                  {onGeneratePdfDraft ? (
+                    <MenuItem
+                      icon={<Zap size={16} />}
+                      disabled={generatingPdf}
+                      onSelect={() => {
+                        close();
+                        onGeneratePdfDraft();
+                      }}
+                    >
+                      PDF rápido (rascunho)
+                    </MenuItem>
+                  ) : null}
+                  {routeProjectId && lastPdf ? (
+                    <a
+                      className="menu__item"
+                      role="menuitem"
+                      href={pdfUrl(routeProjectId, lastPdf.jobId, true)}
+                      download
+                      onClick={close}
+                    >
+                      <span className="menu__icon">
+                        <Download size={16} />
+                      </span>
+                      <span className="menu__label">Baixar último PDF</span>
+                    </a>
+                  ) : null}
+                  {routeProjectId ? (
+                    <>
+                      <MenuSeparator />
+                      <a
+                        className="menu__item"
+                        role="menuitem"
+                        href={exportUrl(routeProjectId, 'docx')}
+                        download
+                        onClick={close}
+                      >
+                        <span className="menu__icon">
+                          <FileText size={16} />
+                        </span>
+                        <span className="menu__label">Exportar Word (.docx)</span>
+                      </a>
+                      <a
+                        className="menu__item"
+                        role="menuitem"
+                        href={exportUrl(routeProjectId, 'md')}
+                        download
+                        onClick={close}
+                      >
+                        <span className="menu__icon">
+                          <FileCode size={16} />
+                        </span>
+                        <span className="menu__label">Exportar Markdown (.md)</span>
+                      </a>
+                      <a
+                        className="menu__item"
+                        role="menuitem"
+                        href={exportUrl(routeProjectId, 'zip')}
+                        download
+                        onClick={close}
+                      >
+                        <span className="menu__icon">
+                          <FileArchive size={16} />
+                        </span>
+                        <span className="menu__label">Exportar pacote (.zip)</span>
+                      </a>
+                      <a
+                        className="menu__item"
+                        role="menuitem"
+                        href={bibExportUrl(routeProjectId)}
+                        download
+                        onClick={close}
+                      >
+                        <span className="menu__icon">
+                          <BookOpen size={16} />
+                        </span>
+                        <span className="menu__label">Exportar referências (.bib)</span>
+                      </a>
+                    </>
+                  ) : null}
+                </Menu>
+              )}
+            </Popover>
+          </div>
         ) : null}
         <UserMenu />
       </div>

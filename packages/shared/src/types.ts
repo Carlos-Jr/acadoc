@@ -51,6 +51,9 @@ export interface DocNode {
  *                     format é ignorado para figura/tabela/equação (sempre número).
  * - `footnote`      (inline) { text: string }   // nota de rodapé (texto simples)
  * - `hint`          (bloco)  { text: string }   // dica de escrita da estrutura guiada; NUNCA vai para o PDF/exportação
+ * - `codeBlock`     (bloco)  { language: string | null; lineNumbers: boolean }
+ *                     language = id de CODE_LANGUAGES (null = texto simples, sem realce); lineNumbers = numerar linhas no editor e no PDF.
+ *                     Conteúdo: só texto. No PDF sai com realce de sintaxe do Pandoc no tema settings.codeTheme.
  * - `acronym`       (inline) { key: string }    // sigla do projeto (Acronym.key); 1ª ocorrência no documento expande "Forma longa (SIGLA)"
  * - `table`         (bloco)  nó padrão do TipTap; atributos extras { caption: string; label: string | null; source: string;
  *                     variant: 'table' | 'chart' } — 'chart' é um QUADRO (ABNT): numeração e lista próprias, bordas fechadas;
@@ -232,6 +235,58 @@ export interface DocumentSettings {
   fontSize: 10 | 11 | 12;
   lineSpacing: 1 | 1.5 | 2;
   paper: 'a4' | 'letter';
+  /** Rodapé das páginas textuais. Configurações antigas sem o campo usam defaultSettings (tudo desligado). */
+  footer: FooterSettings;
+  /** Tema dos blocos de código (editor e PDF). Configurações antigas sem o campo usam 'monochrome'. */
+  codeTheme: CodeTheme;
+}
+
+/**
+ * Temas de realce dos blocos de código, todos para fundo claro.
+ * - 'monochrome' (padrão): preto e branco, sem cores (estilo `monochrome` do Pandoc).
+ * - 'gray': tons de cinza (tema próprio do Acadoc, arquivo .theme do Pandoc em templates/).
+ * - 'pygments' | 'tango' | 'kate' | 'haddock': coloridos, estilos de mesmo nome do Pandoc.
+ */
+export type CodeTheme = 'monochrome' | 'gray' | 'pygments' | 'tango' | 'kate' | 'haddock';
+
+/**
+ * Linguagens oferecidas no seletor do bloco de código. `id` é a classe enviada ao Pandoc
+ * (nome de sintaxe do skylighting) e também o nome usado no realce do editor.
+ */
+export const CODE_LANGUAGES = [
+  { id: 'python', label: 'Python' },
+  { id: 'r', label: 'R' },
+  { id: 'matlab', label: 'MATLAB' },
+  { id: 'julia', label: 'Julia' },
+  { id: 'c', label: 'C' },
+  { id: 'cpp', label: 'C++' },
+  { id: 'java', label: 'Java' },
+  { id: 'javascript', label: 'JavaScript' },
+  { id: 'typescript', label: 'TypeScript' },
+  { id: 'sql', label: 'SQL' },
+  { id: 'bash', label: 'Shell (Bash)' },
+  { id: 'fortran', label: 'Fortran' },
+  { id: 'latex', label: 'LaTeX' },
+  { id: 'json', label: 'JSON' },
+  { id: 'xml', label: 'XML/HTML' },
+  { id: 'yaml', label: 'YAML' },
+] as const;
+export type CodeLanguageId = (typeof CODE_LANGUAGES)[number]['id'];
+
+export type FooterPosition = 'left' | 'center' | 'right';
+
+/**
+ * Rodapé configurável (tudo opcional). Vale para os modelos abnTeX2 (tcc, dissertação, tese) e artigo genérico;
+ * os leiautes SBC e IEEE seguem o padrão da publicação e ignoram estas opções.
+ * Quando `pageNumber` está ativo, o número sai do cabeçalho (padrão ABNT no canto superior direito) e vai para o
+ * rodapé, para não aparecer duas vezes. Páginas pré-textuais (capa, folha de rosto, resumo, sumário) ficam sem rodapé.
+ */
+export interface FooterSettings {
+  pageNumber: { enabled: boolean; position: FooterPosition };
+  /** Título do documento (settings.info.title ou título do projeto). */
+  documentTitle: { enabled: boolean; position: FooterPosition };
+  /** Nome do capítulo/seção atual (marca do LaTeX). */
+  sectionName: { enabled: boolean; position: FooterPosition };
 }
 
 export interface Project extends ProjectSummary {
@@ -245,10 +300,14 @@ export interface Project extends ProjectSummary {
 
 export type CompileStatus = 'queued' | 'running' | 'success' | 'error';
 
+export type CompileMode = 'full' | 'draft';
+
 export interface CompileJob {
   id: string;
   projectId: string;
   status: CompileStatus;
+  /** Tipo de PDF; jobs antigos sem o campo são 'full'. */
+  mode: CompileMode;
   /** Mensagem amigável ao usuário (nunca o log bruto do LaTeX) */
   message: string | null;
   createdAt: string;

@@ -82,19 +82,18 @@
   border-bottom: none;
 }
 
+.dialog__heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .dialog__title {
   font-size: 20px;
   font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--text-strong);
-}
-
-.dialog__description {
-  margin-top: 6px;
-  font-size: 13.5px;
-  color: var(--muted);
-  line-height: 1.5;
-  max-width: 640px;
 }
 
 .dialog__body {
@@ -806,6 +805,14 @@
   border-radius: 999px;
   background: linear-gradient(90deg, var(--accent), #8d7ef0);
   animation: progress-slide 1.3s ease-in-out infinite;
+}
+
+/* PDF pronto: barra cheia, sem animação e na cor de sucesso. */
+.progress-bar--done .progress-bar__fill {
+  width: 100%;
+  animation: none;
+  transform: none;
+  background: var(--success);
 }
 
 @keyframes progress-slide {

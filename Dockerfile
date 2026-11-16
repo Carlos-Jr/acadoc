@@ -25,7 +25,8 @@ ARG PANDOC_VERSION=3.14
 #                              fancyvrb, framed, xurl, footnotehyper, parskip,
 #                              microtype, memoir (base da classe abntex2),
 #                              fontspec/unicode-math (motor xelatex)
-#   texlive-latex-extra        upquote, titlesec, newunicodechar
+#   texlive-latex-extra        upquote, titlesec, newunicodechar, fvextra
+#                              (quebra de linhas longas nos blocos de código)
 #   texlive-plain-generic      soul (\hl, \ul, \st do Pandoc)
 #   texlive-publishers         abntex2 e IEEEtran
 #   texlive-lang-portuguese    babel-portugues (brazilian)

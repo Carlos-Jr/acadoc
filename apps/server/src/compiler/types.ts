@@ -1,4 +1,4 @@
-import type { Acronym, BibEntry, Chapter, ImageAsset, Project } from '@acadoc/shared';
+import type { Acronym, BibEntry, Chapter, CompileMode, ImageAsset, Project } from '@acadoc/shared';
 import type { PdfEngine } from '../config.js';
 
 export interface CompilerConfig {
@@ -24,6 +24,11 @@ export interface CompileInput {
    * A primeira ocorrência de cada sigla, na ordem de compilação, é expandida.
    */
   acronyms?: Acronym[];
+  /**
+   * Tipo de PDF: 'full' (padrão) usa o template acadêmico; 'draft' gera o
+   * "PDF rápido (rascunho)" direto do Markdown, no template simples.
+   */
+  mode?: CompileMode;
   /** Diretório de trabalho exclusivo deste build (será criado) */
   workDir: string;
   config: CompilerConfig;

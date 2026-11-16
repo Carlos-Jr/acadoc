@@ -264,6 +264,91 @@ describe('projetos e capítulos', () => {
     expect(chaptersLeft.total).toBe(0);
   });
 
+  it('salva o rodapé e recusa posições inválidas', async () => {
+    const { cookie } = await login(context.app);
+    const project = await createProject(context.app, cookie, { template: 'dissertacao' });
+
+    const payload = {
+      footer: {
+        pageNumber: { enabled: true, position: 'center' },
+        documentTitle: { enabled: true, position: 'left' },
+        sectionName: { enabled: true, position: 'right' },
+      },
+    };
+    const saved = await context.app.inject({
+      method: 'PUT',
+      url: `/api/projects/${project.id}/settings`,
+      headers: { cookie },
+      payload,
+    });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json<{ project: Project }>().project.settings.footer).toEqual(payload.footer);
+
+    // Um PUT parcial mescla com o que já está salvo.
+    const partial = await context.app.inject({
+      method: 'PUT',
+      url: `/api/projects/${project.id}/settings`,
+      headers: { cookie },
+      payload: { footer: { pageNumber: { enabled: false } } },
+    });
+    expect(partial.statusCode).toBe(200);
+    expect(partial.json<{ project: Project }>().project.settings.footer).toEqual({
+      pageNumber: { enabled: false, position: 'center' },
+      documentTitle: { enabled: true, position: 'left' },
+      sectionName: { enabled: true, position: 'right' },
+    });
+
+    const invalid = await context.app.inject({
+      method: 'PUT',
+      url: `/api/projects/${project.id}/settings`,
+      headers: { cookie },
+      payload: { footer: { pageNumber: { enabled: true, position: 'top' } } },
+    });
+    expect(invalid.statusCode).toBe(400);
+    expect(invalid.json()).toMatchObject({
+      error: 'validation',
+      message: 'Posição do rodapé inválida.',
+    });
+  });
+
+  it('salva o tema dos blocos de código e recusa tema inválido', async () => {
+    const { cookie } = await login(context.app);
+    const project = await createProject(context.app, cookie, { template: 'dissertacao' });
+
+    // Projeto novo já nasce em preto e branco.
+    expect(project.settings.codeTheme).toBe('monochrome');
+
+    const saved = await context.app.inject({
+      method: 'PUT',
+      url: `/api/projects/${project.id}/settings`,
+      headers: { cookie },
+      payload: { codeTheme: 'tango' },
+    });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json<{ project: Project }>().project.settings.codeTheme).toBe('tango');
+
+    // O PUT parcial não mexe no resto das configurações.
+    const reloaded = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}`,
+      headers: { cookie },
+    });
+    expect(reloaded.json<{ project: Project }>().project.settings.codeTheme).toBe('tango');
+
+    const invalid = await context.app.inject({
+      method: 'PUT',
+      url: `/api/projects/${project.id}/settings`,
+      headers: { cookie },
+      payload: { codeTheme: 'colorido' },
+    });
+    expect(invalid.statusCode).toBe(400);
+    expect(invalid.json()).toMatchObject({
+      error: 'validation',
+      message:
+        'Tema dos blocos de código inválido. Escolha preto e branco, tons de cinza ou um dos temas coloridos.',
+    });
+  });
+
   it('isola os projetos por usuário', async () => {
     const { cookie: adminCookie } = await login(context.app);
     await createUserViaAdmin(context.app, adminCookie, {

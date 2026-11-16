@@ -1,12 +1,13 @@
 import { z } from 'zod';
 
-import type {
-  ChangePasswordRequest,
-  CreateProjectRequest,
-  CreateUserRequest,
-  LoginRequest,
-  UpdateChapterRequest,
-  UpdateUserRequest,
+import {
+  CODE_THEMES,
+  type ChangePasswordRequest,
+  type CreateProjectRequest,
+  type CreateUserRequest,
+  type LoginRequest,
+  type UpdateChapterRequest,
+  type UpdateUserRequest,
 } from '@acadoc/shared';
 
 export const TEMPLATE_IDS = ['artigo', 'tcc', 'dissertacao', 'tese'] as const;
@@ -140,6 +141,27 @@ const pretextualSchema = z.object({
   epigraphAuthor: z.string(),
 });
 
+const footerPositionSchema = z.enum(['left', 'center', 'right'], {
+  message: 'Posição do rodapé inválida.',
+});
+
+/** Item do rodapé: o interruptor e a posição podem vir separados no PUT. */
+const footerItemSchema = z.object({
+  enabled: z.boolean({ message: 'O interruptor do rodapé deve ser verdadeiro ou falso.' }).optional(),
+  position: footerPositionSchema.optional(),
+});
+
+export const footerSettingsSchema = z.object({
+  pageNumber: footerItemSchema.optional(),
+  documentTitle: footerItemSchema.optional(),
+  sectionName: footerItemSchema.optional(),
+});
+
+/** Tema dos blocos de código: preto e branco, tons de cinza ou um dos coloridos. */
+const codeThemeSchema = z.enum(CODE_THEMES, {
+  message: 'Tema dos blocos de código inválido. Escolha preto e branco, tons de cinza ou um dos temas coloridos.',
+});
+
 /**
  * Configurações do documento aceitas no PUT. Todos os campos são opcionais: os
  * ausentes herdam as configurações atuais e, por fim, os padrões do modelo
@@ -152,6 +174,8 @@ export const documentSettingsSchema = z.object({
   info: academicInfoSchema.partial().optional(),
   elements: documentElementsSchema.partial().optional(),
   pretextual: pretextualSchema.partial().optional(),
+  footer: footerSettingsSchema.optional(),
+  codeTheme: codeThemeSchema.optional(),
   citationStyle: z.enum(['abnt', 'abnt-numeric', 'apa', 'ieee']).optional(),
   fontSize: z.union([z.literal(10), z.literal(11), z.literal(12)]).optional(),
   lineSpacing: z.union([z.literal(1), z.literal(1.5), z.literal(2)]).optional(),

@@ -28,6 +28,7 @@ import {
   Quote,
   RemoveFormatting,
   Sigma,
+  SquareCode,
   SquareFunction,
   StickyNote,
   Strikethrough,
@@ -38,7 +39,10 @@ import {
 import type { Command, CommandContext } from './types';
 import { selectionAnchor } from '../editor/menus/anchor';
 import { useEditorMenu, type PickerKind } from '../editor/menus/editorMenuStore';
-import { insertFootnote, insertTableBlock } from '../editor/insert';
+import { insertCodeBlock, insertFootnote, insertTableBlock } from '../editor/insert';
+import { normalizeCodeLanguage } from '../lib/codeLanguages';
+import { lastCodeLanguage } from '../editor/code/lastLanguage';
+import { useProjectData } from '../editor/projectStore';
 
 function hasEditableEditor(context: CommandContext): boolean {
   const editor = context.editor;
@@ -184,6 +188,25 @@ const INSERT_COMMANDS: Command[] = [
     isAvailable: needsEditor,
     run: format((context) => {
       context.editor?.chain().focus().setHorizontalRule().run();
+    }),
+  },
+  {
+    id: 'codeBlock',
+    title: 'Bloco de código',
+    description: 'Trecho de código com realce de sintaxe e numeração de linhas opcional',
+    group: 'Inserir',
+    keywords: ['codigo', 'code', 'programa', 'script', 'listagem', 'snippet', 'fonte'],
+    icon: SquareCode,
+    slash: true,
+    isAvailable: needsEditor,
+    run: format((context) => {
+      const editor = context.editor;
+      if (!editor) return;
+      // Um bloco novo já vem na linguagem do último bloco do projeto.
+      const language = normalizeCodeLanguage(
+        lastCodeLanguage(useProjectData.getState().projectId),
+      );
+      insertCodeBlock(editor, language);
     }),
   },
 ];

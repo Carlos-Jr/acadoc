@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { defaultSettings, type Project, type User } from '@acadoc/shared';
 import { AppHeader } from '../src/app/AppHeader';
+import { PresenceAvatars } from '../src/presence';
+import { useLastPdfStore, rememberPdf } from '../src/pdf/lastPdfStore';
 import { AuthProvider } from '../src/app/AuthContext';
 import { ToastProvider } from '../src/ui';
 
@@ -79,6 +81,7 @@ function mockProject(project: Project, onPatch?: (body: unknown) => void) {
 
 beforeEach(() => {
   fetchMock.mockReset();
+  useLastPdfStore.getState().reset();
 });
 
 afterEach(() => {
@@ -122,24 +125,111 @@ describe('AppHeader: título do projeto', () => {
   });
 });
 
-describe('AppHeader: exportar e compartilhar', () => {
-  it('oferece Word e fontes do projeto no item Exportar do menu "⋯"', async () => {
+describe('AppHeader: PDF e exportações', () => {
+  it('reúne PDF, último PDF e exportações no botão dividido', async () => {
     const userEventSetup = userEvent.setup();
     mockProject(buildProject());
-    renderHeader();
+    renderHeader('/projeto/p1', {
+      onGeneratePdf: () => undefined,
+      onGeneratePdfDraft: () => undefined,
+    });
 
     await screen.findByRole('button', { name: 'Renomear projeto: Meu trabalho' });
-    await userEventSetup.click(screen.getByRole('button', { name: 'Mais ações' }));
-    await userEventSetup.click(screen.getByRole('menuitem', { name: 'Exportar' }));
+    await userEventSetup.click(screen.getByRole('button', { name: 'PDF e exportação' }));
 
-    expect(screen.getByRole('menuitem', { name: 'Word (.docx)' })).toHaveAttribute(
+    const menu = screen.getByRole('menu', { name: 'PDF e exportação' });
+    const items = Array.from(menu.querySelectorAll('[role="menuitem"]')).map(
+      (item) => item.textContent?.trim() ?? '',
+    );
+    // A ordem pedida: completo, rascunho, último PDF (quando houver), separador,
+    // depois as exportações.
+    expect(items).toEqual([
+      'Gerar PDF',
+      'PDF rápido (rascunho)',
+      'Exportar Word (.docx)',
+      'Exportar Markdown (.md)',
+      'Exportar pacote (.zip)',
+      'Exportar referências (.bib)',
+    ]);
+    // Sem PDF gerado nesta sessão, a opção de baixar o último nem aparece.
+    expect(screen.queryByRole('menuitem', { name: 'Baixar último PDF' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Exportar Word (.docx)' })).toHaveAttribute(
       'href',
       '/api/projects/p1/export?format=docx',
     );
-    expect(screen.getByRole('menuitem', { name: 'Fontes (.zip)' })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: 'Exportar Markdown (.md)' })).toHaveAttribute(
+      'href',
+      '/api/projects/p1/export?format=md',
+    );
+    expect(screen.getByRole('menuitem', { name: 'Exportar pacote (.zip)' })).toHaveAttribute(
       'href',
       '/api/projects/p1/export?format=zip',
     );
+    expect(screen.getByRole('menuitem', { name: 'Exportar referências (.bib)' })).toHaveAttribute(
+      'href',
+      '/api/projects/p1/bib/export',
+    );
+  });
+
+  it('mostra o último PDF gerado nesta sessão', async () => {
+    const userEventSetup = userEvent.setup();
+    mockProject(buildProject());
+    rememberPdf('p1', {
+      jobId: 'j9',
+      createdAt: '2024-01-01T12:00:00.000Z',
+      mode: 'full',
+    });
+    renderHeader('/projeto/p1', { onGeneratePdf: () => undefined });
+
+    await screen.findByRole('button', { name: 'Renomear projeto: Meu trabalho' });
+    await userEventSetup.click(screen.getByRole('button', { name: 'PDF e exportação' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Baixar último PDF' })).toHaveAttribute(
+      'href',
+      '/api/projects/p1/compile/j9/pdf?download=1',
+    );
+  });
+
+  it('gera o PDF pela parte principal e pelo menu, inclusive o rascunho', async () => {
+    const userEventSetup = userEvent.setup();
+    const onGeneratePdf = vi.fn();
+    const onGeneratePdfDraft = vi.fn();
+    mockProject(buildProject());
+    renderHeader('/projeto/p1', { onGeneratePdf, onGeneratePdfDraft });
+
+    await screen.findByRole('button', { name: 'Renomear projeto: Meu trabalho' });
+    await userEventSetup.click(screen.getByRole('button', { name: 'Gerar PDF' }));
+    expect(onGeneratePdf).toHaveBeenCalledTimes(1);
+
+    await userEventSetup.click(screen.getByRole('button', { name: 'PDF e exportação' }));
+    await userEventSetup.click(screen.getByRole('menuitem', { name: 'Gerar PDF' }));
+    expect(onGeneratePdf).toHaveBeenCalledTimes(2);
+
+    await userEventSetup.click(screen.getByRole('button', { name: 'PDF e exportação' }));
+    await userEventSetup.click(
+      screen.getByRole('menuitem', { name: 'PDF rápido (rascunho)' }),
+    );
+    expect(onGeneratePdfDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it('não oferece o rascunho como "último PDF"', async () => {
+    const userEventSetup = userEvent.setup();
+    mockProject(buildProject());
+    rememberPdf('p1', {
+      jobId: 'rascunho-1',
+      createdAt: '2024-01-01T12:00:00.000Z',
+      mode: 'draft',
+    });
+    renderHeader('/projeto/p1', {
+      onGeneratePdf: () => undefined,
+      onGeneratePdfDraft: () => undefined,
+    });
+
+    await screen.findByRole('button', { name: 'Renomear projeto: Meu trabalho' });
+    await userEventSetup.click(screen.getByRole('button', { name: 'PDF e exportação' }));
+
+    // O atalho só aponta para o último PDF COMPLETO.
+    expect(screen.queryByRole('menuitem', { name: 'Baixar último PDF' })).toBeNull();
   });
 
   it('mostra Compartilhar para o dono e dispara o evento', async () => {
@@ -223,5 +313,44 @@ describe('AppHeader: estado de salvamento', () => {
     expect(screen.getByRole('status', { name: 'Salvo' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mais ações' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Gerar PDF' })).not.toBeInTheDocument();
+  });
+});
+
+describe('AppHeader: presença', () => {
+  const others = [
+    {
+      userId: 'u2',
+      displayName: 'Maria Souza',
+      color: '#0f766e',
+      sessionKey: 'aba-maria',
+      chapterId: 'c1',
+      blockIndex: 1,
+      lastSeenAt: '2024-01-01T00:00:00.000Z',
+    },
+  ];
+
+  it('mostra o avatar de quem mais está no projeto, com a dica do capítulo', async () => {
+    mockProject(buildProject());
+    renderHeader('/projeto/p1', {
+      presence: (
+        <PresenceAvatars others={others} chapterTitle={() => 'Introdução'} />
+      ),
+    });
+
+    const avatar = await screen.findByText('MS');
+    expect(avatar).toHaveAttribute('title', 'Maria Souza — Introdução');
+    expect(avatar).toHaveStyle({ background: '#0f766e' });
+  });
+
+  it('os avatares não viram botões nem mudam o indicador de salvamento', async () => {
+    mockProject(buildProject());
+    renderHeader('/projeto/p1', {
+      saveState: 'saved',
+      presence: <PresenceAvatars others={others} chapterTitle={() => 'Introdução'} />,
+    });
+
+    await screen.findByText('MS');
+    expect(screen.getByRole('status', { name: 'Salvo' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button').length).toBeLessThanOrEqual(6);
   });
 });

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { defaultSettings } from '@acadoc/shared';
 import type {
@@ -11,7 +11,9 @@ import type {
   ImageAsset,
   Project,
 } from '@acadoc/shared';
-import { ReviewDialog, loadReviewData, type ReviewData } from '../src/dialogs/ReviewDialog';
+import { ReviewPanel } from '../src/review/ReviewPanel';
+import { loadReviewData, type ReviewData } from '../src/review/checks';
+import { evaluateDocument, groupIssues, splitIssues } from '../src/review/checks';
 
 // ---------------------------------------------------------------------------
 // Dados de teste
@@ -188,6 +190,26 @@ function cleanData(): ReviewData {
   };
 }
 
+/** Dados com duas sugestões de texto: inicial minúscula e pontuação sem espaço. */
+function dataWithTextIssues(): ReviewData {
+  return {
+    project: makeProject(),
+    chapters: [
+      chapter(
+        'c1',
+        'Introdução',
+        doc(
+          heading(1, 'Introdução', 'sec-introducao'),
+          paragraph(text('O resultado foi bom.Mas o teste falhou. além disso.')),
+        ),
+      ),
+    ],
+    images: [],
+    bib: [],
+    acronyms: [],
+  };
+}
+
 function dataWithSettingsIssue(): ReviewData {
   const settings = completeSettings();
   settings.info.abstractPt = '';
@@ -211,18 +233,19 @@ function json(body: unknown): Response {
   });
 }
 
-function renderDialog(loadData: (projectId: string) => Promise<ReviewData>, onClose = vi.fn()) {
-  render(
-    <ReviewDialog open projectId="p1" onClose={onClose} loadData={loadData} />,
-  );
-  return { onClose };
+function renderPanel(loadData: (projectId: string) => Promise<ReviewData>) {
+  return render(<ReviewPanel projectId="p1" loadData={loadData} />);
 }
 
 // ---------------------------------------------------------------------------
 // Testes
 // ---------------------------------------------------------------------------
 
-describe('ReviewDialog', () => {
+describe('ReviewPanel', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it('carrega projeto, capítulos, imagens, bibliografia e siglas da API', async () => {
     const project = makeProject();
     const summary = {
@@ -268,7 +291,7 @@ describe('ReviewDialog', () => {
 
   it('carrega, verifica e mostra o resumo por severidade', async () => {
     const loadData = vi.fn().mockResolvedValue(dataWithIssues());
-    renderDialog(loadData);
+    renderPanel(loadData);
 
     expect(await screen.findByText(/não tem entrada na bibliografia/)).toBeInTheDocument();
     expect(screen.getByText('2 erros')).toBeInTheDocument();
@@ -279,7 +302,7 @@ describe('ReviewDialog', () => {
   });
 
   it('mostra erros e avisos agrupados por capítulo e categoria', async () => {
-    renderDialog(vi.fn().mockResolvedValue(dataWithIssues()));
+    renderPanel(vi.fn().mockResolvedValue(dataWithIssues()));
 
     await screen.findByText(/não tem entrada na bibliografia/);
 
@@ -294,7 +317,7 @@ describe('ReviewDialog', () => {
 
   it('recolhe as sugestões por padrão e as agrega por tipo', async () => {
     const user = userEvent.setup();
-    renderDialog(vi.fn().mockResolvedValue(dataWithManyUnusedImages()));
+    renderPanel(vi.fn().mockResolvedValue(dataWithManyUnusedImages()));
 
     expect(await screen.findByText('28 sugestões')).toBeInTheDocument();
     const toggle = screen.getByRole('button', { name: /Sugestões/ });
@@ -314,7 +337,7 @@ describe('ReviewDialog', () => {
   });
 
   it('deixa erros e avisos antes das sugestões', async () => {
-    renderDialog(vi.fn().mockResolvedValue(dataWithIssues()));
+    renderPanel(vi.fn().mockResolvedValue(dataWithIssues()));
 
     await screen.findByText(/não tem entrada na bibliografia/);
     const problem = screen.getByRole('heading', { name: 'Introdução' });
@@ -324,10 +347,10 @@ describe('ReviewDialog', () => {
     ).toBeTruthy();
   });
 
-  it('leva ao capítulo com o evento acadoc:navigate e fecha o diálogo', async () => {
+  it('leva ao capítulo com o evento acadoc:navigate', async () => {
     const user = userEvent.setup();
     const navigate = captureEvent('acadoc:navigate');
-    const { onClose } = renderDialog(vi.fn().mockResolvedValue(dataWithIssues()));
+    renderPanel(vi.fn().mockResolvedValue(dataWithIssues()));
 
     await screen.findByText(/não tem entrada na bibliografia/);
     const firstGoTo = screen.getAllByRole('button', { name: 'Ir para' })[0];
@@ -337,14 +360,15 @@ describe('ReviewDialog', () => {
     expect(navigate.handler).toHaveBeenCalledTimes(1);
     const event = navigate.handler.mock.calls[0]?.[0] as CustomEvent;
     expect(event.detail).toEqual({ chapterId: 'c1', target: null });
-    expect(onClose).toHaveBeenCalledTimes(1);
+    // O painel continua aberto: só o capítulo muda.
+    expect(screen.getByText('2 erros')).toBeInTheDocument();
     navigate.stop();
   });
 
   it('abre as configurações na aba que resolve o problema', async () => {
     const user = userEvent.setup();
     const settings = captureEvent('acadoc:open-settings');
-    const { onClose } = renderDialog(vi.fn().mockResolvedValue(dataWithSettingsIssue()));
+    renderPanel(vi.fn().mockResolvedValue(dataWithSettingsIssue()));
 
     await screen.findByText(/está vazio/);
     expect(screen.queryByRole('button', { name: 'Ir para' })).not.toBeInTheDocument();
@@ -353,7 +377,6 @@ describe('ReviewDialog', () => {
     expect(settings.handler).toHaveBeenCalledTimes(1);
     const event = settings.handler.mock.calls[0]?.[0] as CustomEvent;
     expect(event.detail).toEqual({ tab: 'informacoes' });
-    expect(onClose).toHaveBeenCalledTimes(1);
     settings.stop();
   });
 
@@ -363,7 +386,7 @@ describe('ReviewDialog', () => {
       .fn()
       .mockResolvedValueOnce(dataWithIssues())
       .mockResolvedValueOnce(cleanData());
-    renderDialog(loadData);
+    renderPanel(loadData);
 
     await screen.findByText(/não tem entrada na bibliografia/);
     await user.click(screen.getByRole('button', { name: /Verificar novamente/ }));
@@ -373,7 +396,7 @@ describe('ReviewDialog', () => {
   });
 
   it('celebra discretamente quando não há problemas', async () => {
-    renderDialog(vi.fn().mockResolvedValue(cleanData()));
+    renderPanel(vi.fn().mockResolvedValue(cleanData()));
 
     expect(await screen.findByText('Tudo certo')).toBeInTheDocument();
     expect(
@@ -388,7 +411,7 @@ describe('ReviewDialog', () => {
       .fn()
       .mockRejectedValueOnce(new Error('Serviço indisponível'))
       .mockResolvedValueOnce(cleanData());
-    renderDialog(loadData);
+    renderPanel(loadData);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Serviço indisponível');
     await user.click(screen.getByRole('button', { name: /Tentar novamente/ }));
@@ -397,13 +420,60 @@ describe('ReviewDialog', () => {
     expect(loadData).toHaveBeenCalledTimes(2);
   });
 
-  it('não verifica enquanto o diálogo está fechado', async () => {
-    const loadData = vi.fn().mockResolvedValue(cleanData());
-    render(
-      <ReviewDialog open={false} projectId="p1" onClose={vi.fn()} loadData={loadData} />,
+  it('roda a verificação pura sem precisar de rede', async () => {
+    const data = dataWithIssues();
+    const issues = evaluateDocument(data);
+
+    expect(issues.length).toBe(7);
+    expect(issues.filter((issue) => issue.severity === 'error')).toHaveLength(2);
+    expect(issues.filter((issue) => issue.severity === 'warning')).toHaveLength(2);
+    expect(issues.filter((issue) => issue.severity === 'info')).toHaveLength(3);
+    expect(splitIssues(issues).problems).toHaveLength(4);
+    expect(groupIssues(splitIssues(issues).problems, data.chapters)[0]?.title).toBe('Introdução');
+  });
+
+  it('ignora uma ocorrência e não a traz de volta ao reabrir', async () => {
+    const user = userEvent.setup();
+    const loadData = vi.fn().mockResolvedValue(dataWithTextIssues());
+    const first = renderPanel(loadData);
+
+    expect(await screen.findByText('2 sugestões')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Sugestões/ }));
+    await user.click(screen.getByRole('button', { name: '1 frase com inicial minúscula' }));
+    expect(
+      await screen.findByText(/A frase começa com letra minúscula/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: 'Ignorar' })[0]!);
+    expect(screen.getByText('1 sugestão')).toBeInTheDocument();
+    expect(screen.getByText('1 no total')).toBeInTheDocument();
+    expect(window.localStorage.getItem('acadoc:verificacao-ignorados:p1')).toContain(
+      'sentence_start_lowercase',
     );
 
-    await waitFor(() => expect(loadData).not.toHaveBeenCalled());
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    first.unmount();
+    renderPanel(loadData);
+    expect(await screen.findByText('1 sugestão')).toBeInTheDocument();
+    expect(screen.getByText('1 no total')).toBeInTheDocument();
+  });
+
+  it('desativa um tipo de verificação e oferece reativar', async () => {
+    const user = userEvent.setup();
+    renderPanel(vi.fn().mockResolvedValue(dataWithTextIssues()));
+
+    expect(await screen.findByText('2 sugestões')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Sugestões/ }));
+    await user.click(screen.getByRole('button', { name: '1 pontuação sem espaço' }));
+    expect(await screen.findByText(/Falta espaço depois de/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Não verificar mais isto' }));
+    expect(screen.getByText('1 verificação desativada')).toBeInTheDocument();
+    expect(screen.getByText('1 sugestão')).toBeInTheDocument();
+    expect(screen.getByText('1 no total')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Reativar' }));
+    expect(screen.queryByText(/verificação desativada/)).not.toBeInTheDocument();
+    expect(screen.getByText('2 sugestões')).toBeInTheDocument();
+    expect(screen.getByText('2 no total')).toBeInTheDocument();
   });
 });

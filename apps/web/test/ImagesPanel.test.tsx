@@ -96,6 +96,14 @@ describe('painel Imagens', () => {
     expect(screen.queryByText('não usada')).not.toBeInTheDocument();
   });
 
+  it('coloca o botão de envio ao lado da busca, sem link no fim da lista', () => {
+    setup([image(1, 'zebra.png')]);
+    const search = screen.getByRole('searchbox', { name: 'Buscar imagens' });
+    const upload = screen.getByRole('button', { name: 'Enviar imagem' });
+    expect(upload.closest('.panel-toolbar')).toBe(search.closest('.panel-toolbar'));
+    expect(screen.getAllByRole('button', { name: 'Enviar imagem' })).toHaveLength(1);
+  });
+
   it('insere a figura pelo evento combinado com o editor', async () => {
     const user = userEvent.setup();
     setup([image(1, 'zebra.png')]);
@@ -116,7 +124,7 @@ describe('painel Imagens', () => {
     const user = userEvent.setup();
     setup([image(1, 'zebra.png')], new Map(), false);
 
-    expect(screen.queryByRole('button', { name: 'Adicionar imagem' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enviar imagem' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Opções da imagem zebra.png' }));
     expect(screen.queryByRole('menuitem', { name: 'Excluir imagem' })).not.toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Inserir figura' })).toBeInTheDocument();

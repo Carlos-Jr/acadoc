@@ -5,6 +5,7 @@
  * prefixo `/api`. Erros da API chegam como `ApiError` e são convertidos em uma
  * `ApiError` local com status, código e mensagem amigável.
  */
+import { reportServerVersion } from '../app/appVersion';
 import type {
   BibEntry,
   BibEntryInput,
@@ -15,6 +16,7 @@ import type {
   ChapterKind,
   ChapterSummary,
   CompileJob,
+  CompileMode,
   CreateProjectRequest,
   CreateUserRequest,
   DocumentSettings,
@@ -26,6 +28,7 @@ import type {
   UpdateUserRequest,
   User,
 } from '@acadoc/shared';
+import { presenceSessionKey } from '../presence/session';
 
 const API_BASE = '/api';
 
@@ -66,11 +69,13 @@ export interface RequestOptions {
   form?: FormData;
   signal?: AbortSignal;
   keepalive?: boolean;
+  /** Cabeçalhos adicionais (ex.: identifica a sessão de presença). */
+  headers?: Record<string, string>;
 }
 
 /** Requisição JSON tipada (reaproveitada pelos módulos de API novos). */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
   let body: BodyInit | undefined;
 
   if (options.form) {
@@ -98,6 +103,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.',
     );
   }
+
+  // Mocks de teste nem sempre trazem cabeçalhos.
+  reportServerVersion(response.headers?.get?.('x-app-version'));
 
   if (!response.ok) {
     if (response.status === 401) notifyUnauthorized(path);
@@ -182,10 +190,16 @@ export const projectsApi = {
 /**
  * Endereço de exportação do projeto.
  * `docx`: documento do Word gerado pelo Pandoc; `zip`: capítulos em Markdown,
- * referências, imagens e metadados.
+ * referências, imagens e metadados; `md`: um único Markdown com as citações já
+ * formatadas e as referências no fim.
  */
-export function exportUrl(projectId: string, format: 'docx' | 'zip'): string {
+export function exportUrl(projectId: string, format: 'docx' | 'zip' | 'md'): string {
   return `${API_BASE}/projects/${encode(projectId)}/export?format=${format}`;
+}
+
+/** Endereço do arquivo BibTeX com todas as referências do projeto. */
+export function bibExportUrl(projectId: string): string {
+  return `${API_BASE}/projects/${encode(projectId)}/bib/export`;
 }
 
 // --- Capítulos ------------------------------------------------------------
@@ -212,7 +226,12 @@ export const chaptersApi = {
   update: (projectId: string, chapterId: string, body: UpdateChapterBody) =>
     request<{ chapter: Chapter }>(
       `/projects/${encode(projectId)}/chapters/${encode(chapterId)}`,
-      { method: 'PATCH', json: body },
+      {
+        method: 'PATCH',
+        json: body,
+        // Identifica a aba que pediu o bloqueio; outra sessão recebe 423.
+        headers: { 'X-Presence-Session': presenceSessionKey() },
+      },
     ),
   remove: (projectId: string, chapterId: string) =>
     request<void>(`/projects/${encode(projectId)}/chapters/${encode(chapterId)}`, {
@@ -232,7 +251,10 @@ export const chaptersApi = {
   ) => {
     void fetch(`${API_BASE}/projects/${encode(projectId)}/chapters/${encode(chapterId)}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Presence-Session': presenceSessionKey(),
+      },
       body: JSON.stringify({
         content,
         ...(baseContentHash ? { baseContentHash } : {}),
@@ -306,9 +328,10 @@ export const bibApi = {
 // --- Compilação -----------------------------------------------------------
 
 export const compileApi = {
-  start: (projectId: string) =>
+  start: (projectId: string, mode: CompileMode = 'full') =>
     request<{ job: CompileJob }>(`/projects/${encode(projectId)}/compile`, {
       method: 'POST',
+      json: { mode },
     }),
   get: (projectId: string, jobId: string) =>
     request<{ job: CompileJob }>(

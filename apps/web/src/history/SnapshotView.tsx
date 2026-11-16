@@ -3,18 +3,16 @@
  *
  * Mostra a faixa "Visualizando … — somente leitura", a lista de capítulos
  * daquele ponto, o conteúdo renderizado e, opcionalmente, as diferenças por
- * palavra em relação ao projeto atual.
+ * palavra em relação ao projeto atual. A lista de pontos e as ações sobre o
+ * ponto ficam no painel Histórico, à esquerda.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   Bookmark,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Eye,
-  History,
   RotateCcw,
 } from 'lucide-react';
 import {
@@ -26,8 +24,7 @@ import {
 } from '@acadoc/shared';
 import { errorMessage } from '../api/client';
 import { useChapters } from '../api/hooks';
-import { queryKeys } from '../api/keys';
-import { Button, ConfirmDialog, Dialog, TextField, Toggle, useToast } from '../ui';
+import { Button, ConfirmDialog, Toggle, useToast } from '../ui';
 import { commitsApi, fetchCurrentChapter, historyKeys } from './api';
 import { docToPlainText, diffWords, compareChapters } from './diff';
 import { ReadOnlyDocument } from './ReadOnlyDocument';
@@ -45,14 +42,10 @@ export interface SnapshotViewProps {
   commits: ProjectCommit[];
   canEdit: boolean;
   focusChapterId: string | null;
-  timelineOpen: boolean;
-  onOpenTimeline: () => void;
   onNavigate: (commitId: string) => void;
   onBack: () => void;
   onRestored: () => Promise<void>;
 }
-
-type ConfirmScope = 'chapter' | 'project';
 
 export function SnapshotView({
   projectId,
@@ -60,28 +53,18 @@ export function SnapshotView({
   commits,
   canEdit,
   focusChapterId,
-  timelineOpen,
-  onOpenTimeline,
   onNavigate,
   onBack,
   onRestored,
 }: SnapshotViewProps) {
-  const client = useQueryClient();
-  const navigate = useNavigate();
   const { push } = useToast();
 
   const [chapterId, setChapterId] = useState<string | null>(focusChapterId);
   const [showDiff, setShowDiff] = useState(false);
-  const [confirm, setConfirm] = useState<ConfirmScope | null>(null);
-  const [renameOpen, setRenameOpen] = useState(false);
-  const [renameValue, setRenameValue] = useState('');
-  const [forkOpen, setForkOpen] = useState(false);
-  const [forkTitle, setForkTitle] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const closeConfirm = useCallback(() => setConfirm(null), []);
-  const closeRename = useCallback(() => setRenameOpen(false), []);
-  const closeFork = useCallback(() => setForkOpen(false), []);
+  const closeConfirm = useCallback(() => setConfirmOpen(false), []);
 
   const snapshotQuery = useQuery({
     queryKey: historyKeys.snapshot(projectId, commitId),
@@ -148,21 +131,11 @@ export function SnapshotView({
   const selectedTitle =
     chapters.find((chapter) => chapter.id === chapterId)?.title ?? 'Capítulo';
 
-  const openRename = () => {
-    setRenameValue(commit?.label ?? '');
-    setRenameOpen(true);
-  };
-
-  const openFork = () => {
-    setForkTitle(snapshot ? `${snapshot.title} (${stamp})` : '');
-    setForkOpen(true);
-  };
-
-  const handleRestore = async (scope: ConfirmScope) => {
+  const handleRestoreChapter = async () => {
+    if (!chapterId) return;
     setBusy(true);
     try {
-      const chapterIds = scope === 'chapter' && chapterId ? [chapterId] : undefined;
-      const result = await commitsApi.restore(projectId, commitId, chapterIds);
+      const result = await commitsApi.restore(projectId, commitId, [chapterId]);
       // O ponto de segurança guarda o estado atual; nomeá-lo deixa o desfazer explícito.
       if (result.commit && result.commit.trigger === 'restore' && !result.commit.label) {
         try {
@@ -171,7 +144,7 @@ export function SnapshotView({
           // Sem nome o ponto continua existindo; o aviso abaixo segue verdadeiro.
         }
       }
-      setConfirm(null);
+      setConfirmOpen(false);
       await onRestored();
       push(
         "Restaurado. Para desfazer, restaure o ponto 'Antes da restauração'.",
@@ -184,40 +157,9 @@ export function SnapshotView({
     }
   };
 
-  const handleRename = async (label: string | null) => {
-    setBusy(true);
-    try {
-      await commitsApi.rename(projectId, commitId, label);
-      await client.invalidateQueries({ queryKey: historyKeys.all(projectId) });
-      push(label ? 'Ponto nomeado.' : 'Nome do ponto removido.', 'success');
-      setRenameOpen(false);
-    } catch (error) {
-      push(errorMessage(error, 'Não foi possível nomear o ponto.'), 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleFork = async () => {
-    if (!snapshot) return;
-    setBusy(true);
-    try {
-      const result = await commitsApi.fork(projectId, commitId, forkTitle.trim() || snapshot.title);
-      await client.invalidateQueries({ queryKey: queryKeys.projects });
-      setForkOpen(false);
-      navigate(`/projeto/${result.project.id}`);
-    } catch (error) {
-      push(errorMessage(error, 'Não foi possível criar o projeto.'), 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const dialogOpen = Boolean(confirm) || renameOpen || forkOpen;
-
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if (dialogOpen) return;
+      if (confirmOpen) return;
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName ?? '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -233,7 +175,7 @@ export function SnapshotView({
         onBack();
       }
     },
-    [dialogOpen, newerId, olderId, onBack, onNavigate],
+    [confirmOpen, newerId, olderId, onBack, onNavigate],
   );
 
   useEffect(() => {
@@ -246,9 +188,7 @@ export function SnapshotView({
 
   return (
     <div
-      className={['history-view', timelineOpen ? 'history-view--with-drawer' : '']
-        .filter(Boolean)
-        .join(' ')}
+      className="history-view"
       role="region"
       aria-label="Projeto no ponto selecionado"
     >
@@ -259,7 +199,12 @@ export function SnapshotView({
             Visualizando {stamp || 'o ponto selecionado'} — somente leitura
           </span>
         </span>
-        {commit?.label ? <span className="history-badge">{commit.label}</span> : null}
+        {commit?.label ? (
+          <span className="history-badge">
+            <Bookmark size={11} aria-hidden="true" />
+            {commit.label}
+          </span>
+        ) : null}
 
         <div className="history-view__nav" aria-label="Navegação entre pontos">
           <Button
@@ -288,16 +233,6 @@ export function SnapshotView({
         </div>
 
         <div className="history-view__bar-actions">
-          {!timelineOpen ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              iconLeft={<History size={15} />}
-              onClick={onOpenTimeline}
-            >
-              Ver linha do tempo
-            </Button>
-          ) : null}
           <Button variant="primary" size="sm" onClick={onBack}>
             Voltar ao presente
           </Button>
@@ -317,42 +252,11 @@ export function SnapshotView({
               size="sm"
               iconLeft={<RotateCcw size={15} />}
               disabled={busy || !chapterId || !snapshot}
-              onClick={() => setConfirm('chapter')}
+              onClick={() => setConfirmOpen(true)}
             >
               Restaurar este capítulo
             </Button>
           ) : null}
-          {canEdit ? (
-            <Button
-              variant="outline"
-              size="sm"
-              iconLeft={<RotateCcw size={15} />}
-              disabled={busy || !snapshot}
-              onClick={() => setConfirm('project')}
-            >
-              Restaurar projeto inteiro
-            </Button>
-          ) : null}
-          {canEdit ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              iconLeft={<Bookmark size={15} />}
-              disabled={busy || !snapshot}
-              onClick={openRename}
-            >
-              Nomear ponto
-            </Button>
-          ) : null}
-          <Button
-            variant="ghost"
-            size="sm"
-            iconLeft={<Copy size={15} />}
-            disabled={busy || !snapshot}
-            onClick={openFork}
-          >
-            Criar projeto a partir daqui
-          </Button>
         </div>
       </div>
 
@@ -494,91 +398,14 @@ export function SnapshotView({
       </div>
 
       <ConfirmDialog
-        open={confirm === 'chapter'}
+        open={confirmOpen}
         title="Restaurar este capítulo?"
         message={`O conteúdo de "${selectedTitle}" volta para ${stamp}. O estado atual vira um ponto e pode ser recuperado depois.`}
         confirmLabel="Restaurar capítulo"
         loading={busy}
-        onConfirm={() => void handleRestore('chapter')}
+        onConfirm={() => void handleRestoreChapter()}
         onClose={closeConfirm}
       />
-
-      <ConfirmDialog
-        open={confirm === 'project'}
-        title="Restaurar o projeto inteiro?"
-        message={`Todos os capítulos, as configurações e a bibliografia voltam para ${stamp}. O estado atual vira o ponto "Antes da restauração" e pode ser recuperado depois.`}
-        confirmLabel="Restaurar projeto"
-        loading={busy}
-        onConfirm={() => void handleRestore('project')}
-        onClose={closeConfirm}
-      />
-
-      <Dialog
-        open={renameOpen}
-        onClose={closeRename}
-        title="Nomear ponto"
-        description="Pontos nomeados nunca são removidos automaticamente."
-        size="sm"
-        footer={
-          <>
-            {commit?.label ? (
-              <Button
-                variant="ghost"
-                onClick={() => void handleRename(null)}
-                disabled={busy}
-                className="history-dialog__spacer"
-              >
-                Remover nome
-              </Button>
-            ) : null}
-            <Button variant="ghost" onClick={closeRename}>
-              Cancelar
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => void handleRename(renameValue.trim() || null)}
-              loading={busy}
-            >
-              Salvar nome
-            </Button>
-          </>
-        }
-      >
-        <TextField
-          label="Nome do ponto"
-          placeholder="Versão enviada ao orientador"
-          value={renameValue}
-          onChange={(event) => setRenameValue(event.target.value)}
-          maxLength={80}
-          autoFocus
-        />
-      </Dialog>
-
-      <Dialog
-        open={forkOpen}
-        onClose={closeFork}
-        title="Criar projeto a partir daqui"
-        description="Um novo projeto é criado com os capítulos, as configurações e a bibliografia deste ponto. O projeto atual não muda."
-        size="sm"
-        footer={
-          <>
-            <Button variant="ghost" onClick={closeFork}>
-              Cancelar
-            </Button>
-            <Button variant="primary" onClick={() => void handleFork()} loading={busy}>
-              Criar projeto
-            </Button>
-          </>
-        }
-      >
-        <TextField
-          label="Título do novo projeto"
-          value={forkTitle}
-          onChange={(event) => setForkTitle(event.target.value)}
-          maxLength={120}
-          autoFocus
-        />
-      </Dialog>
     </div>
   );
 }

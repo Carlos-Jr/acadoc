@@ -16,7 +16,6 @@ import {
 } from '../src/sidebar/panelFilters';
 import {
   buildOutline,
-  buildOutlineElements,
   computeChapterNumbers,
   nodeSize,
   positionedBlocks,
@@ -98,15 +97,6 @@ describe('estrutura do capítulo', () => {
     const headings = buildOutline(doc, '3');
     expect(headings.map((heading) => heading.number)).toEqual(['3', '3.1', '3.1.1']);
     expect(headings[1]?.label).toBe('sec-contexto');
-  });
-
-  it('numera figuras, tabelas e equações com o deslocamento do projeto', () => {
-    const elements = buildOutlineElements(doc, { figure: 2, table: 0, chart: 0, equation: 1 });
-    expect(elements.map((element) => `${element.kind}:${element.number}`)).toEqual([
-      'figure:3',
-      'table:1',
-      'equation:2',
-    ]);
   });
 
   it('calcula posições no documento', () => {

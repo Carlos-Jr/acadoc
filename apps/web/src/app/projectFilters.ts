@@ -51,6 +51,33 @@ export function isSharedProject(project: ProjectSummary): boolean {
   return project.role !== 'owner';
 }
 
+/** Abas da tela de projetos: os meus documentos e os compartilhados comigo. */
+export type ProjectsTab = 'mine' | 'shared';
+
+export const PROJECT_TAB_LABELS: Record<ProjectsTab, string> = {
+  mine: 'Meus documentos',
+  shared: 'Compartilhados comigo',
+};
+
+/** Separa os projetos pela aba a que pertencem. */
+export function projectsForTab(
+  projects: ProjectSummary[],
+  tab: ProjectsTab,
+): ProjectSummary[] {
+  return projects.filter((project) =>
+    tab === 'shared' ? isSharedProject(project) : !isSharedProject(project),
+  );
+}
+
+/** Quantos projetos há em cada aba, sem aplicar a busca. */
+export function countProjectsByTab(projects: ProjectSummary[]): Record<ProjectsTab, number> {
+  const counts: Record<ProjectsTab, number> = { mine: 0, shared: 0 };
+  for (const project of projects) {
+    counts[isSharedProject(project) ? 'shared' : 'mine'] += 1;
+  }
+  return counts;
+}
+
 /** O papel permite editar título, configurações e duplicar. */
 export function canEditProject(project: ProjectSummary): boolean {
   return project.role === 'owner' || project.role === 'editor';

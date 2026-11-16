@@ -58,7 +58,6 @@ export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps)
       open={open}
       onClose={onClose}
       title="Novo projeto"
-      description="Escolha um nome e o modelo inicial. Você pode ajustar tudo depois."
       size="lg"
       footer={
         <>

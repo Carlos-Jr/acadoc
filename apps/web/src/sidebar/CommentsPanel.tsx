@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import type { Comment } from '@acadoc/shared';
 import { Check, MessageSquare, Reply, RotateCcw, Trash2 } from 'lucide-react';
 import { errorMessage } from '../api/client';
-import { useDeleteComment, useReplyComment, useUpdateComment } from '../api/comments';
+import { useComments, useDeleteComment, useReplyComment, useUpdateComment } from '../api/comments';
+import { PanelLoading } from './PanelLoading';
 import { formatRelativeDate } from '../lib/format';
 import { Button, IconButton, useToast } from '../ui';
 import { requestScrollTo } from './events';
@@ -36,6 +37,8 @@ export function CommentsPanel({
   const replyComment = useReplyComment(projectId);
   const updateComment = useUpdateComment(projectId);
   const deleteComment = useDeleteComment(projectId);
+  // Mesma consulta da página do editor (compartilhada pelo cache).
+  const loading = useComments(projectId).isLoading;
   const toast = useToast();
 
   const [filter, setFilter] = useState<CommentFilter>('open');
@@ -105,6 +108,8 @@ export function CommentsPanel({
 
       {!chapterId ? (
         <p className="panel-empty">Abra um capítulo para ver os comentários.</p>
+      ) : loading && comments.length === 0 ? (
+        <PanelLoading label="Carregando comentários…" />
       ) : visible.length === 0 ? (
         <p className="panel-empty">
           <MessageSquare size={16} aria-hidden="true" />

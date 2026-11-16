@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { buildChatSystemPrompt } from '../src/assistant/chat-prompts.js';
 import { createFieldExtractor, decodeJsonStringPrefix } from '../src/assistant/json-stream.js';
 import { countMarkers, markersKnown, markersPreserved } from '../src/assistant/markers.js';
 import { AssistantRateLimiter } from '../src/assistant/rate-limit.js';
@@ -207,6 +208,42 @@ describe('preparação da imagem para o modelo de visão', () => {
     expect(normalizeBaseUrl(' https://api.exemplo.test/v1/// ')).toBe(
       'https://api.exemplo.test/v1',
     );
+  });
+});
+
+describe('prompt do chat do Assistente', () => {
+  const prompt = buildChatSystemPrompt(
+    {
+      language: 'pt-BR',
+      template: 'dissertacao',
+      documentTitle: 'Dissertação',
+      chapterTitle: 'Introdução',
+    },
+    {
+      chapterId: 'cap-1',
+      selection: 'Texto selecionado.',
+      placeholders: {},
+      before: '',
+      after: '',
+    },
+  );
+
+  it('explica que inserir_citacao e marcar_sigla são aplicadas direto no capítulo', () => {
+    expect(prompt).toContain(
+      'inserir_citacao: insere citação das chaves da bibliografia no cursor (ou ao fim da seleção)',
+    );
+    expect(prompt).toContain('É aplicada direto no capítulo aberto, sem pedir confirmação');
+    expect(prompt).toContain('Também é aplicada direto no capítulo aberto, sem pedir confirmação');
+    expect(prompt).toContain('Ctrl+Z desfaz');
+  });
+
+  it('reserva o aceite do usuário para propor_texto', () => {
+    expect(prompt).toContain('É a ÚNICA ferramenta que espera o aceite do usuário');
+    expect(prompt).toContain(
+      'NUNCA diga que inserir_citacao ou marcar_sigla dependem do aceite do usuário',
+    );
+    expect(prompt).not.toContain('alterações no texto dependem da confirmação do usuário');
+    expect(prompt).not.toContain('quem aplica é o navegador, com o aceite do usuário');
   });
 });
 

@@ -25,6 +25,13 @@
   padding: 0 8px;
 }
 
+.sidebar-section__heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .sidebar-section__title {
   display: flex;
   align-items: center;
@@ -177,12 +184,6 @@
   display: none;
 }
 
-.sidebar-upload-more {
-  margin-top: 4px;
-  justify-content: flex-start;
-  color: var(--muted);
-}
-
 .sidebar-empty {
   padding: 8px 10px;
   font-size: 13px;
@@ -216,11 +217,15 @@
 .workspace-sidebar {
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: 8px;
   flex: 0 0 auto;
   height: 100%;
   min-height: 0;
-  padding: 6px 0 0 4px;
+  /* A faixa do trilho tem a mesma folga dos dois lados (12px): à esquerda até a
+     janela, à direita até o painel (8px de gap + 4px de margem do painel) ou até
+     o cartão do editor. Assim o centro dos ícones cai no meio da faixa nos dois
+     estados do painel. */
+  padding: 6px 12px 0;
 }
 
 /* --- Trilho ------------------------------------------------------------- */
@@ -236,6 +241,7 @@
 .rail__list {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -245,6 +251,7 @@
 .rail__bottom {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 4px;
   padding-top: 8px;
   border-top: 1px solid var(--border);
@@ -316,6 +323,13 @@
   padding: 2px 6px 8px 10px;
 }
 
+.panel__heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .panel__title {
   font-size: 15px;
   font-weight: 650;
@@ -330,6 +344,14 @@
   padding: 0 6px 16px;
   scrollbar-width: thin;
   overscroll-behavior: contain;
+}
+
+/* Painéis com barra de ferramentas própria cuidam da rolagem do conteúdo. */
+.panel__body--fill {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0 6px 6px;
 }
 
 .panel__resizer {
@@ -1195,11 +1217,6 @@
   white-space: nowrap;
 }
 
-.outline-item__icon {
-  display: inline-flex;
-  color: var(--muted);
-}
-
 .outline-item__action {
   display: inline-flex;
   align-items: center;
@@ -1643,4 +1660,8 @@
 .panel .tabs__tab--active::after {
   left: 6px;
   right: 6px;
+}
+
+.panel-loading {
+  color: var(--muted);
 }

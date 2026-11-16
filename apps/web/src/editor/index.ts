@@ -13,6 +13,7 @@ export { useEditorMenu, type PickerKind } from './menus/editorMenuStore';
 export {
   insertAcronym,
   insertCitation,
+  insertCodeBlock,
   insertCrossRef,
   insertEquation,
   insertFigure,

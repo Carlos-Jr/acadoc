@@ -179,9 +179,11 @@ test.describe('Interface de escrita', () => {
     });
     await page.goto(`/projeto/${project.id}`);
     await headerAction(page, 'Verificar documento');
-    const dlg = page.getByRole('dialog', { name: /verifica/i });
-    await expect(dlg.getByText(/referência cruzada|referência quebrada/i).first()).toBeVisible();
-    await expect(dlg.getByText(/naoexiste2020/).first()).toBeVisible();
-    await expect(dlg.getByText(/orientador|instituição|autor/i).first()).toBeVisible();
+    // A verificação vive no painel da barra lateral.
+    const panel = page.getByRole('complementary', { name: /painel: verificar documento/i });
+    await expect(panel.getByText(/referência cruzada|referência quebrada/i).first()).toBeVisible();
+    await expect(panel.getByText(/naoexiste2020/).first()).toBeVisible();
+    await expect(panel.getByText(/orientador|instituição|autor/i).first()).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Ir para' }).first()).toBeVisible();
   });
 });

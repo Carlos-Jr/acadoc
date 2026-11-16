@@ -56,11 +56,6 @@ export function ModelPanel({
         }))}
         onChange={(event) => onLanguageChange(event.target.value as DocumentLanguage)}
       />
-
-      <p className="settings-note">
-        A troca de modelo não apaga o conteúdo dos capítulos. As opções de capa e sumário
-        continuam disponíveis na aba Elementos.
-      </p>
     </div>
   );
 }

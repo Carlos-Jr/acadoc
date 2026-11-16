@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import { errorMessage } from '../api/client';
 import { useUploadBibAttachment, useRemoveBibAttachment } from '../api/bibliography';
-import { useCreateBibEntry, useDeleteBibEntry, useUpdateBibEntry } from '../api/hooks';
+import { useBibliography, useCreateBibEntry, useDeleteBibEntry, useUpdateBibEntry } from '../api/hooks';
+import { PanelLoading } from './PanelLoading';
 import { citationLabel } from '../lib/citation';
 import { bibTypeLabel } from '../lib/bib';
 import {
@@ -74,6 +75,7 @@ export function BibliographyPanel({
   const toast = useToast();
 
   const [query, setQuery] = useState('');
+  const loading = useBibliography(projectId).isLoading;
   const [sort, setSort] = useState<BibSort>('author');
   const [filter, setFilter] = useState<BibFilter>('all');
   const [grouped, setGrouped] = useState(false);
@@ -359,7 +361,9 @@ export function BibliographyPanel({
         }}
       />
 
-      {entries.length === 0 ? (
+      {loading && entries.length === 0 ? (
+        <PanelLoading label="Carregando referências…" />
+      ) : entries.length === 0 ? (
         <p className="panel-empty">Nenhuma referência ainda.</p>
       ) : visible.length === 0 ? (
         <p className="panel-empty">Nenhuma referência encontrada.</p>

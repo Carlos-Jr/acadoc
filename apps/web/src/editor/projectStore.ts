@@ -4,9 +4,11 @@ import type {
   BibEntry,
   ChapterContent,
   CitationStyle,
+  CodeTheme,
   DocumentLanguage,
   ImageAsset,
 } from '@acadoc/shared';
+import { DEFAULT_CODE_THEME } from '../lib/codeThemes';
 import {
   EMPTY_PROJECT_INDEX,
   type ChapterCounts,
@@ -29,6 +31,8 @@ interface ProjectDataState {
   acronyms: Acronym[];
   citationStyle: CitationStyle;
   language: DocumentLanguage;
+  /** Tema dos blocos de código (mesmo valor de `settings.codeTheme`). */
+  codeTheme: CodeTheme;
   /** Índice global já calculado ao menos uma vez (libera a numeração ao vivo). */
   indexReady: boolean;
   /** Conteúdo vivo do capítulo aberto, usado na numeração e nas citações. */
@@ -43,6 +47,7 @@ interface ProjectDataState {
   setAcronyms: (acronyms: Acronym[]) => void;
   setCitationStyle: (style: CitationStyle) => void;
   setLanguage: (language: DocumentLanguage) => void;
+  setCodeTheme: (theme: CodeTheme) => void;
   setLiveChapter: (chapterId: string, content: ChapterContent) => void;
   setProjectIndex: (index: ProjectIndex) => void;
   clear: () => void;
@@ -56,6 +61,7 @@ export const useProjectData = create<ProjectDataState>((set) => ({
   acronyms: [],
   citationStyle: 'abnt',
   language: 'pt-BR',
+  codeTheme: DEFAULT_CODE_THEME,
   indexReady: false,
   liveChapter: null,
   numbering: EMPTY_PROJECT_INDEX.numbering,
@@ -68,6 +74,7 @@ export const useProjectData = create<ProjectDataState>((set) => ({
   setAcronyms: (acronyms) => set({ acronyms }),
   setCitationStyle: (citationStyle) => set({ citationStyle }),
   setLanguage: (language) => set({ language }),
+  setCodeTheme: (codeTheme) => set({ codeTheme }),
   setLiveChapter: (chapterId, content) => set({ liveChapter: { chapterId, content } }),
   setProjectIndex: (index) =>
     set({
@@ -85,6 +92,7 @@ export const useProjectData = create<ProjectDataState>((set) => ({
       acronyms: [],
       citationStyle: 'abnt',
       language: 'pt-BR',
+      codeTheme: DEFAULT_CODE_THEME,
       indexReady: false,
       liveChapter: null,
       numbering: EMPTY_PROJECT_INDEX.numbering,

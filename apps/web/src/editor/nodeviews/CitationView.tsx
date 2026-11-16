@@ -36,7 +36,7 @@ export function CitationView({ node, updateAttributes, deleteNode }: NodeViewPro
         aria-label="Editar citação"
         title={
           display.missingKeys.length > 0
-            ? `Chave não encontrada: ${display.missingKeys.join(', ')}`
+            ? `Referência não encontrada na bibliografia: ${display.missingKeys.join(', ')}`
             : 'Clique para editar a citação'
         }
         onMouseDown={(event) => event.stopPropagation()}

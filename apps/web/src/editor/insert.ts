@@ -150,6 +150,41 @@ export function insertHint(editor: Editor, text: string): void {
     .run();
 }
 
+/** Posições de todos os blocos de código do documento, na ordem. */
+function codeBlockPositions(doc: Editor['state']['doc']): number[] {
+  const positions: number[] = [];
+  doc.descendants((node, position) => {
+    if (node.type.name === 'codeBlock') positions.push(position);
+    return true;
+  });
+  return positions;
+}
+
+/**
+ * Bloco de código na posição do cursor, com o foco dentro dele.
+ *
+ * A linguagem vem de quem chama (a última usada no projeto); `null` cria o
+ * bloco em "Texto simples", sem realce.
+ */
+export function insertCodeBlock(editor: Editor, language: string | null = null): void {
+  ensureTextCursor(editor);
+  // A inserção pode dividir o parágrafo do cursor; o bloco novo é o que
+  // aparece na posição seguinte aos que já existiam.
+  const before = codeBlockPositions(editor.state.doc).length;
+  editor
+    .chain()
+    .focus()
+    .insertContent([
+      { type: 'codeBlock', attrs: { language, lineNumbers: false } },
+      { type: 'paragraph' },
+    ])
+    .run();
+
+  const positions = codeBlockPositions(editor.state.doc);
+  const target = positions[before] ?? positions[positions.length - 1];
+  if (target !== undefined) editor.commands.setTextSelection(target + 1);
+}
+
 /** Texto do primeiro título de capítulo (heading nível 1). */
 export function extractChapterTitle(content: ChapterContent | DocNode): string {
   const nodes = content.content ?? [];

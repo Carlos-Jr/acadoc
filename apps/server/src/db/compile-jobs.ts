@@ -1,11 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { CompileJob, CompileStatus } from '@acadoc/shared';
+import type { CompileJob, CompileMode, CompileStatus } from '@acadoc/shared';
+
+/** Modo dos jobs gravados antes da coluna `mode` existir. */
+export const DEFAULT_COMPILE_MODE: CompileMode = 'full';
+
+export function isCompileMode(value: unknown): value is CompileMode {
+  return value === 'full' || value === 'draft';
+}
 
 interface CompileJobRow {
   id: string;
   project_id: string;
   status: string;
+  mode: string | null;
   message: string | null;
   created_at: string;
   finished_at: string | null;
@@ -20,13 +28,14 @@ export interface CompileJobRecord extends CompileJob {
 }
 
 const JOB_COLUMNS =
-  'id, project_id, status, message, created_at, finished_at, pdf_path, log_path';
+  'id, project_id, status, mode, message, created_at, finished_at, pdf_path, log_path';
 
 function toRecord(row: CompileJobRow): CompileJobRecord {
   return {
     id: row.id,
     projectId: row.project_id,
     status: row.status as CompileStatus,
+    mode: isCompileMode(row.mode) ? row.mode : DEFAULT_COMPILE_MODE,
     message: row.message,
     createdAt: row.created_at,
     finishedAt: row.finished_at,
@@ -41,6 +50,7 @@ export function toCompileJob(job: CompileJobRecord): CompileJob {
     id: job.id,
     projectId: job.projectId,
     status: job.status,
+    mode: job.mode,
     message: job.message,
     createdAt: job.createdAt,
     finishedAt: job.finishedAt,
@@ -49,20 +59,22 @@ export function toCompileJob(job: CompileJobRecord): CompileJob {
 
 export function insertCompileJob(
   db: DatabaseSync,
-  input: { projectId: string; status?: CompileStatus },
+  input: { projectId: string; status?: CompileStatus; mode?: CompileMode },
 ): CompileJobRecord {
   const id = randomUUID();
   const status = input.status ?? 'queued';
+  const mode = input.mode ?? DEFAULT_COMPILE_MODE;
   const createdAt = new Date().toISOString();
   db.prepare(
-    `INSERT INTO compile_jobs (id, project_id, status, message, created_at, finished_at)
-     VALUES (?, ?, ?, NULL, ?, NULL)`,
-  ).run(id, input.projectId, status, createdAt);
+    `INSERT INTO compile_jobs (id, project_id, status, mode, message, created_at, finished_at)
+     VALUES (?, ?, ?, ?, NULL, ?, NULL)`,
+  ).run(id, input.projectId, status, mode, createdAt);
 
   return {
     id,
     projectId: input.projectId,
     status,
+    mode,
     message: null,
     createdAt,
     finishedAt: null,

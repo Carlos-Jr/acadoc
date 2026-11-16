@@ -1,9 +1,10 @@
 /**
- * Exportação do projeto em DOCX ou ZIP.
+ * Exportação do projeto em DOCX, ZIP ou Markdown.
  *
- * A geração fica em `compiler/export.ts` (`exportDocx`/`exportZip`), que recebe
- * o mesmo `CompileInput` da compilação do PDF. As funções podem ser injetadas
- * em `deps.exporters` (usado pelos testes); sem injeção, o compilador é usado.
+ * A geração fica em `compiler/export.ts` (`exportDocx`/`exportZip`/`exportMarkdown`),
+ * que recebe o mesmo `CompileInput` da compilação do PDF. As funções podem ser
+ * injetadas em `deps.exporters` (usado pelos testes); sem injeção, o compilador
+ * é usado.
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm } from 'node:fs/promises';
@@ -13,7 +14,7 @@ import type { FastifyInstance } from 'fastify';
 
 import { projectDataDir, type Config } from '../config.js';
 import type { Guards } from '../auth/guard.js';
-import { exportDocx, exportZip } from '../compiler/export.js';
+import { exportDocx, exportMarkdown, exportZip } from '../compiler/export.js';
 import type { CompileInput, CompilerConfig } from '../compiler/types.js';
 import { listAcronyms } from '../db/acronyms.js';
 import { listBibEntries } from '../db/bib.js';
@@ -23,7 +24,7 @@ import { HttpError, validationError } from '../http/errors.js';
 import { imageFilePath } from '../storage/image-files.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
 
-export type ExportFormat = 'docx' | 'zip';
+export type ExportFormat = 'docx' | 'zip' | 'md';
 
 /** Dados entregues ao exportador: o mesmo `CompileInput` da compilação. */
 export type ExportInput = CompileInput;
@@ -50,12 +51,13 @@ export interface ExportRoutesDeps {
   config: Config;
   guards: Guards;
   /** Substitui as funções de `compiler/export.ts` (testes e integrações). */
-  exporters?: { exportDocx?: Exporter; exportZip?: Exporter };
+  exporters?: { exportDocx?: Exporter; exportZip?: Exporter; exportMarkdown?: Exporter };
 }
 
 const CONTENT_TYPES: Record<ExportFormat, string> = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   zip: 'application/zip',
+  md: 'text/markdown; charset=utf-8',
 };
 
 /** Nome de download derivado do título do projeto, sem acentos. */
@@ -81,9 +83,9 @@ function compilerConfig(config: Config): CompilerConfig {
 }
 
 function resolveExporter(format: ExportFormat, deps: ExportRoutesDeps): Exporter {
-  const injected = format === 'docx' ? deps.exporters?.exportDocx : deps.exporters?.exportZip;
-  if (injected) return injected;
-  return format === 'docx' ? exportDocx : exportZip;
+  if (format === 'docx') return deps.exporters?.exportDocx ?? exportDocx;
+  if (format === 'md') return deps.exporters?.exportMarkdown ?? exportMarkdown;
+  return deps.exporters?.exportZip ?? exportZip;
 }
 
 /** Normaliza o retorno do exportador (buffer, caminho ou objeto de status). */
@@ -139,8 +141,8 @@ export function registerExportRoutes(app: FastifyInstance, deps: ExportRoutesDep
 
     const query = (request.query ?? {}) as { format?: unknown };
     const format = query.format;
-    if (format !== 'docx' && format !== 'zip') {
-      throw validationError('Formato de exportação inválido. Use "docx" ou "zip".');
+    if (format !== 'docx' && format !== 'zip' && format !== 'md') {
+      throw validationError('Formato de exportação inválido. Use "docx", "zip" ou "md".');
     }
 
     const chapters = listChapters(db, project.id).filter((chapter) => chapter.included);

@@ -2,19 +2,22 @@
  * Provedor do histórico do projeto.
  *
  * Mantém os pontos automáticos (pausa, troca de capítulo, saída da página e
- * antes do PDF), a linha do tempo e a visualização de um ponto em modo somente
- * leitura. O editor continua sendo montado como `children`; ao abrir um ponto,
- * ele é desmontado para que nenhum salvamento automático desfaça a restauração.
+ * antes do PDF), a lista de pontos e o ponto em visualização. A lista aparece
+ * no painel Histórico da barra lateral; o ponto escolhido substitui o editor
+ * na área central (`HistorySnapshot`, montado pela página do projeto).
+ *
+ * O editor continua sendo montado como `children`; ao abrir um ponto, ele é
+ * desmontado pela página para que nenhum salvamento automático desfaça a
+ * restauração.
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import type { ProjectCommit, ProjectRole } from '@acadoc/shared';
 import { useProject } from '../api/hooks';
+import { isPanelVisible, useUiStore } from '../sidebar/uiStore';
 import { commitsApi, historyKeys } from './api';
 import { HistoryContext, type HistoryContextValue } from './context';
 import { HISTORY_EVENTS } from './events';
-import { HistoryTimeline } from './HistoryTimeline';
-import { SnapshotView } from './SnapshotView';
 import { useAutoCommits } from './useAutoCommits';
 import './history.css';
 
@@ -39,7 +42,12 @@ export function HistoryProvider({
   const role = roleProp ?? projectQuery.data?.role ?? 'owner';
   const canEdit = role !== 'reviewer';
 
-  const [timelineOpen, setTimelineOpen] = useState(false);
+  const activePanel = useUiStore((state) => state.activePanel);
+  const collapsed = useUiStore((state) => state.collapsed);
+  const openPanel = useUiStore((state) => state.openPanel);
+  const closePanel = useUiStore((state) => state.closePanel);
+  const timelineOpen = activePanel === 'history' && isPanelVisible({ activePanel, collapsed });
+
   const [selectedCommitId, setSelectedCommitId] = useState<string | null>(null);
   const [focusChapterId, setFocusChapterId] = useState<string | null>(null);
   const [lastCommit, setLastCommit] = useState<ProjectCommit | null>(null);
@@ -47,7 +55,6 @@ export function HistoryProvider({
   useEffect(() => {
     setLastCommit(null);
     setSelectedCommitId(null);
-    setTimelineOpen(false);
     setFocusChapterId(null);
   }, [projectId]);
 
@@ -94,24 +101,26 @@ export function HistoryProvider({
     onCommit: handleCommit,
   });
 
-  const openTimeline = useCallback(() => setTimelineOpen(true), []);
-  const closeTimeline = useCallback(() => setTimelineOpen(false), []);
+  const openTimeline = useCallback(() => openPanel('history'), [openPanel]);
+  const closeTimeline = useCallback(() => closePanel(), [closePanel]);
 
   useEffect(() => {
     const handleOpen = (event: Event) => {
       const detail = (event as CustomEvent<{ chapterId?: string } | undefined>).detail;
       setFocusChapterId(detail?.chapterId ?? null);
-      setTimelineOpen(true);
+      openPanel('history');
     };
     window.addEventListener(HISTORY_EVENTS.open, handleOpen);
     return () => window.removeEventListener(HISTORY_EVENTS.open, handleOpen);
-  }, []);
+  }, [openPanel]);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
       if (!event.ctrlKey || !event.altKey || event.key.toLowerCase() !== 'h') return;
       event.preventDefault();
-      setTimelineOpen((open) => !open);
+      const state = useUiStore.getState();
+      if (state.activePanel === 'history' && !state.collapsed) state.closePanel();
+      else state.openPanel('history');
     };
     document.addEventListener('keydown', handleShortcut);
     return () => document.removeEventListener('keydown', handleShortcut);
@@ -122,15 +131,19 @@ export function HistoryProvider({
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  const handleSelect = useCallback((commitId: string) => {
+  const reloadCommits = useCallback(() => {
+    void refetch();
+  }, [refetch]);
+
+  const selectCommit = useCallback((commitId: string) => {
     setSelectedCommitId(commitId);
   }, []);
 
-  const handleBack = useCallback(() => {
+  const backToPresent = useCallback(() => {
     setSelectedCommitId(null);
   }, []);
 
-  const handleRestored = useCallback(async () => {
+  const afterRestore = useCallback(async () => {
     // Recarrega projeto, capítulos, imagens e bibliografia antes de qualquer
     // remontagem do editor.
     await client.invalidateQueries({ queryKey: ['project', projectId], refetchType: 'all' });
@@ -156,57 +169,44 @@ export function HistoryProvider({
       saving: auto.saving,
       saveFailed: auto.failed,
       savePoint: auto.saveNow,
+      commits,
+      commitsLoading: commitsQuery.isLoading,
+      commitsError: commitsQuery.isError,
+      reloadCommits,
+      hasNextPage: Boolean(hasNextPage),
+      loadingMore: isFetchingNextPage,
+      loadMore,
+      selectedCommitId,
+      selectCommit,
+      backToPresent,
+      focusChapterId,
+      afterRestore,
     }),
     [
+      afterRestore,
       auto.failed,
       auto.saveNow,
       auto.saving,
+      backToPresent,
       canEdit,
       closeTimeline,
+      commits,
+      commitsQuery.isError,
+      commitsQuery.isLoading,
+      focusChapterId,
+      hasNextPage,
+      isFetchingNextPage,
       lastCommit,
+      loadMore,
       openTimeline,
       projectId,
+      reloadCommits,
       role,
+      selectCommit,
+      selectedCommitId,
       timelineOpen,
     ],
   );
 
-  return (
-    <HistoryContext.Provider value={value}>
-      {selectedCommitId ? (
-        <SnapshotView
-          projectId={projectId}
-          commitId={selectedCommitId}
-          commits={commits}
-          canEdit={canEdit}
-          focusChapterId={focusChapterId}
-          timelineOpen={timelineOpen}
-          onOpenTimeline={openTimeline}
-          onNavigate={handleSelect}
-          onBack={handleBack}
-          onRestored={handleRestored}
-        />
-      ) : (
-        children
-      )}
-
-      {timelineOpen ? (
-        <HistoryTimeline
-          commits={commits}
-          loading={commitsQuery.isLoading}
-          error={commitsQuery.isError}
-          onRetry={() => void refetch()}
-          hasNextPage={Boolean(hasNextPage)}
-          loadingMore={isFetchingNextPage}
-          onLoadMore={loadMore}
-          selectedCommitId={selectedCommitId}
-          onSelect={handleSelect}
-          onClose={closeTimeline}
-          canEdit={canEdit}
-          onSavePoint={auto.saveNow}
-          saving={auto.saving}
-        />
-      ) : null}
-    </HistoryContext.Provider>
-  );
+  return <HistoryContext.Provider value={value}>{children}</HistoryContext.Provider>;
 }

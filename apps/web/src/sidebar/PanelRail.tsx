@@ -4,9 +4,11 @@ import {
   Focus,
   History,
   Library,
+  ListChecks,
   ListTree,
   MessageSquare,
   PenLine,
+  Sparkles,
 } from 'lucide-react';
 import { isPanelVisible, useUiStore, type PanelId } from './uiStore';
 
@@ -19,8 +21,12 @@ interface RailEntry {
 }
 
 /**
- * Cinco painéis, um assunto cada (docs/UX-PRINCIPIOS.md, regra 4). Recursos e
- * Escrita abrem abas internas; contagens de conteúdo ficam dentro dos painéis.
+ * Um assunto por painel (docs/UX-PRINCIPIOS.md, regra 4). Recursos e Escrita
+ * abrem abas internas; contagens de conteúdo ficam dentro dos painéis.
+ *
+ * Novos painéis entram aqui: basta acrescentar uma entrada com um id de
+ * `PanelId`. O Histórico e o modo foco ficam no pé do trilho. O Assistente só
+ * aparece quando o recurso está habilitado e o papel permite escrever.
  */
 const ENTRIES: RailEntry[] = [
   { id: 'documents', label: 'Documentos', icon: <FileText size={19} /> },
@@ -32,6 +38,18 @@ const ENTRIES: RailEntry[] = [
     hint: 'Imagens, referências e siglas',
   },
   { id: 'comments', label: 'Comentários', icon: <MessageSquare size={19} /> },
+  {
+    id: 'assistant',
+    label: 'Assistente',
+    icon: <Sparkles size={19} />,
+    hint: 'Chat com ferramentas no capítulo aberto',
+  },
+  {
+    id: 'review',
+    label: 'Verificar',
+    icon: <ListChecks size={19} />,
+    hint: 'Problemas do documento',
+  },
   {
     id: 'writing',
     label: 'Escrita',
@@ -45,6 +63,8 @@ export interface PanelRailProps {
   openComments?: number;
   /** Abre a linha do tempo do projeto. */
   onOpenHistory: () => void;
+  /** Mostra o painel Assistente (habilitado no servidor e papel de escrita). */
+  showAssistant?: boolean;
 }
 
 function tooltip(label: string, hint?: string): string {
@@ -61,18 +81,27 @@ function Badge({ value }: { value: number }) {
 }
 
 /** Trilho vertical de ícones: abre e recolhe os painéis laterais. */
-export function PanelRail({ openComments = 0, onOpenHistory }: PanelRailProps) {
+export function PanelRail({
+  openComments = 0,
+  onOpenHistory,
+  showAssistant = false,
+}: PanelRailProps) {
   const activePanel = useUiStore((state) => state.activePanel);
   const collapsed = useUiStore((state) => state.collapsed);
   const togglePanel = useUiStore((state) => state.togglePanel);
+  const closePanel = useUiStore((state) => state.closePanel);
   const focusMode = useUiStore((state) => state.focusMode);
   const toggleFocusMode = useUiStore((state) => state.toggleFocusMode);
   const visible = isPanelVisible({ activePanel, collapsed });
+  const historyActive = activePanel === 'history' && visible;
+  const entries = showAssistant
+    ? ENTRIES
+    : ENTRIES.filter((entry) => entry.id !== 'assistant');
 
   return (
     <nav className="rail" aria-label="Painéis do projeto">
       <div className="rail__list">
-        {ENTRIES.map((entry) => {
+        {entries.map((entry) => {
           const active = activePanel === entry.id && visible;
           // Nada de selo de contagem: o trilho só sinaliza o que pede ação
           // (comentários abertos). As contagens vivem dentro dos painéis.
@@ -99,10 +128,13 @@ export function PanelRail({ openComments = 0, onOpenHistory }: PanelRailProps) {
       <div className="rail__bottom">
         <button
           type="button"
-          className="rail__button"
+          className={['rail__button', historyActive ? 'rail__button--active' : '']
+            .filter(Boolean)
+            .join(' ')}
           aria-label="Histórico do projeto"
+          aria-pressed={historyActive}
           title="Histórico do projeto (Ctrl+Alt+H)"
-          onClick={onOpenHistory}
+          onClick={() => (historyActive ? closePanel() : onOpenHistory())}
         >
           <History size={19} />
         </button>

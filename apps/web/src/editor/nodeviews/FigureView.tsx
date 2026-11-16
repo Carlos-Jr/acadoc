@@ -1,10 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewWrapper, useEditorState } from '@tiptap/react';
-import { ImageOff, Images, MoreHorizontal, Pencil, Sparkles, Trash2 } from 'lucide-react';
+import {
+  ImageOff,
+  Images,
+  MoreHorizontal,
+  Pencil,
+  Scaling,
+  Sparkles,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { DOCUMENT_TERMS } from '@acadoc/shared';
-import { imageFileUrl } from '../../api/client';
+import { errorMessage, imageFileUrl } from '../../api/client';
+import { useUploadImage } from '../../api/hooks';
 import { FigureDialog, type FigureValue } from '../../dialogs/FigureDialog';
+import { labelFromFilename } from '../../lib/labels';
 import { IconButton, Menu, MenuItem, Popover } from '../../ui';
 import { AutoResizeTextArea } from '../components/AutoResizeTextArea';
 import { globalNumber, nodeNumberAtPosition } from '../numbering';
@@ -16,6 +27,12 @@ const CAPTION_PLACEHOLDER = {
   'pt-BR': 'Adicione uma legenda',
   en: 'Add a caption',
 } as const;
+
+const UPLOAD_ACCEPT = 'image/png,image/jpeg,image/svg+xml,application/pdf';
+
+function isImageFile(file: File): boolean {
+  return /^image\//.test(file.type) || file.type === 'application/pdf';
+}
 
 function readAttrs(attrs: Record<string, unknown>) {
   return {
@@ -29,6 +46,11 @@ function readAttrs(attrs: Record<string, unknown>) {
 
 export function FigureView({ node, updateAttributes, deleteNode, getPos, editor }: NodeViewProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [imageFailed, setImageFailed] = useState(false);
+  const widthId = useId();
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const dropZoneRef = useRef<HTMLDivElement | null>(null);
   const projectId = useProjectData((state) => state.projectId);
   const chapterId = useProjectData((state) => state.chapterId);
   const offsets = useProjectData((state) => state.chapterOffsets);
@@ -37,6 +59,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
   const assistantEnabled = useEditorMenu((state) => state.assistantEnabled);
   const terms = DOCUMENT_TERMS[language];
   const attrs = readAttrs(node.attrs);
+  const upload = useUploadImage(projectId ?? '');
 
   const localNumber = useEditorState({
     editor,
@@ -44,15 +67,91 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
       nodeNumberAtPosition(current.state.doc, getPos() ?? 0, 'figure'),
   });
   const number = globalNumber(offsets, chapterId, 'figure', localNumber);
+  const editable = useEditorState({
+    editor,
+    selector: ({ editor: current }) => current.isEditable,
+  });
 
+  // Largura em % da largura do texto (10–100), como o LaTeX recebe.
+  const width = Math.min(100, Math.max(10, attrs.width));
   const source = projectId && attrs.imageId ? imageFileUrl(projectId, attrs.imageId) : '';
   const alt = attrs.caption || 'Figura sem legenda';
   const image = images.find((candidate) => candidate.id === attrs.imageId) ?? null;
+  const showImage = Boolean(source) && !imageFailed;
+
+  // Trocar de imagem (inclusive depois do envio) volta a tentar exibir o arquivo.
+  useEffect(() => {
+    setImageFailed(false);
+  }, [attrs.imageId]);
 
   const handleSave = (value: FigureValue) => {
     updateAttributes(value);
     setDialogOpen(false);
   };
+
+  /**
+   * Envia o arquivo pelo mesmo endpoint do painel Imagens e preenche o `imageId`
+   * do nó numa transação (o Ctrl+Z desfaz a associação).
+   */
+  const uploadImage = async (file: File) => {
+    if (!projectId) {
+      setUploadError('Não foi possível enviar a imagem.');
+      return;
+    }
+    if (!editor.isEditable) return;
+    setUploadError(null);
+    try {
+      const uploaded = await upload.mutateAsync(file);
+      const next: Record<string, unknown> = { imageId: uploaded.id };
+      if (!attrs.caption) {
+        next.caption = uploaded.defaultCaption || uploaded.filename.replace(/\.[^.]+$/, '');
+      }
+      if (!attrs.label) {
+        next.label = uploaded.defaultLabel || labelFromFilename(uploaded.filename);
+      }
+      updateAttributes(next);
+      setImageFailed(false);
+    } catch (error) {
+      setUploadError(errorMessage(error, 'Não foi possível enviar a imagem.'));
+    }
+  };
+
+  const uploadRef = useRef(uploadImage);
+  useEffect(() => {
+    uploadRef.current = uploadImage;
+  });
+
+  // O arrastar é tratado na fase de captura: assim o arquivo solto na área da
+  // figura vai para esta figura, e não vira uma figura nova no ponto solto.
+  useEffect(() => {
+    const element = dropZoneRef.current;
+    if (!element || !editable) return;
+
+    const findFile = (event: DragEvent): File | null =>
+      Array.from(event.dataTransfer?.files ?? []).find(isImageFile) ?? null;
+
+    const handleDragOver = (event: DragEvent) => {
+      if (!findFile(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    };
+
+    const handleDrop = (event: DragEvent) => {
+      const file = findFile(event);
+      if (!file) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void uploadRef.current(file);
+    };
+
+    element.addEventListener('dragover', handleDragOver, true);
+    element.addEventListener('drop', handleDrop, true);
+    return () => {
+      element.removeEventListener('dragover', handleDragOver, true);
+      element.removeEventListener('drop', handleDrop, true);
+    };
+  }, [showImage, editable]);
 
   const suggestCaption = () => {
     window.dispatchEvent(
@@ -95,6 +194,42 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
           </IconButton>
           <Popover
             align="end"
+            ariaLabel="Tamanho da figura"
+            trigger={(props) => (
+              <IconButton
+                label={`Tamanho da figura (${width}% da largura do texto)`}
+                size="sm"
+                {...props}
+              >
+                <Scaling size={16} />
+              </IconButton>
+            )}
+          >
+            {() => (
+              <div className="figure-size" role="group" aria-label="Tamanho da figura">
+                <label className="figure-size__value" htmlFor={widthId}>
+                  {width}% da largura do texto
+                </label>
+                <input
+                  id={widthId}
+                  className="range-input"
+                  type="range"
+                  min={10}
+                  max={100}
+                  step={5}
+                  value={width}
+                  aria-label="Largura da figura"
+                  onChange={(event) => updateAttributes({ width: Number(event.target.value) })}
+                />
+                <div className="figure-size__scale" aria-hidden="true">
+                  <span>10%</span>
+                  <span>100%</span>
+                </div>
+              </div>
+            )}
+          </Popover>
+          <Popover
+            align="end"
             ariaLabel="Opções da figura"
             trigger={(props) => (
               <IconButton label="Opções da figura" size="sm" {...props}>
@@ -114,14 +249,6 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
                   Editar legenda e rótulo
                 </MenuItem>
                 <MenuItem
-                  onSelect={() => {
-                    updateAttributes({ width: attrs.width === 50 ? 100 : 50 });
-                    close();
-                  }}
-                >
-                  {attrs.width === 50 ? 'Usar largura total' : 'Usar meia largura'}
-                </MenuItem>
-                <MenuItem
                   icon={<Trash2 size={16} />}
                   danger
                   onSelect={() => {
@@ -138,24 +265,66 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
       </div>
 
       <div className="figure-node__media">
-        {source ? (
+        {showImage ? (
           <img
             src={source}
             alt={alt}
             draggable={false}
-            style={{ width: `${Math.min(100, Math.max(10, attrs.width))}%` }}
+            style={{ width: `${width}%` }}
+            onError={() => setImageFailed(true)}
           />
         ) : (
-          <div className="figure-node__missing" role="img" aria-label="Imagem não encontrada">
-            <ImageOff size={26} aria-hidden="true" />
-            <span>Imagem não encontrada</span>
+          <div className="figure-node__pending" ref={dropZoneRef}>
+            <span className="figure-node__pending-icon" aria-hidden="true">
+              {attrs.imageId ? <ImageOff size={22} /> : <Upload size={22} />}
+            </span>
+            <p className="figure-node__pending-title">
+              {attrs.imageId ? 'Imagem não encontrada' : 'Esta figura ainda não tem imagem'}
+            </p>
+            {attrs.caption ? (
+              <p className="figure-node__pending-hint">{attrs.caption}</p>
+            ) : null}
+            {editable ? (
+              <>
+                <button
+                  type="button"
+                  className="btn btn--sm figure-node__pending-action"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={upload.isPending || !projectId}
+                  onMouseDown={(event) => event.stopPropagation()}
+                >
+                  <Upload size={14} aria-hidden="true" />
+                  {upload.isPending ? 'Enviando…' : 'Enviar imagem'}
+                </button>
+                <span className="figure-node__pending-hint">
+                  Arraste o arquivo para esta área ou envie uma imagem do computador.
+                </span>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept={UPLOAD_ACCEPT}
+                  className="visually-hidden"
+                  aria-label="Arquivo da figura"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void uploadImage(file);
+                    event.target.value = '';
+                  }}
+                />
+              </>
+            ) : null}
+            {uploadError ? (
+              <p className="figure-node__pending-error" role="alert">
+                {uploadError}
+              </p>
+            ) : null}
           </div>
         )}
       </div>
 
       <div
         className="figure-node__caption"
-        style={{ width: `${Math.min(100, Math.max(10, attrs.width))}%` }}
+        style={{ width: `${width}%` }}
       >
         <span className="figure-node__caption-prefix">
           {terms.figure} {number ?? '—'}.

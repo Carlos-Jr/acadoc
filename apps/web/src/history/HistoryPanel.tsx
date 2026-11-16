@@ -1,6 +1,9 @@
 /**
- * Linha do tempo do projeto: painel à direita com os pontos salvos, agrupados
- * por dia. Abre pelo evento `acadoc:open-history` ou por Ctrl+Alt+H.
+ * Painel Histórico da barra lateral: pontos salvos agrupados por dia, filtro
+ * de nomeados, criação de ponto manual e ações do ponto selecionado.
+ *
+ * O ponto escolhido abre na área central (`HistorySnapshot`), em modo somente
+ * leitura; a lista continua aqui, ao lado do texto.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -8,25 +11,24 @@ import {
   Bookmark,
   Clock3,
   FileDown,
-  History,
   LogOut,
   RotateCcw,
   Sparkles,
-  X,
 } from 'lucide-react';
-import type { CommitTrigger, ProjectCommit } from '@acadoc/shared';
+import type { CommitTrigger } from '@acadoc/shared';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
-import { IconButton } from '../ui/IconButton';
 import { Spinner } from '../ui/Spinner';
 import { TextField } from '../ui/TextField';
+import { useHistory } from './context';
+import { SnapshotActions } from './SnapshotActions';
 import {
+  TRIGGER_LABELS,
   commitSummary,
   formatCommitTime,
   formatTotalWords,
   groupCommitsByDay,
   hasCollaborators,
-  TRIGGER_LABELS,
 } from './summary';
 
 const TRIGGER_ICONS: Record<CommitTrigger, typeof Clock3> = {
@@ -39,37 +41,22 @@ const TRIGGER_ICONS: Record<CommitTrigger, typeof Clock3> = {
   auto: Sparkles,
 };
 
-export interface HistoryTimelineProps {
-  commits: ProjectCommit[];
-  loading: boolean;
-  error: boolean;
-  onRetry: () => void;
-  hasNextPage: boolean;
-  loadingMore: boolean;
-  onLoadMore: () => void;
-  selectedCommitId: string | null;
-  onSelect: (commitId: string) => void;
-  onClose: () => void;
-  canEdit: boolean;
-  onSavePoint: (label?: string) => void;
-  saving: boolean;
-}
-
-export function HistoryTimeline({
-  commits,
-  loading,
-  error,
-  onRetry,
-  hasNextPage,
-  loadingMore,
-  onLoadMore,
-  selectedCommitId,
-  onSelect,
-  onClose,
-  canEdit,
-  onSavePoint,
-  saving,
-}: HistoryTimelineProps) {
+export function HistoryPanel() {
+  const {
+    commits,
+    commitsLoading,
+    commitsError,
+    reloadCommits,
+    hasNextPage,
+    loadingMore,
+    loadMore,
+    selectedCommitId,
+    selectCommit,
+    canEdit,
+    savePoint,
+    saving,
+    timelineOpen,
+  } = useHistory();
   const [onlyNamed, setOnlyNamed] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [label, setLabel] = useState('');
@@ -85,17 +72,6 @@ export function HistoryTimeline({
     [commits],
   );
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || saveOpen) return;
-      // Um diálogo aberto (restaurar, nomear…) controla o próprio Esc.
-      if (document.querySelector('[role="dialog"]')) return;
-      onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose, saveOpen]);
-
   // Rolagem infinita: o próximo bloco de pontos é pedido ao chegar perto do fim.
   useEffect(() => {
     if (!hasNextPage || loadingMore) return;
@@ -103,38 +79,26 @@ export function HistoryTimeline({
     if (!node || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) onLoadMore();
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
       },
       { root: listRef.current, rootMargin: '160px' },
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasNextPage, loadingMore, onLoadMore]);
+  }, [hasNextPage, loadingMore, loadMore]);
 
   const submitSave = () => {
-    onSavePoint(label.trim() || undefined);
+    savePoint(label.trim() || undefined);
     setLabel('');
     setSaveOpen(false);
   };
 
-  return (
-    <aside className="history-drawer" aria-label="Histórico do projeto">
-      <header className="history-drawer__header">
-        <div className="history-drawer__heading">
-          <span className="history-drawer__icon" aria-hidden="true">
-            <History size={18} />
-          </span>
-          <div>
-            <h2 className="history-drawer__title">Histórico do projeto</h2>
-            <p className="history-drawer__subtitle">Pontos salvos enquanto você escreve</p>
-          </div>
-        </div>
-        <IconButton label="Fechar histórico" size="sm" onClick={onClose}>
-          <X size={18} />
-        </IconButton>
-      </header>
+  // O painel só existe enquanto o histórico está aberto na barra lateral.
+  if (!timelineOpen) return null;
 
-      <div className="history-drawer__toolbar">
+  return (
+    <div className="history-panel" role="group" aria-label="Histórico do projeto">
+      <div className="history-panel__toolbar">
         {canEdit ? (
           <Button
             variant="primary"
@@ -157,21 +121,23 @@ export function HistoryTimeline({
         </label>
       </div>
 
-      <div className="history-drawer__list" ref={listRef}>
-        {loading ? (
-          <div className="history-drawer__state" role="status">
+      {selectedCommitId ? <SnapshotActions /> : null}
+
+      <div className="history-panel__list" ref={listRef}>
+        {commitsLoading ? (
+          <div className="history-panel__state" role="status">
             <Spinner size="sm" />
             <span>Carregando histórico…</span>
           </div>
-        ) : error ? (
-          <div className="history-drawer__state">
+        ) : commitsError ? (
+          <div className="history-panel__state">
             <p>Não foi possível carregar o histórico.</p>
-            <Button variant="outline" size="sm" onClick={onRetry}>
+            <Button variant="outline" size="sm" onClick={reloadCommits}>
               Tentar novamente
             </Button>
           </div>
         ) : visible.length === 0 ? (
-          <div className="history-drawer__state">
+          <div className="history-panel__state">
             <Bookmark size={22} aria-hidden="true" />
             <p>
               {onlyNamed
@@ -191,13 +157,10 @@ export function HistoryTimeline({
                     <li key={commit.id}>
                       <button
                         type="button"
-                        className={[
-                          'history-item',
-                          selected ? 'history-item--selected' : '',
-                        ]
+                        className={['history-item', selected ? 'history-item--selected' : '']
                           .filter(Boolean)
                           .join(' ')}
-                        onClick={() => onSelect(commit.id)}
+                        onClick={() => selectCommit(commit.id)}
                         aria-current={selected || undefined}
                         aria-label={`Ver projeto em ${formatCommitTime(commit.createdAt)}: ${commitSummary(commit)}`}
                       >
@@ -234,9 +197,9 @@ export function HistoryTimeline({
           ))
         )}
 
-        {hasNextPage && !loading ? (
-          <div className="history-drawer__more" ref={sentinelRef}>
-            <Button variant="ghost" size="sm" loading={loadingMore} onClick={onLoadMore}>
+        {hasNextPage && !commitsLoading ? (
+          <div className="history-panel__more" ref={sentinelRef}>
+            <Button variant="ghost" size="sm" loading={loadingMore} onClick={loadMore}>
               Carregar pontos anteriores
             </Button>
           </div>
@@ -247,7 +210,7 @@ export function HistoryTimeline({
         open={saveOpen}
         onClose={closeSaveDialog}
         title="Salvar ponto agora"
-        description="Crie um ponto para voltar a este momento depois. O nome é opcional e os pontos nomeados nunca são removidos automaticamente."
+        info="Pontos nomeados nunca são removidos automaticamente."
         size="sm"
         footer={
           <>
@@ -274,6 +237,6 @@ export function HistoryTimeline({
           autoFocus
         />
       </Dialog>
-    </aside>
+    </div>
   );
 }

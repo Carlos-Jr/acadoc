@@ -20,11 +20,6 @@ function CharCounter({ count }: { count: number }) {
 export function PretextualPanel({ value, epigraphAuthorError, onChange }: PretextualPanelProps) {
   return (
     <div className="settings-stack">
-      <p className="settings-note">
-        Estes elementos só aparecem no PDF quando preenchidos. Eles entram depois da folha de
-        rosto, antes do resumo, e não recebem número de página.
-      </p>
-
       <div className="pretextual-field">
         <TextArea
           label="Dedicatória"

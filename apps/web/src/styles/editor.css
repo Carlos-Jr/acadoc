@@ -407,7 +407,12 @@
 
 .citation-chip--warning {
   background: var(--danger-soft);
+  box-shadow: inset 0 0 0 1px var(--danger);
   color: var(--danger);
+}
+
+.citation-chip--warning:hover {
+  background: #fbdcdc;
 }
 
 .citation-chip--preview {
@@ -464,6 +469,28 @@
   gap: 2px;
 }
 
+/* Popover "Tamanho" da figura: largura em % da largura do texto. */
+.figure-size {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 208px;
+  padding: 4px 6px 2px;
+}
+
+.figure-size__value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.figure-size__scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted-soft);
+}
+
 .figure-node__media {
   display: flex;
   align-items: center;
@@ -479,18 +506,57 @@
   object-fit: contain;
 }
 
-.figure-node__missing {
+/* Figura sem imagem: área tracejada que recebe o arquivo (clique ou arrastar). */
+.figure-node__pending {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   min-height: 150px;
+  padding: 18px 16px;
   border: 1px dashed var(--border-strong);
   border-radius: 8px;
+  background: var(--surface);
   color: var(--muted);
   font-size: 13px;
+  text-align: center;
+}
+
+.figure-node__pending-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.figure-node__pending-title {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.figure-node__pending-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.figure-node__pending-action {
+  margin-top: 2px;
+}
+
+.figure-node__pending-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
 }
 
 .figure-node__caption {
@@ -688,38 +754,28 @@ math-field.mathfield:focus-within {
 /* --- Barra de ferramentas enxuta (uma linha) ---------------------------- */
 
 /* Visível por padrão: estilo do parágrafo, B, I, U, listas, alinhamento,
-   "+ Inserir", desfazer/refazer e o campo "Buscar comando". A barra nunca
-   quebra linha: em janelas estreitas ela rola na horizontal. */
+   atalhos de inserção (figura, tabela, quadro e equação), o botão "+" com o
+   restante dos elementos acadêmicos, desfazer/refazer e o campo "Buscar
+   comando". A barra nunca quebra linha: em janelas estreitas ela rola na
+   horizontal. */
 .toolbar {
   flex-wrap: nowrap;
   gap: 2px;
-  min-height: 52px;
-  padding: 7px 16px;
+  min-height: 50px;
+  padding: 6px 16px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
 }
 
-.toolbar__insert {
+/* Os quatro atalhos não têm largura fixa aqui: a barra mede os próprios itens
+   e os recolhe para o menu "+" somente quando não cabem (Toolbar.tsx). Por
+   isso não existe regra de ponto de quebra para eles. */
+.toolbar__insert-group {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 10px 0 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.toolbar__insert:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-soft);
+  gap: 2px;
+  flex: 0 0 auto;
 }
 
 /* Desfazer/refazer ficam discretos: aparecem sem disputar atenção. */
@@ -771,15 +827,5 @@ math-field.mathfield:focus-within {
 
   .toolbar__search {
     padding-left: 8px;
-  }
-}
-
-@media (max-width: 1024px) {
-  .toolbar__insert-label {
-    display: none;
-  }
-
-  .toolbar__insert {
-    padding: 0 8px;
   }
 }

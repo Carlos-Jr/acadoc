@@ -30,19 +30,25 @@ import {
   MenuItem,
   Popover,
   Select,
+  Tabs,
   TextField,
   useToast,
+  type TabItem,
 } from '../ui';
 import { AppHeader } from './AppHeader';
 import { CreateProjectDialog } from '../dialogs/CreateProjectDialog';
 import {
   PROJECT_ROLE_LABELS,
   PROJECT_SORT_OPTIONS,
+  PROJECT_TAB_LABELS,
   canEditProject,
+  countProjectsByTab,
   filterProjects,
   isSharedProject,
+  projectsForTab,
   sortProjects,
   type ProjectSort,
+  type ProjectsTab,
 } from './projectFilters';
 
 /** Nome curto do modelo, para o chip do cartão. */
@@ -177,12 +183,34 @@ export function ProjectsPage() {
   const [renameError, setRenameError] = useState('');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<ProjectSort>('recent');
+  const [tab, setTab] = useState<ProjectsTab>('mine');
 
   const renameMutation = useUpdateProject(renameTarget?.id ?? '');
 
+  const counts = useMemo(() => countProjectsByTab(projects ?? []), [projects]);
+
+  // A aba de compartilhados só existe quando há ao menos um projeto assim.
+  // Se os dados mudarem (por exemplo, o acesso for removido), volta para "meus".
+  const activeTab: ProjectsTab = tab === 'shared' && counts.shared > 0 ? 'shared' : 'mine';
+
+  const tabItems = useMemo<Array<TabItem & { id: ProjectsTab }>>(() => {
+    const items: Array<TabItem & { id: ProjectsTab }> = [
+      { id: 'mine', label: PROJECT_TAB_LABELS.mine, count: counts.mine },
+    ];
+    if (counts.shared > 0) {
+      items.push({ id: 'shared', label: PROJECT_TAB_LABELS.shared, count: counts.shared });
+    }
+    return items;
+  }, [counts]);
+
+  const tabProjects = useMemo(
+    () => projectsForTab(projects ?? [], activeTab),
+    [projects, activeTab],
+  );
+
   const visibleProjects = useMemo(
-    () => sortProjects(filterProjects(projects ?? [], query), sort),
-    [projects, query, sort],
+    () => sortProjects(filterProjects(tabProjects, query), sort),
+    [tabProjects, query, sort],
   );
 
   const hasProjects = Boolean(projects && projects.length > 0);
@@ -229,6 +257,54 @@ export function ProjectsPage() {
     });
   };
 
+  const renderEmptyList = () => {
+    if (!query) {
+      if (activeTab === 'shared') {
+        return (
+          <div className="empty-state">
+            <span className="empty-state__icon" aria-hidden="true">
+              <Users size={26} />
+            </span>
+            <h2>Nenhum projeto compartilhado com você</h2>
+            <p>Quando alguém compartilhar um documento com você, ele aparece aqui.</p>
+          </div>
+        );
+      }
+      return (
+        <div className="empty-state">
+          <span className="empty-state__icon" aria-hidden="true">
+            <FileText size={26} />
+          </span>
+          <h2>Nenhum documento seu ainda</h2>
+          <p>Crie um projeto — artigo, TCC, dissertação ou tese — e comece a escrever.</p>
+          <Button
+            variant="primary"
+            iconLeft={<Plus size={18} aria-hidden="true" />}
+            onClick={() => setCreateOpen(true)}
+          >
+            Criar projeto
+          </Button>
+        </div>
+      );
+    }
+    return (
+      <div className="empty-state">
+        <span className="empty-state__icon" aria-hidden="true">
+          <Search size={26} />
+        </span>
+        <h2>Nenhum projeto encontrado</h2>
+        <p>
+          {activeTab === 'shared'
+            ? `Não há projetos compartilhados com “${query}”. Tente outro termo.`
+            : `Não há projetos com “${query}”. Tente outro termo.`}
+        </p>
+        <Button variant="outline" onClick={() => setQuery('')}>
+          Limpar busca
+        </Button>
+      </div>
+    );
+  };
+
   return (
     <div className="page-shell">
       <AppHeader />
@@ -236,15 +312,16 @@ export function ProjectsPage() {
         <div className="page-heading">
           <div>
             <h1>Seus projetos</h1>
-            <p>Escolha um documento para continuar escrevendo ou comece um novo.</p>
           </div>
-          <Button
-            variant="primary"
-            iconLeft={<Plus size={18} aria-hidden="true" />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Novo projeto
-          </Button>
+          {activeTab === 'mine' ? (
+            <Button
+              variant="primary"
+              iconLeft={<Plus size={18} aria-hidden="true" />}
+              onClick={() => setCreateOpen(true)}
+            >
+              Novo projeto
+            </Button>
+          ) : null}
         </div>
 
         {isLoading ? (
@@ -278,54 +355,63 @@ export function ProjectsPage() {
           </div>
         ) : (
           <>
-            <div className="projects-toolbar">
-              <TextField
-                label="Buscar projetos"
-                type="search"
-                placeholder="Buscar pelo título"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-              <Select
-                label="Ordenar por"
-                value={sort}
-                options={PROJECT_SORT_OPTIONS}
-                onChange={(event) => setSort(event.target.value as ProjectSort)}
+            <div className="projects-tabs">
+              <Tabs
+                items={tabItems}
+                active={activeTab}
+                onChange={(id) => setTab(id as ProjectsTab)}
+                label="Documentos"
+                idPrefix="projects"
               />
             </div>
+            <div
+              className="projects-panel"
+              role="tabpanel"
+              id={`projects-panel-${activeTab}`}
+              aria-labelledby={`projects-${activeTab}`}
+            >
+              <div className="projects-toolbar">
+                <TextField
+                  label="Buscar projetos"
+                  type="search"
+                  placeholder="Buscar pelo título"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                <Select
+                  label="Ordenar por"
+                  value={sort}
+                  options={PROJECT_SORT_OPTIONS}
+                  onChange={(event) => setSort(event.target.value as ProjectSort)}
+                />
+              </div>
 
-            {visibleProjects.length === 0 ? (
-              <div className="empty-state">
-                <span className="empty-state__icon" aria-hidden="true">
-                  <Search size={26} />
-                </span>
-                <h2>Nenhum projeto encontrado</h2>
-                <p>Não há projetos com “{query}”. Tente outro termo.</p>
-                <Button variant="outline" onClick={() => setQuery('')}>
-                  Limpar busca
-                </Button>
-              </div>
-            ) : (
-              <div className="project-grid">
-                {visibleProjects.map((project) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    onRename={openRename}
-                    onDuplicate={handleDuplicate}
-                    onDelete={setDeleteTarget}
-                  />
-                ))}
-                <button
-                  type="button"
-                  className="project-card project-card--new"
-                  onClick={() => setCreateOpen(true)}
-                >
-                  <Plus size={22} aria-hidden="true" />
-                  <span>Novo projeto</span>
-                </button>
-              </div>
-            )}
+              {visibleProjects.length === 0 ? (
+                renderEmptyList()
+              ) : (
+                <div className="project-grid">
+                  {visibleProjects.map((project) => (
+                    <ProjectCard
+                      key={project.id}
+                      project={project}
+                      onRename={openRename}
+                      onDuplicate={handleDuplicate}
+                      onDelete={setDeleteTarget}
+                    />
+                  ))}
+                  {activeTab === 'mine' ? (
+                    <button
+                      type="button"
+                      className="project-card project-card--new"
+                      onClick={() => setCreateOpen(true)}
+                    >
+                      <Plus size={22} aria-hidden="true" />
+                      <span>Novo projeto</span>
+                    </button>
+                  ) : null}
+                </div>
+              )}
+            </div>
           </>
         )}
       </main>

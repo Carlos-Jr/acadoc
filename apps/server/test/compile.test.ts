@@ -114,6 +114,8 @@ describe('compilação', () => {
     const startedJob = started.json<{ job: CompileJob }>().job;
     expect(startedJob.projectId).toBe(project.id);
     expect(startedJob.status).toBe('queued');
+    // Sem corpo o job é completo.
+    expect(startedJob.mode).toBe('full');
 
     const job = await waitForJob(context, cookie, project.id, startedJob.id);
     expect(job.status).toBe('success');
@@ -148,6 +150,68 @@ describe('compilação', () => {
     });
     expect(download.statusCode).toBe(200);
     expect(download.headers['content-disposition']).toContain('attachment');
+  });
+
+  it('grava o modo do PDF e o repassa ao compilador', async () => {
+    const { cookie } = await login(context.app);
+    const project = await createProject(context.app, cookie);
+
+    let received: CompileInput | null = null;
+    compileMock.mockImplementation(async (input) => {
+      received = input;
+      await mkdir(input.workDir, { recursive: true });
+      const pdfPath = path.join(input.workDir, 'rascunho.pdf');
+      await writeFile(pdfPath, Buffer.from('%PDF-1.4\nrascunho\n'));
+      return { ok: true, pdfPath };
+    });
+
+    const started = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/compile`,
+      headers: { cookie },
+      payload: { mode: 'draft' },
+    });
+    expect(started.statusCode).toBe(202);
+    const startedJob = started.json<{ job: CompileJob }>().job;
+    expect(startedJob.mode).toBe('draft');
+
+    const job = await waitForJob(context, cookie, project.id, startedJob.id);
+    expect(job.status).toBe('success');
+    expect(job.mode).toBe('draft');
+
+    const input = received as CompileInput | null;
+    expect(input?.mode).toBe('draft');
+
+    // O modo fica gravado no banco, não só na resposta.
+    const row = context.db
+      .prepare('SELECT mode FROM compile_jobs WHERE id = ?')
+      .get(startedJob.id) as { mode: string };
+    expect(row.mode).toBe('draft');
+
+    // A rota de status devolve o mesmo modo.
+    const status = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/compile/${startedJob.id}`,
+      headers: { cookie },
+    });
+    expect(status.json<{ job: CompileJob }>().job.mode).toBe('draft');
+  });
+
+  it('recusa um modo de compilação desconhecido', async () => {
+    const { cookie } = await login(context.app);
+    const project = await createProject(context.app, cookie);
+
+    for (const payload of [{ mode: 'rapido' }, { mode: 1 }, { mode: 'FULL' }]) {
+      const response = await context.app.inject({
+        method: 'POST',
+        url: `/api/projects/${project.id}/compile`,
+        headers: { cookie },
+        payload,
+      });
+      expect(response.statusCode, JSON.stringify(payload)).toBe(400);
+      expect(response.json()).toMatchObject({ error: 'validation' });
+    }
+    expect(compileMock).not.toHaveBeenCalled();
   });
 
   it('envia as siglas do projeto ao compilador', async () => {

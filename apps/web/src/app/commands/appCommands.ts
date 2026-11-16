@@ -12,6 +12,7 @@ import {
   Copy,
   Download,
   FileArchive,
+  FileCode,
   FileText,
   FolderOpen,
   History,
@@ -31,6 +32,7 @@ import {
   Sparkles,
   SpellCheck,
   Users,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import type { Command, CommandContext } from '../../commands/types';
@@ -43,7 +45,8 @@ export type SettingsTab =
   | 'elementos'
   | 'pretextuais'
   | 'arquivos'
-  | 'formatacao';
+  | 'formatacao'
+  | 'rodape';
 
 export interface AppCommandOptions {
   /** O usuário da sessão é administrador. */
@@ -60,7 +63,10 @@ function dispatch(name: string, detail?: unknown): void {
 }
 
 /** Baixa um arquivo gerado pelo servidor sem sair da página. */
-export function downloadProjectExport(projectId: string, format: 'docx' | 'zip'): void {
+export function downloadProjectExport(
+  projectId: string,
+  format: 'docx' | 'zip' | 'md',
+): void {
   if (typeof document === 'undefined') return;
   const link = document.createElement('a');
   link.href = `/api/projects/${encodeURIComponent(projectId)}/export?format=${format}`;
@@ -134,6 +140,11 @@ const SETTINGS_TABS: Array<{ tab: SettingsTab; label: string; keywords: string[]
   },
   { tab: 'arquivos', label: 'Arquivos', keywords: ['capítulos', 'incluir no pdf', 'ordem'] },
   { tab: 'formatacao', label: 'Formatação', keywords: ['fonte', 'espaçamento', 'margem', 'citação'] },
+  {
+    tab: 'rodape',
+    label: 'Rodapé',
+    keywords: ['rodapé', 'número da página', 'título do documento', 'nome do capítulo'],
+  },
 ];
 
 const requiresProject = (context: CommandContext): boolean => Boolean(context.projectId);
@@ -150,6 +161,16 @@ function documentCommands(): Command[] {
       icon: Download,
       isAvailable: requiresProject,
       run: () => dispatch('acadoc:generate-pdf'),
+    },
+    {
+      id: 'doc.generate-pdf-draft',
+      title: 'Gerar PDF rápido (rascunho)',
+      description: 'Gera um PDF direto do texto, sem capa, sumário ou pré-textuais.',
+      group: 'Documento',
+      keywords: ['pdf', 'rápido', 'rascunho', 'preview', 'prévia', 'compilar'],
+      icon: Zap,
+      isAvailable: requiresProject,
+      run: () => dispatch('acadoc:generate-pdf', { mode: 'draft' }),
     },
     ...SETTINGS_TABS.map<Command>((entry) => ({
       id: `doc.settings.${entry.tab}`,
@@ -202,6 +223,18 @@ function documentCommands(): Command[] {
       isAvailable: requiresProject,
       run: (context) => {
         if (context.projectId) downloadProjectExport(context.projectId, 'docx');
+      },
+    },
+    {
+      id: 'doc.export-md',
+      title: 'Exportar Markdown',
+      description: 'Baixa o documento em .md com as citações e referências formatadas.',
+      group: 'Documento',
+      keywords: ['exportar', 'markdown', 'md', 'texto', 'baixar', 'download'],
+      icon: FileCode,
+      isAvailable: requiresProject,
+      run: (context) => {
+        if (context.projectId) downloadProjectExport(context.projectId, 'md');
       },
     },
     {

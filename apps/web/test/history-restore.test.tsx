@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HistoryProvider, openHistory } from '../src/history';
+import { DEFAULT_PREFERENCES, useUiStore } from '../src/sidebar/uiStore';
+import { HistoryHarness } from './history-harness';
 import { ToastProvider } from '../src/ui';
 import { installHistoryApiMock, type HistoryApiMock } from './history-api-mock';
 import {
@@ -41,7 +43,7 @@ function renderHistory() {
       <MemoryRouter initialEntries={[`/projeto/${PROJECT_ID}`]}>
         <ToastProvider>
           <HistoryProvider projectId={PROJECT_ID} activeChapterId="c1">
-            <div data-testid="editor">Editor</div>
+            <HistoryHarness />
           </HistoryProvider>
           <LocationProbe />
         </ToastProvider>
@@ -55,11 +57,11 @@ async function openSnapshot() {
   act(() => {
     openHistory();
   });
-  const drawer = await screen.findByRole('complementary', { name: 'Histórico do projeto' });
+  const panel = await screen.findByRole('group', { name: 'Histórico do projeto' });
   await waitFor(() =>
-    expect(within(drawer).queryByText('Carregando histórico…')).toBeNull(),
+    expect(within(panel).queryByText('Carregando histórico…')).toBeNull(),
   );
-  await user.click(within(drawer).getByRole('button', { name: /Ver projeto em 14:32/ }));
+  await user.click(within(panel).getByRole('button', { name: /Ver projeto em 14:32/ }));
   await screen.findByText(/Visualizando .* — somente leitura/);
   return user;
 }
@@ -67,6 +69,7 @@ async function openSnapshot() {
 let api: HistoryApiMock;
 
 beforeEach(() => {
+  useUiStore.setState({ ...DEFAULT_PREFERENCES, activePanel: 'documents', collapsed: false });
   api = installHistoryApiMock({
     commits: [commit],
     snapshotFor,

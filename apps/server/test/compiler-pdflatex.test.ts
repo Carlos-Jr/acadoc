@@ -35,7 +35,7 @@ let tempRoot = '';
 
 beforeAll(async () => {
   tempRoot = await mkdtemp(
-    path.join(existsSync('/tmp/opencode') ? '/tmp/opencode' : tmpdir(), 'acadoc-pdflatex-'),
+    path.join(tmpdir(), 'acadoc-pdflatex-'),
   );
 });
 

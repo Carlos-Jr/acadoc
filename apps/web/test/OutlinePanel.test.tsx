@@ -98,15 +98,16 @@ describe('painel Estrutura', () => {
     expect(current?.textContent).toContain('Metodologia');
   });
 
-  it('lista figuras, tabelas e equações de todo o documento com o número do PDF', () => {
+  it('mostra só títulos, sem a lista de figuras, tabelas e equações', () => {
     setup();
-    expect(screen.getByText('Figura 1').parentElement?.textContent).toContain('Contexto');
-    expect(screen.getByText('Figura 2').parentElement?.textContent).toContain('Fluxo da pesquisa');
-    expect(screen.getByText('Tabela 1').parentElement?.textContent).toContain('Perfil da amostra');
-    expect(screen.getByText('Equação 3')).toBeInTheDocument();
+    expect(screen.queryByText('Figura 1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Figura 2')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tabela 1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Equação 3')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Elementos numerados do documento')).not.toBeInTheDocument();
   });
 
-  it('no capítulo aberto rola até o ponto; em outro capítulo abre o capítulo e vai ao alvo', async () => {
+  it('no capítulo aberto rola até o título; em outro capítulo abre o capítulo e vai ao alvo', async () => {
     const user = userEvent.setup();
     setup('c2');
     const scrolled: unknown[] = [];
@@ -117,17 +118,12 @@ describe('painel Estrutura', () => {
     window.addEventListener('acadoc:navigate', onNavigate);
 
     await user.click(screen.getByRole('button', { name: 'Ir para Seção 2.1 – Amostra' }));
-    await user.click(screen.getByRole('button', { name: 'Ir para Figura 2' }));
     await user.click(screen.getByRole('button', { name: 'Ir para Seção 1.1 – Objetivos' }));
-    await user.click(screen.getByRole('button', { name: 'Ir para Figura 1' }));
 
     window.removeEventListener(SCROLL_TO_EVENT, onScroll);
     window.removeEventListener('acadoc:navigate', onNavigate);
-    expect(scrolled).toEqual([{ label: 'sec-amostra' }, { label: 'fig-fluxo' }]);
-    expect(navigated).toEqual([
-      { chapterId: 'c1', target: 'sec-objetivos' },
-      { chapterId: 'c1', target: 'fig-contexto' },
-    ]);
+    expect(scrolled).toEqual([{ label: 'sec-amostra' }]);
+    expect(navigated).toEqual([{ chapterId: 'c1', target: 'sec-objetivos' }]);
   });
 
   it('copia a referência da seção e arrasta o rótulo para o texto', async () => {
@@ -151,6 +147,6 @@ describe('painel Estrutura', () => {
       </ToastProvider>,
     );
     expect(screen.getByText('Os títulos dos capítulos incluídos no PDF aparecem aqui.')).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma figura, tabela ou equação numerada no documento.')).toBeInTheDocument();
+    expect(screen.queryByText('Nenhuma figura, tabela ou equação numerada no documento.')).not.toBeInTheDocument();
   });
 });

@@ -118,3 +118,199 @@
   color: var(--text);
   font-weight: 500;
 }
+
+/* Rodapé (aba Rodapé) */
+.footer-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.footer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.footer-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.footer-row .field {
+  margin: 0;
+}
+
+.footer-preview-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.footer-preview-block__title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+/* Título da pré-visualização com a dica ao lado. */
+.footer-preview-block__heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.footer-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.footer-preview__cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footer-preview__cell--left {
+  text-align: left;
+}
+
+.footer-preview__cell--center {
+  text-align: center;
+}
+
+.footer-preview__cell--right {
+  text-align: right;
+}
+
+@media (max-width: 720px) {
+  .footer-row {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 8px;
+  }
+}
+
+
+/* --- Tema dos blocos de código ------------------------------------------ */
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Título da seção com a dica ao lado, no lugar de um parágrafo explicativo. */
+.settings-section__heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-section__title {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+/* O InfoTip fica ao lado do rótulo "Autores", não na outra ponta da linha. */
+.authors-editor__header {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+/* Lista vazia: estado, não uma caixa de explicação. */
+.authors-editor__empty {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.code-theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 860px) {
+  .code-theme-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .code-theme-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.code-theme-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.code-theme-option:hover {
+  border-color: var(--border-strong);
+}
+
+.code-theme-option--checked {
+  border-color: var(--accent, var(--border-focus));
+  box-shadow: inset 0 0 0 1px var(--accent, var(--border-focus));
+}
+
+.code-theme-option:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+/* O botão nativo continua no lugar (e no caminho do teclado), só invisível. */
+.code-theme-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.code-theme-option__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.code-preview {
+  margin: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.code-preview__line {
+  display: block;
+}

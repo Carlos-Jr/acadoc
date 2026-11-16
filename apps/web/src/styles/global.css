@@ -336,16 +336,16 @@ code {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 18px;
   min-height: var(--header-height);
-  padding: 14px 40px;
+  padding: 8px 40px;
   background: var(--bg);
 }
 
 .app-header__left {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 16px;
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -366,32 +366,74 @@ code {
    quando a largura realmente não comporta o rótulo. */
 .app-header__action {
   gap: 6px;
-  padding-left: 12px;
-  padding-right: 12px;
-  font-size: 14px;
+  padding-left: 11px;
+  padding-right: 11px;
+  font-size: 13.5px;
 }
 
 .app-header__divider {
   width: 1px;
-  height: 28px;
+  height: 20px;
   background: var(--border-strong);
 }
 
+/* --- Gerar PDF: botão dividido ------------------------------------------ */
+
+.split-button {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.split-button__main {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: none;
+}
+
+.split-button__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-left: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 0 8px 8px 0;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.split-button__toggle:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.split-button__toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.split-button__popover {
+  display: inline-flex;
+}
+
 .app-header__project {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--muted);
   max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-left: 22px;
+  padding-left: 16px;
   border-left: 1px solid var(--border-strong);
 }
 
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   color: var(--text-strong);
   text-decoration: none;
 }
@@ -406,19 +448,24 @@ code {
 }
 
 .logo__text {
-  font-size: 29px;
+  font-size: 17px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.logo__text--md {
+  font-size: 29px;
   letter-spacing: -0.03em;
 }
 
 .save-indicator {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   border: none;
   background: transparent;
-  padding: 6px 4px;
-  font-size: 15px;
+  padding: 4px 4px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -460,11 +507,11 @@ code {
 .user-menu__trigger {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  height: 42px;
-  padding: 0 10px 0 4px;
+  gap: 7px;
+  height: 32px;
+  padding: 0 8px 0 3px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text);
 }
@@ -487,12 +534,12 @@ code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -545,6 +592,7 @@ code {
 
 .menu__item:hover:not(:disabled) {
   background: var(--bg-alt);
+  text-decoration: none;
 }
 
 .menu__item:disabled {
@@ -623,6 +671,51 @@ code {
   color: var(--text);
 }
 
+/* --- Dica ao lado do título --------------------------------------------- */
+
+.info-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted-soft);
+  flex: 0 0 auto;
+  cursor: help;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.info-tip:hover {
+  color: var(--text);
+  background: var(--bg-alt);
+}
+
+.info-tip:focus-visible {
+  outline: none;
+  color: var(--text);
+  box-shadow: var(--focus-ring);
+}
+
+.info-tip__bubble {
+  position: fixed;
+  z-index: 210;
+  max-width: 260px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--text-strong);
+  color: var(--surface);
+  box-shadow: var(--shadow-md);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  pointer-events: none;
+}
+
 /* --- Abas --------------------------------------------------------------- */
 
 .tabs {
@@ -649,6 +742,12 @@ code {
 }
 
 .tabs__tab--active {
+  color: var(--accent);
+}
+
+/* A aba ativa conserva o destaque também sob o ponteiro: a regra de hover é
+   mais específica e, sem isto, o texto escurece no instante do clique. */
+.tabs__tab--active:hover {
   color: var(--accent);
 }
 
@@ -926,13 +1025,13 @@ code {
   flex: 0 1 auto;
   min-width: 80px;
   max-width: 100%;
-  padding: 4px 8px 4px 22px;
+  padding: 3px 8px 3px 16px;
   border: none;
   border-left: 1px solid var(--border-strong);
   border-radius: 0 8px 8px 0;
   background: transparent;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--muted);
   cursor: text;
 }
@@ -1109,4 +1208,37 @@ code {
 
 .menu__item--rich .menu__icon {
   margin-top: 2px;
+}
+
+/* --- Atualização do app -------------------------------------------------- */
+
+.update-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: var(--bg);
+}
+
+.update-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  box-shadow: 0 8px 24px rgb(20 20 40 / 14%);
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.update-banner svg {
+  flex: none;
+  color: var(--accent);
 }

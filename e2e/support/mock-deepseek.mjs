@@ -39,6 +39,24 @@ createServer(async (req, res) => {
       return res.end(JSON.stringify({ id: 'x', choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }] }));
     }
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+    // Chamadas de ferramenta (function calling): { toolCalls: [{ name, args }], text? }.
+    // Os argumentos chegam em pedaços, como na API real.
+    if (Array.isArray(next.toolCalls)) {
+      if (next.text) {
+        res.write(`data: ${JSON.stringify({ id: 'x', choices: [{ index: 0, delta: { content: next.text } }] })}\n\n`);
+      }
+      next.toolCalls.forEach((call, index) => {
+        const id = `call_${requests.length}_${index}`;
+        const args = JSON.stringify(call.args ?? {});
+        res.write(`data: ${JSON.stringify({ id: 'x', choices: [{ index: 0, delta: { tool_calls: [{ index, id, type: 'function', function: { name: call.name, arguments: '' } }] } }] })}\n\n`);
+        for (const piece of args.match(/.{1,8}/gs) ?? []) {
+          res.write(`data: ${JSON.stringify({ id: 'x', choices: [{ index: 0, delta: { tool_calls: [{ index, function: { arguments: piece } }] } }] })}\n\n`);
+        }
+      });
+      res.write(`data: ${JSON.stringify({ id: 'x', choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }] })}\n\n`);
+      res.write('data: [DONE]\n\n');
+      return res.end();
+    }
     const chunks = text.match(/.{1,12}/gs) ?? [];
     for (const piece of chunks) {
       res.write(`data: ${JSON.stringify({ id: 'x', choices: [{ index: 0, delta: { content: piece } }] })}\n\n`);

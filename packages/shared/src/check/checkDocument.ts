@@ -54,6 +54,8 @@ interface ElementInfo {
   caption: string;
   source: string;
   imageId: string;
+  /** Número da figura na ordem do documento (só figuras). */
+  number: number;
   /** Tabelas: quadro (variant 'chart') ou tabela. */
   chart?: boolean;
 }
@@ -120,6 +122,15 @@ export function checkDocument(input: CheckDocumentInput): DocumentIssue[] {
   const labels = new Map<string, LabelCount>();
   const facts = included.map((chapter) => collectFacts(chapter, labels));
 
+  // A numeração das figuras é contínua e segue a ordem dos capítulos incluídos.
+  let figureNumber = 0;
+  for (const fact of facts) {
+    for (const figure of fact.figures) {
+      figureNumber += 1;
+      figure.number = figureNumber;
+    }
+  }
+
   const referencedLabels = new Set(
     facts.flatMap((fact) => fact.crossRefs).filter((target) => target.length > 0),
   );
@@ -130,9 +141,14 @@ export function checkDocument(input: CheckDocumentInput): DocumentIssue[] {
   );
   const bibKeys = new Set(bib.map((entry) => entry.key));
   const acronymKeys = new Set(acronyms.map((acronym) => acronym.key));
+  const imageIds = new Set(images.map((image) => image.id));
 
   for (const fact of facts) {
-    checkChapter(fact, { terms, labels, referencedLabels, bibKeys, acronymKeys }, push);
+    checkChapter(
+      fact,
+      { terms, labels, referencedLabels, bibKeys, acronymKeys, imageIds },
+      push,
+    );
   }
 
   for (const label of labels.values()) {
@@ -398,6 +414,7 @@ function collectFacts(chapter: Chapter, labels: Map<string, LabelCount>): Chapte
           caption: stringAttr(node, 'caption'),
           source: stringAttr(node, 'source'),
           imageId: stringAttr(node, 'imageId'),
+          number: 0,
         });
         break;
       }
@@ -410,6 +427,7 @@ function collectFacts(chapter: Chapter, labels: Map<string, LabelCount>): Chapte
           caption: stringAttr(node, 'caption'),
           source: stringAttr(node, 'source'),
           imageId: '',
+          number: 0,
           chart,
         });
         break;
@@ -465,6 +483,7 @@ interface ChapterContext {
   referencedLabels: Set<string>;
   bibKeys: Set<string>;
   acronymKeys: Set<string>;
+  imageIds: Set<string>;
 }
 
 function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIssue): void {
@@ -545,7 +564,7 @@ function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIss
     );
   }
 
-  checkFigureAndTableIssues(fact, context.referencedLabels, terms, push);
+  checkFigureAndTableIssues(fact, context, terms, push);
 
   const seenCrossRefs = new Set<string>();
   for (const target of fact.crossRefs) {
@@ -606,16 +625,28 @@ const LONG_PARAGRAPH_WORDS = 350;
 
 function checkFigureAndTableIssues(
   fact: ChapterFacts,
-  referencedLabels: Set<string>,
+  context: ChapterContext,
   terms: DocumentTerms,
   push: PushIssue,
 ): void {
   const chapterId = fact.chapter.id;
+  const referencedLabels = context.referencedLabels;
 
   for (const figure of fact.figures) {
     const subject = figure.label
       ? `${terms.figure} "${figure.label}"`
       : `Esta ${terms.figure}`;
+
+    if (!figure.imageId || !context.imageIds.has(figure.imageId)) {
+      push(
+        makeIssue(
+          'figure_without_image',
+          'error',
+          `${terms.figure} ${figure.number} sem imagem: envie o arquivo na própria figura.`,
+          { chapterId, target: figure.label || null },
+        ),
+      );
+    }
 
     if (!figure.caption) {
       push(

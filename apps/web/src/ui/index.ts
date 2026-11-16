@@ -1,6 +1,8 @@
 export { Button } from './Button';
 export type { ButtonProps, ButtonVariant } from './Button';
 export { IconButton } from './IconButton';
+export { InfoTip } from './InfoTip';
+export type { InfoTipProps } from './InfoTip';
 export { Dialog } from './Dialog';
 export { FloatingPanel } from './FloatingPanel';
 export { Popover } from './Popover';

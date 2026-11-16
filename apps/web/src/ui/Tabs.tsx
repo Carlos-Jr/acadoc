@@ -1,6 +1,8 @@
 export interface TabItem {
   id: string;
   label: string;
+  /** Contagem discreta à direita do rótulo; fica fora do nome acessível. */
+  count?: number;
 }
 
 export interface TabsProps {
@@ -25,10 +27,16 @@ export function Tabs({ items, active, onChange, label = 'Seções', idPrefix = '
             aria-selected={selected}
             aria-controls={`${idPrefix}-panel-${item.id}`}
             tabIndex={selected ? 0 : -1}
+            title={item.count === undefined ? undefined : `${item.label}: ${item.count}`}
             className={['tabs__tab', selected ? 'tabs__tab--active' : ''].filter(Boolean).join(' ')}
             onClick={() => onChange(item.id)}
           >
             {item.label}
+            {item.count === undefined ? null : (
+              <span className="tabs__badge" aria-hidden="true">
+                {item.count}
+              </span>
+            )}
           </button>
         );
       })}

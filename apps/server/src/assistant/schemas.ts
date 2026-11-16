@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import type { AssistantRequest } from '@acadoc/shared';
+import type { AssistantChatRequest, AssistantRequest } from '@acadoc/shared';
+
+import { ASSISTANT_TOOL_NAMES } from './tool-names.js';
 
 const MAX_TEXT = 8_000;
 const MAX_CONTEXT = 2_000;
@@ -101,3 +103,106 @@ export const assistantRequestSchema = z.object({
     })
     .optional(),
 }) satisfies z.ZodType<AssistantRequest>;
+
+// --- Chat com ferramentas --------------------------------------------------
+
+export const CHAT_MAX_MESSAGES = 60;
+export const CHAT_MAX_CHARS = 60_000;
+export const CHAT_MAX_SELECTION = 20_000;
+export const CHAT_MAX_CONTEXT = 4_000;
+export const CHAT_MAX_TOOL_CALLS = 20;
+
+const chatContentSchema = z
+  .string({ message: 'O conteúdo da mensagem deve ser um texto.' })
+  .max(CHAT_MAX_CHARS, `A mensagem deve ter no máximo ${CHAT_MAX_CHARS} caracteres.`);
+
+export const assistantChatToolCallSchema = z.object({
+  id: z
+    .string({ message: 'Identificador da chamada de ferramenta inválido.' })
+    .trim()
+    .min(1, 'Identificador da chamada de ferramenta inválido.')
+    .max(200, 'Identificador da chamada de ferramenta inválido.'),
+  name: z.enum(ASSISTANT_TOOL_NAMES, { message: 'Ferramenta do Assistente inválida.' }),
+  args: z.record(z.string(), z.unknown(), {
+    message: 'Os argumentos da chamada de ferramenta devem ser um objeto.',
+  }),
+});
+
+const chatUserMessageSchema = z.object({
+  role: z.literal('user'),
+  content: chatContentSchema,
+});
+
+const chatAssistantMessageSchema = z.object({
+  role: z.literal('assistant'),
+  content: chatContentSchema,
+  toolCalls: z
+    .array(assistantChatToolCallSchema, { message: 'Chamadas de ferramenta inválidas.' })
+    .max(CHAT_MAX_TOOL_CALLS, `Uma mensagem pode pedir no máximo ${CHAT_MAX_TOOL_CALLS} ferramentas.`)
+    .optional(),
+});
+
+const chatToolMessageSchema = z.object({
+  role: z.literal('tool'),
+  toolCallId: z
+    .string({ message: 'Identificador da chamada de ferramenta inválido.' })
+    .trim()
+    .min(1, 'Identificador da chamada de ferramenta inválido.')
+    .max(200, 'Identificador da chamada de ferramenta inválido.'),
+  name: z.enum(ASSISTANT_TOOL_NAMES, { message: 'Ferramenta do Assistente inválida.' }),
+  content: chatContentSchema,
+  summary: z
+    .string({ message: 'O resumo do resultado deve ser um texto.' })
+    .max(2_000, 'O resumo do resultado deve ter no máximo 2000 caracteres.'),
+  ok: z.boolean({ message: 'O resultado da ferramenta deve informar ok (verdadeiro ou falso).' }),
+});
+
+const chatMessageSchema = z.discriminatedUnion(
+  'role',
+  [chatUserMessageSchema, chatAssistantMessageSchema, chatToolMessageSchema],
+  { message: 'Tipo de mensagem inválido na conversa do Assistente.' },
+);
+
+export const assistantChatContextSchema = z.object({
+  chapterId: z
+    .string({ message: 'O capítulo do contexto deve ser um texto.' })
+    .trim()
+    .max(200, 'O identificador do capítulo é inválido.')
+    .nullable(),
+  selection: z
+    .string({ message: 'A seleção deve ser um texto.' })
+    .max(CHAT_MAX_SELECTION, `A seleção deve ter no máximo ${CHAT_MAX_SELECTION} caracteres.`),
+  placeholders: z
+    .record(z.string().max(20), z.string().max(500), {
+      message: 'Os marcadores do contexto são inválidos.',
+    })
+    .refine(
+      (value) => Object.keys(value).length <= 100,
+      'Há marcadores demais no contexto do Assistente.',
+    ),
+  before: z
+    .string({ message: 'O contexto anterior deve ser um texto.' })
+    .max(CHAT_MAX_CONTEXT, `O contexto anterior deve ter no máximo ${CHAT_MAX_CONTEXT} caracteres.`),
+  after: z
+    .string({ message: 'O contexto seguinte deve ser um texto.' })
+    .max(CHAT_MAX_CONTEXT, `O contexto seguinte deve ter no máximo ${CHAT_MAX_CONTEXT} caracteres.`),
+});
+
+export const assistantChatRequestSchema = z
+  .object({
+    messages: z
+      .array(chatMessageSchema, { message: 'A conversa do Assistente é inválida.' })
+      .min(1, 'Envie ao menos uma mensagem para o Assistente.')
+      .max(CHAT_MAX_MESSAGES, `A conversa deve ter no máximo ${CHAT_MAX_MESSAGES} mensagens.`),
+    context: assistantChatContextSchema,
+  })
+  .superRefine((value, ctx) => {
+    const total = value.messages.reduce((sum, message) => sum + message.content.length, 0);
+    if (total > CHAT_MAX_CHARS) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `A conversa deve ter no máximo ${CHAT_MAX_CHARS} caracteres somados.`,
+        path: ['messages'],
+      });
+    }
+  }) satisfies z.ZodType<AssistantChatRequest>;

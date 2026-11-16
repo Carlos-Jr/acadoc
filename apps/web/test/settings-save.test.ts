@@ -38,6 +38,7 @@ describe('rascunho das configurações', () => {
     const settings = defaultSettings('tcc', 'Meu trabalho');
     const legacy = JSON.parse(JSON.stringify(settings)) as Record<string, unknown>;
     delete legacy.pretextual;
+    delete legacy.footer;
     delete (legacy.elements as Record<string, unknown>).listOfAcronyms;
 
     const draft = prepareDraft(legacy as unknown as Parameters<typeof prepareDraft>[0]);
@@ -47,8 +48,33 @@ describe('rascunho das configurações', () => {
       epigraph: '',
       epigraphAuthor: '',
     });
+    expect(draft.footer).toEqual({
+      pageNumber: { enabled: false, position: 'right' },
+      documentTitle: { enabled: false, position: 'left' },
+      sectionName: { enabled: false, position: 'center' },
+    });
     expect(draft.elements.listOfAcronyms).toBe(true);
     expect(draft.info.authorDetails).toEqual([]);
+  });
+
+  it('preserva o rodapé já configurado e corrige valores inválidos', () => {
+    const settings = defaultSettings('dissertacao', 'Dissertação');
+    settings.footer = {
+      pageNumber: { enabled: true, position: 'center' },
+      documentTitle: { enabled: true, position: 'fora' as never },
+      sectionName: { enabled: false, position: 'center' },
+    };
+
+    const draft = prepareDraft(settings);
+
+    expect(draft.footer).toEqual({
+      pageNumber: { enabled: true, position: 'center' },
+      documentTitle: { enabled: true, position: 'left' },
+      sectionName: { enabled: false, position: 'center' },
+    });
+    // O rascunho não compartilha o objeto com as configurações originais.
+    draft.footer.pageNumber.enabled = false;
+    expect(settings.footer.pageNumber.enabled).toBe(true);
   });
 
   it('mantém authors sincronizado com authorDetails', () => {

@@ -9,6 +9,7 @@ import { AdminUsersPage } from './app/AdminUsersPage';
 import { AdminSettingsPage } from './app/AdminSettingsPage';
 import { RequireAdmin, RequireAuth } from './app/guards';
 import { CommandSurface } from './app/CommandSurface';
+import { UpdateGate } from './app/UpdateGate';
 import { ToastProvider } from './ui';
 
 const queryClient = createQueryClient();
@@ -20,6 +21,7 @@ export function App() {
         <ToastProvider>
           <AuthProvider>
             <CommandSurface />
+            <UpdateGate />
             <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route element={<RequireAuth />}>

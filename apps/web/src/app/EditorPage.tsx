@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { FileText } from 'lucide-react';
+import type { CompileMode } from '@acadoc/shared';
 import type { Editor } from '@tiptap/core';
 import { ApiError } from '../api/client';
 import {
@@ -13,14 +14,19 @@ import {
 import { useComments } from '../api/comments';
 import { useAuth } from './AuthContext';
 import { GeneratePdfDialog } from '../dialogs/GeneratePdfDialog';
-import { ReviewDialog } from '../dialogs/ReviewDialog';
 import { SettingsDialog } from '../dialogs/SettingsDialog';
 import { ShareDialog } from '../dialogs/ShareDialog';
 import { ChapterEditor, type ChapterEditorHandle } from '../editor/ChapterEditor';
 import { ProjectIndexSync } from '../editor/ProjectIndexSync';
 import type { SaveState } from '../editor/useChapterAutosave';
 import { useProjectData } from '../editor/projectStore';
-import { HistoryProvider } from '../history/index';
+import { normalizeCodeTheme } from '../lib/codeThemes';
+import { HistoryProvider, HistorySnapshot, useHistory } from '../history';
+import {
+  PresenceAvatars,
+  usePresence,
+  usePresenceStore,
+} from '../presence';
 import { Sidebar } from '../sidebar/Sidebar';
 import {
   FOCUS_MODE_EVENT,
@@ -49,6 +55,20 @@ function isFocusShortcut(event: KeyboardEvent): boolean {
   return (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'f';
 }
 
+/**
+ * Área central: o capítulo aberto ou, quando um ponto do histórico está
+ * selecionado, o documento daquele momento em modo somente leitura. A lista de
+ * pontos continua na barra lateral.
+ */
+function EditorMain({ children }: { children: ReactNode }) {
+  const { selectedCommitId } = useHistory();
+  return (
+    <main className="editor-main">
+      {selectedCommitId ? <HistorySnapshot /> : children}
+    </main>
+  );
+}
+
 export function EditorPage() {
   const { id: projectId } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -65,9 +85,9 @@ export function EditorPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState('modelo');
   const [pdfOpen, setPdfOpen] = useState(false);
+  const [pdfMode, setPdfMode] = useState<CompileMode>('full');
   const [preparingPdf, setPreparingPdf] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [readerBibId, setReaderBibId] = useState<string | null>(null);
   const [pendingTarget, setPendingTarget] = useState<{
     chapterId: string;
@@ -85,6 +105,7 @@ export function EditorPage() {
   const setFocusMode = useUiStore((state) => state.setFocusMode);
   const toggleFocusMode = useUiStore((state) => state.toggleFocusMode);
   const toggleCollapsed = useUiStore((state) => state.toggleCollapsed);
+  const openPanel = useUiStore((state) => state.openPanel);
 
   const chapters = chaptersQuery.data ?? [];
   const chapterQuery = useChapter(projectId, activeChapterId);
@@ -93,10 +114,30 @@ export function EditorPage() {
   const documents = useProjectContents(projectId, chapters);
   const usage = useProjectUsage(chapters, documents);
 
+  // Presença: quem mais está no projeto/capítulo e quem detém o bloqueio de escrita.
+  const presenceOthers = usePresenceStore((state) => state.others);
+  const presenceLocks = usePresenceStore((state) => state.locks);
+  const reloadLatestChapter = useCallback(async () => {
+    await chapterRef.current?.reload();
+  }, []);
+  const presence = usePresence(projectId ?? null, activeChapterId, editor, {
+    canWrite: (projectQuery.data?.role ?? 'reviewer') !== 'reviewer',
+    currentUserId: user?.id ?? null,
+    reloadLatest: reloadLatestChapter,
+  });
+  const findChapterTitle = useCallback(
+    (chapterId: string | null): string | null =>
+      chapterId
+        ? (chapters.find((chapter) => chapter.id === chapterId)?.title ?? null)
+        : null,
+    [chapters],
+  );
+
   const setProject = useProjectData((state) => state.setProject);
   const setImages = useProjectData((state) => state.setImages);
   const setBibliography = useProjectData((state) => state.setBibliography);
   const setCitationStyle = useProjectData((state) => state.setCitationStyle);
+  const setCodeTheme = useProjectData((state) => state.setCodeTheme);
   const clearProjectData = useProjectData((state) => state.clear);
 
   useEffect(() => {
@@ -114,6 +155,11 @@ export function EditorPage() {
   useEffect(() => {
     if (projectQuery.data) setCitationStyle(projectQuery.data.settings.citationStyle);
   }, [projectQuery.data, setCitationStyle]);
+
+  // Tema dos blocos de código: vale para todos os capítulos abertos.
+  useEffect(() => {
+    setCodeTheme(normalizeCodeTheme(projectQuery.data?.settings.codeTheme));
+  }, [projectQuery.data, setCodeTheme]);
 
   useEffect(() => () => clearProjectData(), [clearProjectData]);
 
@@ -214,7 +260,8 @@ export function EditorPage() {
       const detail = (event as CustomEvent<{ tab?: string }>).detail;
       openSettings(detail?.tab ?? 'modelo');
     };
-    const onOpenReview = () => setReviewOpen(true);
+    // "Verificar documento" abre o painel da barra lateral, não um diálogo.
+    const onOpenReview = () => openPanel('review');
 
     window.addEventListener('acadoc:navigate', onNavigate);
     window.addEventListener('acadoc:open-settings', onOpenSettings);
@@ -224,7 +271,7 @@ export function EditorPage() {
       window.removeEventListener('acadoc:open-settings', onOpenSettings);
       window.removeEventListener('acadoc:open-review', onOpenReview);
     };
-  }, [handleSelectChapter, openSettings]);
+  }, [handleSelectChapter, openSettings, openPanel]);
 
   // O alvo só pode ser procurado quando o capítulo pedido já está aberto e o
   // editor correspondente montou seus ouvintes de rolagem.
@@ -282,12 +329,13 @@ export function EditorPage() {
     ],
   );
 
-  const handleGeneratePdf = async () => {
+  const handleGeneratePdf = async (mode: CompileMode = 'full') => {
     setPreparingPdf(true);
     try {
       await chapterRef.current?.flush();
     } finally {
       setPreparingPdf(false);
+      setPdfMode(mode);
       setPdfOpen(true);
     }
   };
@@ -334,8 +382,12 @@ export function EditorPage() {
         saveState={saveState}
         onRetrySave={() => void chapterRef.current?.flush()}
         onOpenSettings={() => openSettings('modelo')}
-        onGeneratePdf={() => void handleGeneratePdf()}
+        onGeneratePdf={() => void handleGeneratePdf('full')}
+        onGeneratePdfDraft={() => void handleGeneratePdf('draft')}
         generatingPdf={preparingPdf}
+        presence={
+          <PresenceAvatars others={presenceOthers} chapterTitle={findChapterTitle} />
+        }
         breadcrumb={<span className="app-header__project">{project.title}</span>}
       />
 
@@ -356,9 +408,11 @@ export function EditorPage() {
           canWrite={canWrite}
           canModerate={canModerate}
           onOpenHistory={openHistory}
+          presence={presenceOthers}
+          locks={presenceLocks}
         />
 
-        <main className="editor-main">
+        <EditorMain>
           <div className="editor-card">
             {chapters.length === 0 ? (
               <div className="editor-empty">
@@ -385,10 +439,12 @@ export function EditorPage() {
                 chapter={chapterQuery.data}
                 onStateChange={setSaveState}
                 onEditorReady={handleEditorReady}
+                presence={presence}
+                onLockLost={presence.refresh}
               />
             )}
           </div>
-        </main>
+        </EditorMain>
 
         {readerEntry ? (
           <ReferenceReader
@@ -411,7 +467,7 @@ export function EditorPage() {
       <EditorCommandBridge
         projectId={project.id}
         chapters={chapters}
-        onGeneratePdf={() => void handleGeneratePdf()}
+        onGeneratePdf={(mode) => void handleGeneratePdf(mode)}
       />
 
       <SettingsDialog
@@ -429,16 +485,11 @@ export function EditorPage() {
         onClose={() => setShareOpen(false)}
       />
 
-      <ReviewDialog
-        open={reviewOpen}
-        projectId={project.id}
-        onClose={() => setReviewOpen(false)}
-      />
-
       <GeneratePdfDialog
         open={pdfOpen}
         projectId={project.id}
         project={project}
+        mode={pdfMode}
         onPreencherAgora={() => {
           setPdfOpen(false);
           openSettings('informacoes');

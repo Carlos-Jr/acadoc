@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Chapter, ChapterContent } from '@acadoc/shared';
-import { ApiError, chaptersApi } from '../api/client';
+import { ApiError, chaptersApi, errorMessage } from '../api/client';
 import { queryKeys } from '../api/keys';
 import { commitsApi } from '../history/api';
 import { extractChapterTitle } from './insert';
 import { contentSignature, hashString } from './contentSignature';
+import { registerPendingWork } from '../app/appVersion';
 
 export type SaveState = 'saved' | 'saving' | 'error';
 
@@ -17,6 +18,14 @@ export interface ChapterConflict {
   serverChapter: Chapter | null;
 }
 
+export interface LockedSave {
+  /** Texto local que não foi enviado (a edição está bloqueada por outra pessoa). */
+  localContent: ChapterContent;
+  localTitle: string;
+  /** Mensagem do servidor, ex.: "Maria está editando este capítulo." */
+  message: string;
+}
+
 interface UseChapterAutosaveOptions {
   projectId: string;
   chapter: Chapter;
@@ -24,6 +33,13 @@ interface UseChapterAutosaveOptions {
   initialContent?: ChapterContent;
   /** Chamado quando o servidor recusa o salvamento por conflito (409). */
   onConflict?: (conflict: ChapterConflict) => void;
+  /** Chamado quando o servidor recusa o salvamento por bloqueio (423). */
+  onLocked?: (locked: LockedSave) => void;
+  /**
+   * Só envia PATCH quando esta sessão detém o bloqueio do capítulo. Sem ele, o
+   * texto pendente fica no editor e é enviado quando a liberação chegar.
+   */
+  canSave?: boolean;
 }
 
 interface UseChapterAutosaveResult {
@@ -47,6 +63,10 @@ function isConflict(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409;
 }
 
+function isLocked(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 423;
+}
+
 /**
  * Salvamento automático por capítulo, com debounce de ~800 ms.
  *
@@ -65,6 +85,8 @@ export function useChapterAutosave({
   chapter,
   initialContent,
   onConflict,
+  onLocked,
+  canSave = true,
 }: UseChapterAutosaveOptions): UseChapterAutosaveResult {
   const client = useQueryClient();
   const [state, setState] = useState<SaveState>('saved');
@@ -72,6 +94,8 @@ export function useChapterAutosave({
   const pending = useRef<ChapterContent | null>(null);
   const timer = useRef<number | null>(null);
   const inFlight = useRef<Promise<void> | null>(null);
+  const canSaveRef = useRef(canSave);
+  canSaveRef.current = canSave;
   const baseline = useRef<Baseline>({
     signature: contentSignature(initialContent ?? chapter.content),
     updatedAt: chapter.updatedAt,
@@ -81,6 +105,11 @@ export function useChapterAutosave({
   useEffect(() => {
     onConflictRef.current = onConflict;
   }, [onConflict]);
+
+  const onLockedRef = useRef(onLocked);
+  useEffect(() => {
+    onLockedRef.current = onLocked;
+  }, [onLocked]);
 
   const updateState = useCallback((next: SaveState) => {
     stateRef.current = next;
@@ -127,6 +156,12 @@ export function useChapterAutosave({
   );
 
   const persist = useCallback(async (): Promise<void> => {
+    // Sem o bloqueio de escrita desta sessão, nenhum PATCH é enviado: o texto
+    // pendente permanece no editor e sai quando a liberação chegar.
+    if (!canSaveRef.current) {
+      if (pending.current) updateState('error');
+      return;
+    }
     // Um salvamento por vez: o próximo só sai com a versão devolvida pelo anterior
     // (vários chamadores podem estar esperando o mesmo envio).
     while (inFlight.current) await inFlight.current;
@@ -161,6 +196,19 @@ export function useChapterAutosave({
       } catch (error) {
         if (isConflict(error)) {
           await handleConflict(content, extractChapterTitle(content) || chapter.title);
+          return;
+        }
+        // 423: outra pessoa está com o bloqueio. O texto local não é descartado
+        // nem enviado; o chamador guarda a versão mais recente e entra em leitura.
+        if (isLocked(error)) {
+          const latest = pending.current ?? content;
+          pending.current = null;
+          updateState('saved');
+          onLockedRef.current?.({
+            localContent: latest,
+            localTitle: extractChapterTitle(latest) || chapter.title,
+            message: errorMessage(error, 'Outra pessoa está editando este capítulo.'),
+          });
           return;
         }
         // Só guarda de novo a versão recusada se o usuário não digitou outra
@@ -220,22 +268,42 @@ export function useChapterAutosave({
     [updateState],
   );
 
+  // A atualização automática do app espera o texto ser salvo e nunca recarrega
+  // a página com texto que não pode ser enviado (conflito, bloqueio, erro).
+  useEffect(
+    () =>
+      registerPendingWork(() => {
+        if (pending.current && (stateRef.current === 'error' || !canSaveRef.current)) return 'blocked';
+        if (pending.current || timer.current !== null || stateRef.current === 'saving') return 'busy';
+        return 'clean';
+      }),
+    [],
+  );
+
+  // A liberação do bloqueio chega depois: envia o que ficou pendente.
   useEffect(() => {
-    const handleBeforeUnload = () => {
-      if (pending.current) {
-        chaptersApi.saveKeepalive(
-          projectId,
-          chapter.id,
-          pending.current,
-          hashString(baseline.current.signature),
-        );
-      }
+    if (canSave && pending.current && stateRef.current !== 'saving') {
+      void persist();
+    }
+  }, [canSave, persist]);
+
+  useEffect(() => {
+    const saveOnExit = () => {
+      if (!canSaveRef.current || !pending.current) return;
+      chaptersApi.saveKeepalive(
+        projectId,
+        chapter.id,
+        pending.current,
+        hashString(baseline.current.signature),
+      );
     };
+
+    const handleBeforeUnload = () => saveOnExit();
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       if (timer.current !== null) window.clearTimeout(timer.current);
-      if (pending.current) {
+      if (pending.current && canSaveRef.current) {
         chaptersApi.saveKeepalive(
           projectId,
           chapter.id,

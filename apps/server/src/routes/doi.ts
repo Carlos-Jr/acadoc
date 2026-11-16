@@ -24,7 +24,7 @@ const DOI_RESOLVER_URL = 'https://doi.org/';
 const LOOKUP_TIMEOUT_MS = 20_000;
 const USER_AGENT = 'Acadoc/0.1 (editor de documentos academicos)';
 
-type FetchLike = typeof fetch;
+type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 type CrossrefMessage = Record<string, unknown>;
 
 export interface DoiEntryDraft {

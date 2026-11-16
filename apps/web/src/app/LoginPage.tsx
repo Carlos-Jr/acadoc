@@ -41,7 +41,7 @@ export function LoginPage() {
   return (
     <main className="login-page">
       <div className="login-card">
-        <Logo link={false} />
+        <Logo link={false} size="md" />
         <div className="login-card__heading">
           <h1>Entrar na sua conta</h1>
           <p>Continue de onde parou nos seus documentos acadêmicos.</p>

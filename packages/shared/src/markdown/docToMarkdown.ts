@@ -6,6 +6,7 @@
  * compilação; quem copia os arquivos é o compilador.
  */
 import { DOCUMENT_TERMS, type DocumentTerms } from '../defaults.js';
+import { normalizeCodeLanguage } from '../code/languages.js';
 import { formattedReference, type NumberedItem } from '../numbering.js';
 import { narrativeAuthorNames } from '../bibtex/format.js';
 import type {
@@ -188,7 +189,7 @@ function renderBlock(node: DocNode, ctx: MarkdownContext): string {
       return '';
 
     default:
-      if (isInlineNode(node)) return renderInline(node, ctx, {});
+      if (isInlineNode(node)) return renderInlines([node], ctx);
       if (node.content?.length) {
         const hasBlockChildren = node.content.some((child) => isBlockNode(child));
         return hasBlockChildren
@@ -231,12 +232,41 @@ function renderHeading(node: DocNode, ctx: MarkdownContext): string {
   return `${'#'.repeat(level)} ${text}${attribute}`.trimEnd();
 }
 
+/**
+ * Classe de um bloco sem linguagem conhecida.
+ *
+ * O Pandoc trata uma classe que não é sintaxe do skylighting como texto sem
+ * realce, mas ainda assim envolve o bloco em `Shaded`/`Highlighting`. É o que
+ * garante o mesmo fundo cinza, a fonte menor, a quebra de linha e a numeração
+ * dos demais blocos — sem essa classe o Pandoc emite `verbatim`, sem fundo.
+ */
+export const PLAIN_CODE_CLASS = 'acadoc-plain';
+
 function renderCodeBlock(node: DocNode): string {
   const raw = rawText(node).replace(/\s+$/, '');
-  const language = typeof node.attrs?.language === 'string' ? node.attrs.language.trim() : '';
-  const fence = raw.includes('```') ? '````' : '```';
+  const language = normalizeCodeLanguage(node.attrs?.language);
+  const lineNumbers = node.attrs?.lineNumbers === true;
+  const fence = codeFence(raw);
 
-  return `${fence}${language}\n${raw}\n${fence}`;
+  // Bloco cercado do Pandoc: a classe da linguagem é o nome da sintaxe do
+  // skylighting e `.numberLines` pede a numeração das linhas. Sem linguagem
+  // reconhecida entra a classe neutra, que mantém o visual dos demais blocos.
+  const classes: string[] = [];
+  if (language) classes.push(`.${language}`);
+  else classes.push(`.${PLAIN_CODE_CLASS}`);
+  if (lineNumbers) classes.push('.numberLines');
+  const attributes = classes.length > 0 ? `{${classes.join(' ')}}` : '';
+
+  return raw ? `${fence}${attributes}\n${raw}\n${fence}` : `${fence}${attributes}\n${fence}`;
+}
+
+/**
+ * Cerca maior que qualquer sequência de crases do conteúdo, para o bloco não
+ * terminar antes da hora (o conteúdo entra literal, sem escapes).
+ */
+function codeFence(content: string): string {
+  const longest = (content.match(/`+/g) ?? []).reduce((max, run) => Math.max(max, run.length), 0);
+  return '`'.repeat(Math.max(3, longest + 1));
 }
 
 function rawText(node: DocNode): string {
@@ -379,9 +409,9 @@ function renderFigure(node: DocNode, ctx: MarkdownContext): string {
   const attrs = node.attrs ?? {};
   const imageId = typeof attrs.imageId === 'string' ? attrs.imageId : '';
   const image = ctx.images.find((candidate) => candidate.id === imageId);
-  const filename = safeImageFilename(image?.filename ?? imageId);
   const caption = typeof attrs.caption === 'string' ? attrs.caption.trim() : '';
   const label = typeof attrs.label === 'string' ? attrs.label.trim() : '';
+  const source = resolveSource(attrs.source, ctx);
 
   const rawWidth = attrs.width;
   const widthValue = typeof rawWidth === 'number'
@@ -393,12 +423,16 @@ function renderFigure(node: DocNode, ctx: MarkdownContext): string {
     ? Math.min(100, Math.max(10, Math.round(widthValue)))
     : 80;
 
+  // Figura cuja imagem ainda não foi enviada (ou foi apagada): o PDF não pode
+  // tentar buscar um arquivo que não existe.
+  if (!image) return renderFigurePlaceholder(caption, label, source, ctx);
+
+  const filename = safeImageFilename(image.filename);
   const alt = escapeMarkdownText(caption.replace(/\s*\n\s*/g, ' '));
   const outputAttrs: string[] = [];
   if (label) outputAttrs.push(`#${label}`);
   outputAttrs.push(`width=${width}%`);
 
-  const source = resolveSource(attrs.source, ctx);
   const imageMarkdown = `![${alt}](images/${filename}){${outputAttrs.join(' ')}}`;
 
   if (ctx.target === 'latex') {
@@ -408,6 +442,52 @@ function renderFigure(node: DocNode, ctx: MarkdownContext): string {
   }
 
   return `${imageMarkdown}\n\n${termsFor(ctx).source}: ${escapeMarkdownText(source)}`;
+}
+
+const LATEX_ESCAPES: Record<string, string> = {
+  '\\': '\\textbackslash{}',
+  '&': '\\&',
+  '%': '\\%',
+  '$': '\\$',
+  '#': '\\#',
+  '_': '\\_',
+  '{': '\\{',
+  '}': '\\}',
+  '~': '\\textasciitilde{}',
+  '^': '\\textasciicircum{}',
+};
+
+/** Escapa texto comum para uso dentro de comandos LaTeX. */
+function escapeLatexText(text: string): string {
+  return text.replace(/[\\&%$#_{}~^]/g, (char) => LATEX_ESCAPES[char] ?? char);
+}
+
+/**
+ * Figura sem imagem: vira uma legenda (quadro) em vez de uma referência a um
+ * arquivo inexistente, que quebraria a compilação do PDF.
+ */
+function renderFigurePlaceholder(
+  caption: string,
+  label: string,
+  source: string,
+  ctx: MarkdownContext,
+): string {
+  if (!caption && !label) return '';
+  const terms = termsFor(ctx);
+  const cleanCaption = caption.replace(/\s*\n\s*/g, ' ');
+
+  if (ctx.target === 'latex') {
+    const lines = ['```{=latex}', '\\begin{figure}[htbp]', '\\centering'];
+    if (cleanCaption) lines.push(`\\caption{${escapeLatexText(cleanCaption)}}`);
+    if (label) lines.push(`\\label{${label}}`);
+    lines.push(`\\fonte{${escapeLatexText(source)}}`, '\\end{figure}', '```');
+    return lines.join('\n');
+  }
+
+  const title = cleanCaption
+    ? `**${escapeMarkdownText(cleanCaption)}**`
+    : `**${escapeMarkdownText(terms.figure)}**`;
+  return `> ${title}\n>\n> ${terms.source}: ${escapeMarkdownText(source)}`;
 }
 
 function renderMathBlock(node: DocNode, ctx: MarkdownContext): string {
@@ -549,8 +629,129 @@ function renderAcronym(node: DocNode, ctx: MarkdownContext): string {
 // Conteúdo inline
 // ---------------------------------------------------------------------------
 
+/**
+ * Marcas que viram delimitadores no Markdown, da mais externa para a mais
+ * interna. Trechos vizinhos que compartilham uma marca são agrupados sob um
+ * único par de delimitadores: serializar cada trecho isoladamente gera
+ * sequências como `***a***b**`, que o Pandoc não consegue fechar.
+ */
+const WRAPPING_MARKS = [
+  'link',
+  'highlight',
+  'underline',
+  'bold',
+  'italic',
+  'strike',
+  'subscript',
+  'superscript',
+] as const;
+
+type WrappingMark = (typeof WRAPPING_MARKS)[number];
+
 function renderInlines(nodes: DocNode[], ctx: MarkdownContext, options: RenderOptions = {}): string {
-  return nodes.map((node) => renderInline(node, ctx, options)).join('');
+  let out = '';
+  let previousCitation = false;
+  let index = 0;
+
+  while (index < nodes.length) {
+    const node = nodes[index]!;
+    const mark = outermostMark(node);
+    let chunk: string;
+    let isCitation = false;
+
+    if (mark) {
+      const group: DocNode[] = [];
+      while (index < nodes.length && hasSameMark(nodes[index]!, mark)) {
+        group.push(withoutMark(nodes[index]!, mark));
+        index++;
+      }
+      chunk = wrapWithMark(mark, renderInlines(group, ctx, options));
+    } else {
+      chunk = renderInline(node, ctx, options);
+      isCitation = node.type === 'citation';
+      index++;
+    }
+
+    if (!chunk) continue;
+    // Uma citação termina em `]`. Seguida de `[`, `(` ou `{`, o Pandoc a lê
+    // como link (`[@a][@b]`, `[@a](texto)`) ou atributo; o `{}` vazio encerra
+    // a citação sem aparecer no documento.
+    if (previousCitation && out.endsWith(']') && /^[[({]/.test(chunk)) out += '{}';
+    out += chunk;
+    previousCitation = isCitation;
+  }
+
+  return out;
+}
+
+/** Primeira marca delimitadora do trecho, na ordem de aninhamento. Só texto recebe delimitadores. */
+function outermostMark(node: DocNode): DocMark | undefined {
+  if (node.type !== 'text' || !node.marks?.length) return undefined;
+  for (const type of WRAPPING_MARKS) {
+    const mark = node.marks.find((candidate) => candidate.type === type);
+    if (!mark) continue;
+    if (type === 'link' && !linkHref([mark])) continue;
+    return mark;
+  }
+  return undefined;
+}
+
+function hasSameMark(node: DocNode, mark: DocMark): boolean {
+  if (node.type !== 'text') return false;
+  return (node.marks ?? []).some((candidate) => {
+    if (candidate.type !== mark.type) return false;
+    if (mark.type !== 'link') return true;
+    return linkHref([candidate]) === linkHref([mark]);
+  });
+}
+
+function withoutMark(node: DocNode, mark: DocMark): DocNode {
+  return { ...node, marks: (node.marks ?? []).filter((candidate) => candidate.type !== mark.type) };
+}
+
+/**
+ * Envolve o conteúdo com os delimitadores da marca.
+ *
+ * Espaços nas bordas ficam fora dos delimitadores: o Pandoc não reconhece
+ * `* texto *` como ênfase e deixa os asteriscos literais no documento.
+ */
+function wrapWithMark(mark: DocMark, content: string): string {
+  const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(content);
+  const leading = match?.[1] ?? '';
+  let core = match?.[2] ?? '';
+  const trailing = match?.[3] ?? '';
+  if (!core) return content;
+
+  switch (mark.type as WrappingMark) {
+    case 'superscript':
+    case 'subscript': {
+      // Espaços dentro de ^...^ e ~...~ precisam ser escapados.
+      core = core.replace(/ (?! *\n)/g, '\\ ');
+      const delimiter = mark.type === 'superscript' ? '^' : '~';
+      core = `${delimiter}${core}${delimiter}`;
+      break;
+    }
+    case 'strike':
+      core = `~~${core}~~`;
+      break;
+    case 'italic':
+      core = `*${core}*`;
+      break;
+    case 'bold':
+      core = `**${core}**`;
+      break;
+    case 'underline':
+      core = `[${core}]{.underline}`;
+      break;
+    case 'highlight':
+      core = `[${core}]{.mark}`;
+      break;
+    case 'link':
+      core = `[${core}](${formatUrl(linkHref([mark]))})`;
+      break;
+  }
+
+  return `${leading}${core}${trailing}`;
 }
 
 function renderInline(node: DocNode, ctx: MarkdownContext, options: RenderOptions): string {
@@ -600,24 +801,8 @@ function renderText(node: DocNode, options: RenderOptions): string {
   const marks = node.marks ?? [];
   if (marks.some((mark) => mark.type === 'code')) return renderCodeSpan(raw);
 
-  let out = escapeMarkdownText(raw, options);
-  if (!out) return '';
-
-  const present = new Set(marks.map((mark) => mark.type));
-
-  if (present.has('superscript')) out = `^${out}^`;
-  if (present.has('subscript')) out = `~${out}~`;
-  if (present.has('strike')) out = `~~${out}~~`;
-  if (present.has('italic')) out = `*${out}*`;
-  if (present.has('bold')) out = `**${out}**`;
-  if (present.has('underline')) out = `[${out}]{.underline}`;
-  if (present.has('highlight')) out = `[${out}]{.mark}`;
-  if (present.has('link')) {
-    const href = linkHref(marks);
-    if (href) out = `[${out}](${formatUrl(href)})`;
-  }
-
-  return out;
+  // As marcas delimitadoras já foram aplicadas por renderInlines.
+  return escapeMarkdownText(raw, options);
 }
 
 function linkHref(marks: DocMark[]): string {

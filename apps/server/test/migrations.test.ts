@@ -159,6 +159,35 @@ describe('migrações e compatibilidade dos dados', () => {
       epigraphAuthor: '',
     });
     expect(settings.elements.listOfAcronyms).toBe(true);
+    // Rodapé (campo novo) também chega desligado.
+    expect(settings.footer).toEqual({
+      pageNumber: { enabled: false, position: 'right' },
+      documentTitle: { enabled: false, position: 'left' },
+      sectionName: { enabled: false, position: 'center' },
+    });
+    // Tema dos blocos de código (campo novo) chega em preto e branco.
+    expect(settings.codeTheme).toBe('monochrome');
+  });
+
+  it('normaliza um rodapé parcial ou inválido de versões antigas', () => {
+    const settings = readDocumentSettings(
+      JSON.stringify({
+        template: 'dissertacao',
+        footer: {
+          pageNumber: { enabled: true, position: 'center' },
+          documentTitle: { enabled: true, position: 'fora' },
+          sectionName: 'ligado',
+        },
+      }),
+      'dissertacao',
+      'Título',
+    );
+
+    expect(settings.footer).toEqual({
+      pageNumber: { enabled: true, position: 'center' },
+      documentTitle: { enabled: true, position: 'left' },
+      sectionName: { enabled: false, position: 'center' },
+    });
   });
 
   it('ignora valores inválidos de enumerações antigas', () => {
@@ -171,6 +200,7 @@ describe('migrações e compatibilidade dos dados', () => {
         fontSize: 14,
         lineSpacing: 3,
         paper: 'carta',
+        codeTheme: 'neon',
       }),
       'dissertacao',
       'Título',
@@ -182,6 +212,17 @@ describe('migrações e compatibilidade dos dados', () => {
     expect(settings.fontSize).toBe(12);
     expect(settings.lineSpacing).toBe(1.5);
     expect(settings.paper).toBe('a4');
+    expect(settings.codeTheme).toBe('monochrome');
+  });
+
+  it('mantém o tema de código escolhido em versões anteriores', () => {
+    const settings = readDocumentSettings(
+      JSON.stringify({ template: 'tese', codeTheme: 'haddock' }),
+      'tese',
+      'Título',
+    );
+
+    expect(settings.codeTheme).toBe('haddock');
   });
 
   it('não quebra com JSON inválido nas configurações', () => {
@@ -236,6 +277,22 @@ describe('migrações e compatibilidade dos dados', () => {
         word_goal: null,
         notes: '',
       });
+
+      // Jobs antigos passam a ter o modo, e o valor padrão é o PDF completo.
+      const jobColumns = legacy
+        .prepare('PRAGMA table_info(compile_jobs)')
+        .all() as unknown as { name: string }[];
+      expect(jobColumns.map((column) => column.name)).toContain('mode');
+      legacy
+        .prepare(
+          `INSERT INTO compile_jobs (id, project_id, status, message, created_at, finished_at)
+           VALUES ('job-antigo', 'p1', 'success', NULL, '2024-01-01T00:00:00.000Z', NULL)`,
+        )
+        .run();
+      const oldJob = legacy
+        .prepare('SELECT mode FROM compile_jobs WHERE id = ?')
+        .get('job-antigo') as { mode: string };
+      expect(oldJob.mode).toBe('full');
 
       const access = findProjectAccess(legacy, 'p1', 'u1');
       expect(access?.role).toBe('owner');
@@ -302,6 +359,11 @@ describe('migrações e compatibilidade dos dados', () => {
       .prepare('PRAGMA table_info(images)')
       .all() as unknown as { name: string }[];
     expect(imageColumns.map((column) => column.name)).toContain('deleted_at');
+
+    const jobColumns = context.db
+      .prepare('PRAGMA table_info(compile_jobs)')
+      .all() as unknown as { name: string }[];
+    expect(jobColumns.map((column) => column.name)).toContain('mode');
   });
 
   it('marca compilações órfãs como erro na inicialização', async () => {

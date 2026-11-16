@@ -37,6 +37,7 @@ const templatesDir = path.join(repoRoot, 'templates');
 const hasTools = binaryAvailable(pandocBin) && binaryAvailable(tectonicBin);
 const hasPdftotext = spawnSync('pdftotext', ['-v']).error === undefined;
 const hasUnzip = spawnSync('unzip', ['-v']).error === undefined;
+const hasMutool = spawnSync('mutool', ['-v']).error === undefined;
 const genericTimeout = 300_000;
 
 const tinyPng = Buffer.from(
@@ -49,7 +50,7 @@ let sourceImagePath = '';
 let chapterCounter = 0;
 
 beforeAll(async () => {
-  tempRoot = await mkdtemp(path.join(existsSync('/tmp/opencode') ? '/tmp/opencode' : tmpdir(), 'acadoc-features-'));
+  tempRoot = await mkdtemp(path.join(tmpdir(), 'acadoc-features-'));
   sourceImagePath = path.join(tempRoot, 'origem.png');
   await writeFile(sourceImagePath, tinyPng);
 });
@@ -848,6 +849,157 @@ function binaryAvailable(binary: string): boolean {
   return spawnSync(binary, ['--version']).error === undefined;
 }
 
+// ---------------------------------------------------------------------------
+// Rodapé configurável
+// ---------------------------------------------------------------------------
+
+describe('compilação — rodapé configurável', () => {
+  const allFooter = {
+    pageNumber: { enabled: true, position: 'right' as const },
+    documentTitle: { enabled: true, position: 'left' as const },
+    sectionName: { enabled: true, position: 'center' as const },
+  };
+
+  it.skipIf(!hasTools || !hasPdftotext)(
+    'imprime os três itens nas páginas textuais da dissertação, sem rodapé na capa',
+    async () => {
+      const project = makeProject('dissertacao', {
+        info: {
+          title: 'Ação & Cia: 100%_teste',
+          authors: ['Ana Silva'],
+          institution: 'Universidade Federal',
+          program: 'Computação',
+          city: 'Recife',
+          year: '2026',
+          abstractPt: 'Resumo do documento.',
+          keywordsPt: ['Teste'],
+        },
+        footer: allFooter,
+      });
+
+      const chapters: Chapter[] = [
+        makeChapter('Introdução', {
+          type: 'doc',
+          content: [paragraph(text('Texto do primeiro capítulo.'))],
+        }),
+        makeChapter('Metodologia', {
+          type: 'doc',
+          content: [paragraph(text('Texto do segundo capítulo.'))],
+        }),
+      ];
+
+      const { pdfPath, workDir } = await compile(project, chapters, [], [], 'rodape-dissertacao');
+      const tex = await readFile(path.join(workDir, 'build.tex'), 'utf8');
+
+      // Estilo de página próprio, aplicado às páginas textuais e à abertura de capítulo.
+      expect(tex).toContain('\\makepagestyle{acadocfooter}');
+      expect(tex).toContain('\\makeevenfoot{acadocfooter}');
+      expect(tex).toContain('\\makeoddfoot{acadocfooter}');
+      expect(tex).toContain('\\pagestyle{acadocfooter}');
+      expect(tex).toContain('\\aliaspagestyle{chapter}{acadocfooter}');
+      // Número no rodapé: o cabeçalho fica sem ele.
+      expect(tex).toMatch(/\\makeoddhead\{acadocfooter\}\{\}\{\}\{\}/);
+      expect(tex).toMatch(/\\makeevenhead\{acadocfooter\}\{\}\{\}\{\}/);
+      // Título longo em fonte pequena e escape correto de &, % e _.
+      expect(tex).toContain('\\footnotesize');
+      expect(tex).toContain('Ação \\& Cia:');
+      expect(tex).toContain('100\\%\\_teste');
+      // Marca do capítulo sem "Capítulo" em caixa alta.
+      expect(tex).toContain('\\def\\chaptermark');
+
+      const pages = pdfPages(await extractText(pdfPath));
+      const cover = pages[0]!;
+      const firstChapter = pages.find((page) => page.includes('Texto do primeiro capítulo'));
+      const secondChapter = pages.find((page) => page.includes('Texto do segundo capítulo'));
+      expect(firstChapter).toBeTruthy();
+      expect(secondChapter).toBeTruthy();
+
+      // Capa (e folha de rosto, resumo e sumário): sem rodapé.
+      expect(cover).toContain('Ação & Cia: 100%_teste');
+      expect(cover).not.toContain('1 Introdução');
+
+      // Páginas textuais: título, capítulo atual e número da página.
+      expect(normalizeSpace(firstChapter!)).toMatch(
+        /Ação & Cia: 100%_teste\s+1 Introdução\s+\d+/,
+      );
+      expect(normalizeSpace(secondChapter!)).toMatch(
+        /Ação & Cia: 100%_teste\s+2 Metodologia\s+\d+/,
+      );
+
+      // Cada capítulo tem a sua própria marca (o rodapé acompanha a página).
+      expect(normalizeSpace(firstChapter!)).not.toContain('2 Metodologia');
+      expect(normalizeSpace(secondChapter!)).not.toContain('1 Introdução');
+    },
+    genericTimeout,
+  );
+
+  it.skipIf(!hasTools || !hasPdftotext)(
+    'aplica o rodapé no artigo genérico, depois dos pré-textuais',
+    async () => {
+      const project = makeProject('artigo', {
+        articleLayout: 'abnt',
+        info: {
+          title: 'Artigo com rodapé',
+          authors: ['Ana Silva'],
+          abstractPt: 'Resumo do artigo.',
+          keywordsPt: ['Teste'],
+        },
+        footer: {
+          pageNumber: { enabled: true, position: 'center' },
+          documentTitle: { enabled: true, position: 'left' },
+          sectionName: { enabled: true, position: 'right' },
+        },
+      });
+
+      const chapters: Chapter[] = [
+        makeChapter('Introdução', {
+          type: 'doc',
+          content: [paragraph(text('Texto do artigo.'))],
+        }),
+      ];
+
+      const { pdfPath, workDir } = await compile(project, chapters, [], [], 'rodape-artigo');
+      const tex = await readFile(path.join(workDir, 'build.tex'), 'utf8');
+      expect(tex).toContain('\\makepagestyle{acadocfooter}');
+      expect(tex).toContain('\\def\\sectionmark');
+
+      const pages = pdfPages(await extractText(pdfPath));
+      // Primeira página: título e resumo (pré-textual) sem rodapé.
+      expect(normalizeSpace(pages[0]!)).toContain('Artigo com rodapé');
+      expect(pages[0]).not.toContain('1 Introdução');
+      // Páginas do texto: título, número e seção.
+      const textPage = pages.find((page) => page.includes('Texto do artigo'));
+      expect(textPage).toBeTruthy();
+      expect(normalizeSpace(textPage!)).toMatch(
+        /Artigo com rodapé\s+\d+\s+1 Introdução/,
+      );
+    },
+    genericTimeout,
+  );
+
+  it.skipIf(!hasTools)(
+    'não altera o PDF quando o rodapé está desligado',
+    async () => {
+      const project = makeProject('artigo', {
+        articleLayout: 'abnt',
+        info: { title: 'Artigo sem rodapé', authors: ['Ana Silva'] },
+      });
+      const chapters: Chapter[] = [
+        makeChapter('Introdução', {
+          type: 'doc',
+          content: [paragraph(text('Texto simples.'))],
+        }),
+      ];
+
+      const { workDir } = await compile(project, chapters, [], [], 'rodape-desligado');
+      const tex = await readFile(path.join(workDir, 'build.tex'), 'utf8');
+
+      expect(tex).not.toContain('acadocfooter');
+      expect(tex).not.toContain('footerEnabled');
+    },
+    genericTimeout,
+  );
+});
 describe('compilação — opções institucionais (capa, logotipo, quadro, ABNT numérico)', () => {
   it.skipIf(!hasTools || !hasPdftotext)(
     'imprime orientação e logotipo na capa, separa quadro de tabela e usa ABNT numérico',
@@ -939,3 +1091,98 @@ describe('compilação — opções institucionais (capa, logotipo, quadro, ABNT
     genericTimeout,
   );
 });
+
+describe('compilação — links nas referências', () => {
+  it.skipIf(!hasTools || !hasMutool)(
+    'gera links clicáveis para URL e DOI na lista de referências',
+    async () => {
+      const project = makeProject('dissertacao', { citationStyle: 'abnt' });
+      const web: BibEntry = {
+        ...makeBibEntry(),
+        id: 'bib-web',
+        key: 'pagina2024',
+        type: 'online',
+        fields: {
+          author: 'Souza, Maria',
+          title: 'Guia de flotação',
+          year: '2024',
+          url: 'https://exemplo.org/guia_flotacao',
+          urldate: '2024-05-01',
+        },
+      };
+      const doi: BibEntry = {
+        ...makeBibEntry(),
+        fields: { ...makeBibEntry().fields, doi: '10.48550/arXiv.1706.03762' },
+      };
+      const chapter = makeChapter('Introdução', {
+        type: 'doc',
+        content: [
+          headingNode(1, 'Introdução', 'sec-introducao'),
+          paragraph(
+            text('Ver '),
+            { type: 'citation', attrs: { keys: ['pagina2024'], mode: 'parenthetical', locator: null } },
+            text(' e '),
+            { type: 'citation', attrs: { keys: ['vaswani2017'], mode: 'parenthetical', locator: null } },
+            text('.'),
+          ),
+        ],
+      });
+
+      const { pdfPath, workDir } = await compile(project, [chapter], [], [web, doi], 'links-referencias');
+      const tex = await readFile(path.join(workDir, 'build.tex'), 'utf8');
+      expect(tex).toContain('\\url{https://exemplo.org/guia_flotacao}');
+      expect(tex).toContain('https://doi.org/10.48550/arXiv.1706.03762');
+
+      // Links em preto (sem moldura) e citações ligadas às entradas.
+      expect(tex).not.toContain('hidelinks');
+      expect(tex).toContain('urlcolor=black');
+      expect(tex).toMatch(/\\citeproc\{ref-pagina2024\}/);
+      expect(tex).toContain('\\bibitem[\\citeproctext]{ref-pagina2024}');
+
+      // O PDF traz as anotações de link para a URL e para o DOI.
+      const uris = await pdfLinkUris(pdfPath);
+      expect(uris).toContain('https://exemplo.org/guia_flotacao');
+      expect(uris).toContain('https://doi.org/10.48550/arXiv.1706.03762');
+    },
+    genericTimeout,
+  );
+
+  it.skipIf(!hasTools || !hasPdftotext)(
+    'imprime citações numéricas em sequência sem colchetes',
+    async () => {
+      const project = makeProject('dissertacao', { citationStyle: 'abnt-numeric' });
+      const entries = ['alfa', 'beta', 'gama'].map((key, index): BibEntry => ({
+        ...makeBibEntry(),
+        id: `bib-${key}`,
+        key,
+        type: 'book',
+        fields: { author: `Autor${index + 1}, Ana`, title: `Livro ${key}`, year: '2020', publisher: 'Editora' },
+      }));
+      const cite = (key: string): DocNode => ({
+        type: 'citation',
+        attrs: { keys: [key], mode: 'parenthetical', locator: null },
+      });
+      const chapter = makeChapter('Introdução', {
+        type: 'doc',
+        content: [
+          headingNode(1, 'Introdução', 'sec-introducao'),
+          paragraph(text('Vários estudos '), cite('alfa'), cite('beta'), cite('gama'), text(' confirmam.')),
+        ],
+      });
+
+      const { pdfPath } = await compile(project, [chapter], [], entries, 'citacoes-em-sequencia');
+      const flat = normalizeSpace((await extractText(pdfPath)) ?? '');
+      expect(flat).toContain('Vários estudos (1)(2)(3) confirmam.');
+      expect(flat).not.toMatch(/\[\(1\)\]/);
+    },
+    genericTimeout,
+  );
+});
+
+/** URIs das anotações de link do PDF (o PDF descompactado pelo mutool). */
+async function pdfLinkUris(pdfPath: string): Promise<string[]> {
+  const cleanPath = `${pdfPath}.links.pdf`;
+  await execFileAsync('mutool', ['clean', '-d', pdfPath, cleanPath]);
+  const raw = await readFile(cleanPath, 'latin1');
+  return [...raw.matchAll(/\/URI\s*\(([^)]*)\)/g)].map((match) => match[1] ?? '');
+}

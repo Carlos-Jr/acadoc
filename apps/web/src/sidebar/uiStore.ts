@@ -9,10 +9,22 @@
 import { create } from 'zustand';
 
 /**
- * Painéis do trilho (docs/UX-PRINCIPIOS.md, regra 4): cinco itens, cada um com
- * um assunto. Recursos e Escrita abrem abas internas.
+ * Painéis do trilho (docs/UX-PRINCIPIOS.md, regra 4): cada item trata de um
+ * assunto. Recursos e Escrita abrem abas internas; Verificar e Histórico
+ * mostram conteúdo que antes vivia em diálogo e em gaveta.
+ *
+ * Para acrescentar um painel, some o id aqui, o título em PANEL_TITLES, a
+ * entrada do trilho em PanelRail e o caso em Sidebar.
  */
-export type PanelId = 'documents' | 'structure' | 'resources' | 'comments' | 'writing';
+export type PanelId =
+  | 'documents'
+  | 'structure'
+  | 'resources'
+  | 'comments'
+  | 'assistant'
+  | 'review'
+  | 'writing'
+  | 'history';
 
 /** Abas do painel Recursos. */
 export type ResourceTab = 'images' | 'bibliography' | 'acronyms';
@@ -25,7 +37,10 @@ export const PANEL_IDS: PanelId[] = [
   'structure',
   'resources',
   'comments',
+  'assistant',
+  'review',
   'writing',
+  'history',
 ];
 
 export const PANEL_TITLES: Record<PanelId, string> = {
@@ -33,7 +48,10 @@ export const PANEL_TITLES: Record<PanelId, string> = {
   structure: 'Estrutura',
   resources: 'Recursos',
   comments: 'Comentários',
+  assistant: 'Assistente',
+  review: 'Verificar documento',
   writing: 'Escrita',
+  history: 'Histórico do projeto',
 };
 
 export interface PanelTab<T extends string> {

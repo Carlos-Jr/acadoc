@@ -1,13 +1,11 @@
 /**
- * Estrutura (outline) do capítulo aberto: títulos com numeração global e
- * figuras/tabelas/equações com o número que aparece no PDF.
+ * Estrutura (outline) do capítulo aberto: títulos com numeração global.
  *
  * A numeração de capítulos segue a ordem dos capítulos incluídos: capítulos
  * são numerados 1, 2, 3…; apêndices e anexos recebem letras (Apêndice A,
  * Anexo A). As subseções herdam o prefixo (3, 3.1, 3.1.1).
  */
 import type { ChapterContent, ChapterKind, ChapterSummary, DocNode } from '@acadoc/shared';
-import type { ChapterCounts } from '../editor/numbering';
 
 export interface ChapterNumbering {
   /** Prefixo curto: "3", "A"… (vazio quando o capítulo não entra no PDF). */
@@ -23,14 +21,6 @@ export interface OutlineHeading {
   number: string;
   label: string | null;
   /** Posição no documento ProseMirror (para rolar até o título). */
-  pos: number;
-}
-
-export interface OutlineElement {
-  kind: 'figure' | 'table' | 'chart' | 'equation';
-  label: string;
-  number: number;
-  caption?: string;
   pos: number;
 }
 
@@ -164,77 +154,4 @@ export function buildOutline(
   return headings;
 }
 
-function captionOf(node: DocNode): string | undefined {
-  const caption = node.attrs?.caption;
-  if (typeof caption !== 'string') return undefined;
-  const trimmed = caption.replace(/\s+/g, ' ').trim();
-  return trimmed || undefined;
-}
 
-/**
- * Figuras, tabelas e equações do capítulo com o número global.
- * `offsets` vem do índice do projeto (quantidade antes do capítulo).
- */
-export function buildOutlineElements(
-  content: ChapterContent | null | undefined,
-  offsets: ChapterCounts,
-): OutlineElement[] {
-  if (!content) return [];
-
-  const elements: OutlineElement[] = [];
-  let figures = offsets.figure;
-  let tables = offsets.table;
-  let charts = offsets.chart ?? 0;
-  let equations = offsets.equation;
-
-  const visit = (node: DocNode, pos: number): void => {
-    if (node.type === 'figure') {
-      figures += 1;
-      const label = labelOf(node);
-      if (label) {
-        elements.push({
-          kind: 'figure',
-          label,
-          number: figures,
-          caption: captionOf(node),
-          pos,
-        });
-      }
-    } else if (node.type === 'table') {
-      // Quadros (variant 'chart') têm numeração própria, separada das tabelas.
-      const chart = node.attrs?.variant === 'chart';
-      if (chart) charts += 1;
-      else tables += 1;
-      const label = labelOf(node);
-      if (label) {
-        elements.push({
-          kind: chart ? 'chart' : 'table',
-          label,
-          number: chart ? charts : tables,
-          caption: captionOf(node),
-          pos,
-        });
-      }
-    } else if (node.type === 'mathBlock' && labelOf(node)) {
-      equations += 1;
-      elements.push({
-        kind: 'equation',
-        label: labelOf(node) ?? '',
-        number: equations,
-        pos,
-      });
-    }
-
-    let offset = pos + 1;
-    for (const child of node.content ?? []) {
-      visit(child, offset);
-      offset += nodeSize(child);
-    }
-  };
-
-  for (const { node, pos } of positionedBlocks(content)) {
-    visit(node, pos);
-  }
-
-  return elements;
-}

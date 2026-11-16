@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { DatabaseSync } from 'node:sqlite';
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 
 import type { Guards } from '../auth/guard.js';
 import { findChapter } from '../db/chapters.js';
@@ -15,6 +15,7 @@ import { AssistantRateLimiter } from '../assistant/rate-limit.js';
 import { assistantRequestSchema } from '../assistant/schemas.js';
 import { AssistantService } from '../assistant/service.js';
 import type { AssistantSettingsStore } from '../assistant/settings.js';
+import { openEventStream, writeEvent } from '../assistant/sse.js';
 import { imageFilePath } from '../storage/image-files.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
 
@@ -24,15 +25,8 @@ export interface AssistantRoutesDeps {
   guards: Guards;
   settings: AssistantSettingsStore;
   service?: AssistantService;
-}
-
-function writeEvent(reply: FastifyReply, payload: unknown): void {
-  if (reply.raw.writableEnded || reply.raw.destroyed) return;
-  try {
-    reply.raw.write(`data: ${JSON.stringify(payload)}\n\n`);
-  } catch {
-    // O cliente pode ter desconectado entre a verificação e a escrita.
-  }
+  /** Limite compartilhado com o chat com ferramentas (1 solicitação = 1). */
+  limiter?: AssistantRateLimiter;
 }
 
 /**
@@ -45,7 +39,8 @@ export function registerAssistantRoutes(
 ): void {
   const { db, config: serverConfig, guards, settings } = deps;
   const authenticated = { preHandler: guards.requireUser };
-  const limiter = new AssistantRateLimiter(settings.getEffective().ratePerHour);
+  const limiter =
+    deps.limiter ?? new AssistantRateLimiter(settings.getEffective().ratePerHour);
   const service = deps.service ?? new AssistantService();
 
   app.get('/api/assistant/status', authenticated, async () => ({
@@ -118,31 +113,7 @@ export function registerAssistantRoutes(
       }
     }
 
-    reply.hijack();
-    reply.raw.writeHead(200, {
-      'content-type': 'text/event-stream; charset=utf-8',
-      'cache-control': 'no-cache, no-transform',
-      connection: 'keep-alive',
-      'x-accel-buffering': 'no',
-    });
-    try {
-      // Envia os cabeçalhos imediatamente para o navegador abrir o stream
-      // enquanto o modelo ainda está gerando a primeira parte do texto.
-      reply.raw.flushHeaders();
-    } catch {
-      // Alguns ambientes de teste não implementam flushHeaders.
-    }
-
-    const controller = new AbortController();
-    let finished = false;
-
-    const handleDisconnect = (): void => {
-      if (finished) return;
-      finished = true;
-      controller.abort();
-    };
-    reply.raw.on('close', handleDisconnect);
-    request.raw.socket?.once('close', handleDisconnect);
+    const stream = openEventStream(reply, request);
 
     try {
       const suggestion = await service.suggest(
@@ -155,7 +126,7 @@ export function registerAssistantRoutes(
         },
         config,
         {
-          signal: controller.signal,
+          signal: stream.signal,
           onDelta: (delta) => writeEvent(reply, { delta }),
           image,
           imageUnavailable,
@@ -171,10 +142,8 @@ export function registerAssistantRoutes(
         writeEvent(reply, { error: message });
       }
     } finally {
-      finished = true;
-      reply.raw.off('close', handleDisconnect);
-      request.raw.socket?.off('close', handleDisconnect);
-      if (!reply.raw.writableEnded && !reply.raw.destroyed) reply.raw.end();
+      stream.dispose();
+      stream.end();
     }
   });
 }

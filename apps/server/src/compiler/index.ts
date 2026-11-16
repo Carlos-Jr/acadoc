@@ -1,10 +1,19 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { type Chapter, type ChapterContent, type DocumentSettings, type ImageAsset } from '@acadoc/shared';
+import {
+  DOCUMENT_TERMS,
+  normalizeCodeTheme,
+  type Chapter,
+  type ChapterContent,
+  type CompileMode,
+  type DocumentSettings,
+  type ImageAsset,
+} from '@acadoc/shared';
 import type { PdfEngine } from '../config.js';
 import { bibToCslJson } from './bibliography.js';
 import { buildDocumentMarkdown, countContentKinds } from './chapters.js';
 import { friendlyCompileError } from './errors.js';
+import { highlightStyleValue, themeNeedsFile } from './highlight.js';
 import { prepareImages } from './images.js';
 import { buildMetadata, metadataToYaml } from './metadata.js';
 import {
@@ -20,8 +29,13 @@ import { CSL_FILES } from './csl.js';
 
 export type * from './types.js';
 
-/** Template do PDF conforme o modelo e o leiaute do artigo. */
-function templateFile(settings: DocumentSettings): string {
+/**
+ * Template do PDF conforme o modo, o modelo e o leiaute do artigo.
+ * O rascunho tem template próprio, propositalmente enxuto: classe `article`,
+ * sem capa, pré-textuais, sumário ou listas.
+ */
+export function templateFile(settings: DocumentSettings, mode: CompileMode = 'full'): string {
+  if (mode === 'draft') return 'rascunho.latex';
   if (settings.template === 'artigo') {
     if (settings.articleLayout === 'ieee') return 'artigo-ieee.latex';
     if (settings.articleLayout === 'sbc') return 'artigo-sbc.latex';
@@ -43,6 +57,8 @@ export function pdfEngineArgument(engine: PdfEngine, tectonicBin: string): strin
 
 export async function compileProject(input: CompileInput): Promise<CompileResult> {
   const { project, chapters, images, bib, config } = input;
+  const mode = input.mode ?? 'full';
+  const draft = mode === 'draft';
   const workDir = path.resolve(input.workDir);
   const logPath = path.join(workDir, 'build.log');
   let log = '';
@@ -82,9 +98,12 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     const prepared = await prepareImages(images, workDir);
     if (!prepared.ok) return await fail(prepared.message);
 
-    const templatePath = path.join(config.templatesDir, templateFile(project.settings));
+    const templatePath = path.join(config.templatesDir, templateFile(project.settings, mode));
     if (!(await exists(templatePath))) {
-      return await fail('O modelo do documento não foi encontrado. Verifique a instalação do Acadoc.');
+      const message = draft
+        ? 'O modelo do rascunho não foi encontrado. Verifique a instalação do Acadoc.'
+        : 'O modelo do documento não foi encontrado. Verifique a instalação do Acadoc.';
+      return await fail(message);
     }
 
     const cslFile = CSL_FILES[project.settings.citationStyle] ?? CSL_FILES.abnt;
@@ -100,25 +119,36 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     const isArticle = project.settings.template === 'artigo';
     const language = project.settings.language ?? 'pt-BR';
     const cslLocale = language === 'en' ? 'en-US' : 'pt-BR';
-    const twoColumn = isArticle && project.settings.articleLayout === 'ieee';
+    const twoColumn = !draft && isArticle && project.settings.articleLayout === 'ieee';
     const processEnv = { ...process.env, ACADOC_TWO_COLUMN: twoColumn ? '1' : '0' };
+    const topLevelDivision = draft || isArticle ? 'section' : 'chapter';
 
     const document = buildDocumentMarkdown(chapters, prepared.images, {
       citationStyle: project.settings.citationStyle,
       bib,
       acronyms: input.acronyms ?? [],
       language,
-      bibliography: project.settings.elements.bibliography,
-      article: isArticle,
+      // O rascunho sempre traz a bibliografia ao fim; no PDF completo ela segue
+      // a opção dos elementos do documento.
+      bibliography: draft ? false : project.settings.elements.bibliography,
+      // O rascunho não usa os ambientes do abnTeX2: apêndices e anexos saem com
+      // o `\appendix` da classe `article`.
+      article: draft || isArticle,
       target: 'latex',
     });
     const bibliography = bibToCslJson(bib, project.settings.citationStyle);
-    const metadataYaml = metadataToYaml(
-      buildMetadata(project, countContentKinds(chapters), {
-        acronyms: document.usedAcronyms,
-        logoPath: logoPathFor(project.settings.info.logoImageId, prepared.images),
-      }),
-    );
+    const metadata = buildMetadata(project, countContentKinds(chapters), {
+      acronyms: document.usedAcronyms,
+      logoPath: logoPathFor(project.settings.info.logoImageId, prepared.images),
+    });
+    if (draft) {
+      // Com `reference-section-title` o citeproc anexa a lista de referências
+      // ao fim do documento, sem precisar do marcador `::: {#refs}`.
+      metadata['reference-section-title'] = DOCUMENT_TERMS[language].references;
+      // Marca discreta do rodapé.
+      metadata.draftLabel = language === 'en' ? 'Draft' : 'Rascunho';
+    }
+    const metadataYaml = metadataToYaml(metadata);
 
     await Promise.all([
       writeFile(markdownPath, document.markdown, 'utf8'),
@@ -139,44 +169,63 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
       '--metadata', `lang=${cslLocale}`,
       '--citeproc',
       '--bibliography', bibPath,
+      // Cada citação no texto leva à sua entrada na lista de referências.
+      '--metadata', 'link-citations=true',
       '--resource-path', `${workDir}${path.delimiter}${path.join(workDir, 'images')}`,
-      '--top-level-division', isArticle ? 'section' : 'chapter',
+      '--top-level-division', topLevelDivision,
     ];
 
     // Fonte de figuras/tabelas e ajuste de longtable no leiaute de duas colunas.
     const sourceFilter = path.join(config.templatesDir, 'latex-source.lua');
     if (await exists(sourceFilter)) commonArgs.push('--lua-filter', sourceFilter);
 
+    // Tema do realce dos blocos de código: estilos do Pandoc ou o tema próprio
+    // de tons de cinza em templates/. Sem o arquivo do tema, o PDF sai em
+    // preto e branco em vez de falhar.
+    const codeTheme = normalizeCodeTheme(project.settings.codeTheme);
+    let highlightStyle = highlightStyleValue(codeTheme, config.templatesDir);
+    if (themeNeedsFile(codeTheme) && !(await exists(highlightStyle))) {
+      log += `Tema de código "${codeTheme}" não encontrado; usando monochrome.\n`;
+      highlightStyle = 'monochrome';
+    }
+    commonArgs.push(`--highlight-style=${highlightStyle}`);
+
     if (cslAvailable) commonArgs.push('--csl', cslPath);
 
-    if (!project.settings.elements.bibliography) {
+    if (!draft && !project.settings.elements.bibliography) {
       commonArgs.push('--metadata', 'suppress-bibliography=true');
     }
 
-    log += formatCommand(config.pandocBin, [...commonArgs, '--to', 'latex', '--output', texPath]);
-    const texOutcome = await runProcess(
-      config.pandocBin,
-      [...commonArgs, '--to', 'latex', '--output', texPath],
-      { cwd: workDir, timeoutMs: config.timeoutMs, env: processEnv },
-    );
-    log += formatOutcome(texOutcome);
-    await flushLog();
-
-    if (!texOutcome.ok) {
-      return await fail(friendlyCompileError({
-        log: combinedOutput(texOutcome),
-        timedOut: texOutcome.timedOut,
-        spawnFailed: texOutcome.spawnFailed,
-        tool: 'pandoc',
-        stage: 'tex',
-      }));
-    }
-
+    const texArgs = [...commonArgs, '--to', 'latex', '--output', texPath];
     const engineArgs = [
       ...commonArgs,
       '--output', pdfPath,
       pdfEngineArgument(config.pdfEngine, config.tectonicBin),
     ];
+
+    // O rascunho é o caminho rápido: vai direto para o PDF, sem a passagem
+    // intermediária que gera o `.tex`. Se algo falhar, a passagem é feita na
+    // hora, só para o `.tex` e a localização do erro no log.
+    if (!draft) {
+      log += formatCommand(config.pandocBin, texArgs);
+      const texOutcome = await runProcess(config.pandocBin, texArgs, {
+        cwd: workDir,
+        timeoutMs: config.timeoutMs,
+        env: processEnv,
+      });
+      log += formatOutcome(texOutcome);
+      await flushLog();
+
+      if (!texOutcome.ok) {
+        return await fail(friendlyCompileError({
+          log: combinedOutput(texOutcome),
+          timedOut: texOutcome.timedOut,
+          spawnFailed: texOutcome.spawnFailed,
+          tool: 'pandoc',
+          stage: 'tex',
+        }));
+      }
+    }
 
     log += formatCommand(config.pandocBin, engineArgs);
     const pdfOutcome = await runProcess(config.pandocBin, engineArgs, {
@@ -188,6 +237,19 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     await flushLog();
 
     if (!pdfOutcome.ok) {
+      // Sem o `.tex` do caminho rápido, ele é gerado agora para que o log e a
+      // mensagem amigável apontem o capítulo e a linha do erro.
+      if (draft) {
+        log += formatCommand(config.pandocBin, texArgs);
+        const diagnostic = await runProcess(config.pandocBin, texArgs, {
+          cwd: workDir,
+          timeoutMs: config.timeoutMs,
+          env: processEnv,
+        });
+        log += formatOutcome(diagnostic);
+        await flushLog();
+      }
+
       return await fail(friendlyCompileError({
         log: combinedOutput(pdfOutcome),
         timedOut: pdfOutcome.timedOut,

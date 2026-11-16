@@ -12,7 +12,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '../api/client';
 import { projectsApi } from '../api/client';
 import { queryKeys } from '../api/keys';
-import type { BibEntry, ChapterSummary } from '@acadoc/shared';
+import type { BibEntry, ChapterSummary, CompileMode } from '@acadoc/shared';
 import { useEditorMenu } from '../editor/menus/editorMenuStore';
 import { useProjectData } from '../editor/projectStore';
 import { useHistory } from '../history/context';
@@ -33,8 +33,8 @@ const OPEN_SHORTCUTS_EVENT = 'acadoc:open-shortcuts';
 export interface EditorCommandBridgeProps {
   projectId: string;
   chapters: ChapterSummary[];
-  /** Prepara e abre o diálogo de geração do PDF. */
-  onGeneratePdf: () => void;
+  /** Prepara e abre o diálogo de geração do PDF no modo pedido. */
+  onGeneratePdf: (mode: CompileMode) => void;
 }
 
 const PANEL_ALIASES: Record<string, PanelId> = {
@@ -46,10 +46,12 @@ const PANEL_ALIASES: Record<string, PanelId> = {
   bibliography: 'resources',
   acronyms: 'resources',
   comments: 'comments',
+  review: 'review',
   writing: 'writing',
   notes: 'writing',
   phrases: 'writing',
   stats: 'writing',
+  history: 'history',
 };
 
 const RESOURCE_ALIASES: Record<string, ResourceTab> = {
@@ -123,7 +125,10 @@ export function EditorCommandBridge({ projectId, chapters, onGeneratePdf }: Edit
     };
     const onTogglePanel = () => toggleCollapsed();
     const onSavePoint = () => savePoint();
-    const onGenerate = () => onGeneratePdf();
+    const onGenerate = (event: Event) => {
+      const detail = (event as CustomEvent<{ mode?: CompileMode }>).detail;
+      onGeneratePdf(detail?.mode === 'draft' ? 'draft' : 'full');
+    };
     const onDuplicate = () => duplicate();
     const onToggleStyle = () => toggleStyleReview();
     const onShortcuts = () => setShortcutsOpen(true);

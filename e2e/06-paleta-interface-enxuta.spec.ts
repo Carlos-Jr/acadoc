@@ -107,7 +107,9 @@ test.describe('Interface enxuta', () => {
     await expect(header.getByRole('button', { name: 'Configurações do documento' })).toContainText('Configurações do documento');
     await expect(header.getByRole('button', { name: 'Gerar PDF' })).toBeVisible();
     const headerButtons = await header.getByRole('button').filter({ visible: true }).count();
-    expect(headerButtons).toBeLessThanOrEqual(6);
+    // "Gerar PDF" é um botão dividido: a parte principal mais a seta do menu.
+    expect(headerButtons).toBeLessThanOrEqual(7);
+    await expect(header.getByRole('button', { name: 'PDF e exportação' })).toBeVisible();
 
     // barra de ferramentas em uma linha
     const toolbar = page.getByRole('toolbar').first();
@@ -116,12 +118,14 @@ test.describe('Interface enxuta', () => {
     );
     expect(new Set(tops.map((y) => Math.round(y / 10))).size).toBe(1);
     expect(tops.length).toBeLessThanOrEqual(16);
-    await expect(toolbar.getByRole('button', { name: /inserir/i }).first()).toBeVisible();
+    // atalhos diretos de inserção e o menu "+" com o restante
+    await expect(toolbar.getByRole('button', { name: 'Inserir figura' })).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: 'Mais inserções' })).toBeVisible();
 
-    // trilho com 5 painéis
+    // trilho com os painéis do documento (incluindo Verificar e Histórico)
     const rail = page.getByRole('tablist', { name: /painéis do projeto/i }).or(page.getByRole('navigation', { name: /painéis do projeto/i })).first();
     const items = await rail.getByRole('tab').or(rail.getByRole('button')).filter({ visible: true }).allInnerTexts();
-    expect(items.length).toBeLessThanOrEqual(7);
+    expect(items.length).toBeLessThanOrEqual(9);
   });
 
   test('a mesma interface em 1280×800 não quebra linhas', async ({ page, request }) => {

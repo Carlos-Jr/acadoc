@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Project } from '@acadoc/shared';
+import type { CompileMode, Project } from '@acadoc/shared';
 import {
   AlertCircle,
   AlertTriangle,
@@ -12,12 +12,15 @@ import {
 import { errorMessage, pdfUrl } from '../api/client';
 import { useCompileJob, useStartCompile } from '../api/hooks';
 import { formatDateTime } from '../lib/format';
+import { rememberPdf } from '../pdf/lastPdfStore';
 import { Button, Dialog } from '../ui';
 
 export interface GeneratePdfDialogProps {
   open: boolean;
   projectId: string;
   project?: Project;
+  /** 'full' (padrão) = PDF completo; 'draft' = "PDF rápido (rascunho)". */
+  mode?: CompileMode;
   /** Abre as configurações na aba de informações acadêmicas. */
   onPreencherAgora?: () => void;
   onClose: () => void;
@@ -40,7 +43,7 @@ export function missingAcademicFields(project: Project): string[] {
   return missing;
 }
 
-/** Etapas amigáveis exibidas enquanto o PDF é gerado. */
+/** Etapas amigáveis exibidas enquanto o PDF completo é gerado. */
 export const COMPILE_STEPS = [
   'Preparando capítulos',
   'Formatando referências',
@@ -48,17 +51,35 @@ export const COMPILE_STEPS = [
 ] as const;
 
 /**
+ * Etapas do rascunho: o texto vai direto para o Markdown, sem capa, sumário
+ * ou listas para montar.
+ */
+export const DRAFT_COMPILE_STEPS = [
+  'Preparando texto',
+  'Formatando referências',
+  'Montando PDF',
+] as const;
+
+/** Título do diálogo conforme o modo. */
+export function compileDialogTitle(mode: CompileMode): string {
+  return mode === 'draft' ? 'PDF rápido (rascunho)' : 'Gerar PDF';
+}
+
+/**
  * Dispara o evento que avisa o restante da interface (histórico, salvamento)
  * de que uma compilação vai começar.
  */
-export function announceCompile(projectId: string): void {
-  window.dispatchEvent(new CustomEvent('acadoc:before-compile', { detail: { projectId } }));
+export function announceCompile(projectId: string, mode: CompileMode = 'full'): void {
+  window.dispatchEvent(
+    new CustomEvent('acadoc:before-compile', { detail: { projectId, mode } }),
+  );
 }
 
 export function GeneratePdfDialog({
   open,
   projectId,
   project,
+  mode = 'full',
   onPreencherAgora,
   onClose,
 }: GeneratePdfDialogProps) {
@@ -72,7 +93,10 @@ export function GeneratePdfDialog({
   const jobQuery = useCompileJob(projectId, jobId);
   const job = jobQuery.data;
   const status = job?.status ?? 'queued';
-  const missing = project ? missingAcademicFields(project) : [];
+  const draft = mode === 'draft';
+  const steps = draft ? DRAFT_COMPILE_STEPS : COMPILE_STEPS;
+  // O rascunho não tem capa nem folha de rosto: não há o que avisar.
+  const missing = project && !draft ? missingAcademicFields(project) : [];
 
   useEffect(() => {
     if (!open) {
@@ -85,15 +109,15 @@ export function GeneratePdfDialog({
     }
     if (startedRef.current) return;
     startedRef.current = true;
-    announceCompile(projectId);
-    startCompile.mutate(undefined, {
+    announceCompile(projectId, mode);
+    startCompile.mutate(mode, {
       onSuccess: (created) => setJobId(created.id),
       onError: (error) =>
         setStartError(errorMessage(error, 'Não foi possível iniciar a geração do PDF.')),
     });
     // Executa uma vez por abertura do diálogo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, attempt]);
+  }, [open, attempt, mode]);
 
   useEffect(() => {
     if (!open || (status !== 'queued' && status !== 'running')) return;
@@ -120,6 +144,19 @@ export function GeneratePdfDialog({
   const failed = status === 'error' || Boolean(startError) || queryFailed;
   const succeeded = status === 'success' && Boolean(job) && !queryFailed;
 
+  // Guarda o PDF pronto para o menu do cabeçalho ("Baixar último PDF").
+  const rememberedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!succeeded || !job) return;
+    if (rememberedRef.current === job.id) return;
+    rememberedRef.current = job.id;
+    rememberPdf(projectId, {
+      jobId: job.id,
+      createdAt: job.createdAt,
+      mode: job.mode ?? mode,
+    });
+  }, [succeeded, job, projectId, mode]);
+
   const stepState = (index: number): 'done' | 'active' | 'pending' => {
     if (succeeded) return 'done';
     if (index < step) return 'done';
@@ -131,7 +168,7 @@ export function GeneratePdfDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Gerar PDF"
+      title={compileDialogTitle(mode)}
       size={succeeded ? 'xl' : 'md'}
       className="compile-dialog"
       footer={
@@ -196,7 +233,7 @@ export function GeneratePdfDialog({
       {!startError && !queryFailed && (isWorking || succeeded) ? (
         <div className="compile-progress">
           <ol className="compile-progress__steps">
-            {COMPILE_STEPS.map((label, index) => {
+            {steps.map((label, index) => {
               const state = stepState(index);
               return (
                 <li key={label} className={`compile-step compile-step--${state}`}>
@@ -214,10 +251,17 @@ export function GeneratePdfDialog({
               );
             })}
           </ol>
+          {/* Com o PDF pronto a barra não anima: fica cheia, estática e na cor
+              de sucesso. Só há animação enquanto algo está em andamento. */}
           <div
-            className="progress-bar"
+            className={['progress-bar', succeeded ? 'progress-bar--done' : '']
+              .filter(Boolean)
+              .join(' ')}
             role="progressbar"
-            aria-valuetext={succeeded ? 'PDF pronto' : COMPILE_STEPS[step]}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={succeeded ? 100 : undefined}
+            aria-valuetext={succeeded ? 'PDF pronto' : steps[step]}
           >
             <span className="progress-bar__fill" />
           </div>

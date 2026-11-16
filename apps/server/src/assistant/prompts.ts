@@ -15,12 +15,12 @@ export interface AssistantDocumentContext {
   chapterTitle: string;
 }
 
-const LANGUAGE_NAMES: Record<DocumentLanguage, { pt: string; en: string }> = {
+export const LANGUAGE_NAMES: Record<DocumentLanguage, { pt: string; en: string }> = {
   'pt-BR': { pt: 'português do Brasil', en: 'Brazilian Portuguese' },
   en: { pt: 'inglês', en: 'English' },
 };
 
-const MODEL_NAMES: Record<TemplateId, { pt: string; en: string }> = {
+export const MODEL_NAMES: Record<TemplateId, { pt: string; en: string }> = {
   artigo: { pt: 'um artigo científico', en: 'a scientific article' },
   tcc: {
     pt: 'um trabalho de conclusão de curso (TCC)',

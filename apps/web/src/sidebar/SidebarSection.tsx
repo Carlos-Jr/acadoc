@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
+import { InfoTip } from '../ui';
 
 export interface SidebarSectionProps {
   title: string;
   icon: ReactNode;
+  /** Explicação curta, mostrada em uma dica ao lado do título. */
+  info?: string;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -14,6 +17,7 @@ export interface SidebarSectionProps {
 export function SidebarSection({
   title,
   icon,
+  info,
   action,
   children,
   className,
@@ -30,12 +34,15 @@ export function SidebarSection({
       aria-label={title}
     >
       <header className="sidebar-section__header">
-        <h2 className="sidebar-section__title">
-          <span className="sidebar-section__icon" aria-hidden="true">
-            {icon}
-          </span>
-          {title}
-        </h2>
+        <div className="sidebar-section__heading">
+          <h2 className="sidebar-section__title">
+            <span className="sidebar-section__icon" aria-hidden="true">
+              {icon}
+            </span>
+            {title}
+          </h2>
+          {info ? <InfoTip label={`Sobre ${title}`}>{info}</InfoTip> : null}
+        </div>
         {action ? <div className="sidebar-section__actions">{action}</div> : null}
       </header>
       <div className="sidebar-section__content">{children}</div>

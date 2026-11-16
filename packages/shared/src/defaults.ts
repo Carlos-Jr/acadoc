@@ -1,4 +1,11 @@
-import type { DocumentLanguage, DocumentSettings, TemplateId } from './types.js';
+import type {
+  CodeTheme,
+  DocumentLanguage,
+  DocumentSettings,
+  FooterPosition,
+  FooterSettings,
+  TemplateId,
+} from './types.js';
 
 export const TEMPLATE_LABELS: Record<TemplateId, string> = {
   artigo: 'Artigo científico',
@@ -23,6 +30,95 @@ export const DEFAULT_CHAPTERS_EN: Record<TemplateId, string[]> = {
 
 export function defaultChapters(template: TemplateId, language: DocumentLanguage = 'pt-BR'): string[] {
   return language === 'en' ? DEFAULT_CHAPTERS_EN[template] : DEFAULT_CHAPTERS[template];
+}
+
+/**
+ * Rodapé padrão: tudo desligado, de modo que um projeto que não mexa nessas
+ * opções continue com o PDF de antes. As posições iniciais seguem a ABNT
+ * (número à direita, título à esquerda e capítulo ao centro).
+ */
+export const DEFAULT_FOOTER: FooterSettings = {
+  pageNumber: { enabled: false, position: 'right' },
+  documentTitle: { enabled: false, position: 'left' },
+  sectionName: { enabled: false, position: 'center' },
+};
+
+export const FOOTER_POSITIONS: readonly FooterPosition[] = ['left', 'center', 'right'];
+
+export const FOOTER_POSITION_LABELS: Record<FooterPosition, string> = {
+  left: 'Esquerda',
+  center: 'Centro',
+  right: 'Direita',
+};
+
+/** Cópia independente do rodapé padrão (as configurações viram rascunho editável). */
+export function defaultFooter(): FooterSettings {
+  return {
+    pageNumber: { ...DEFAULT_FOOTER.pageNumber },
+    documentTitle: { ...DEFAULT_FOOTER.documentTitle },
+    sectionName: { ...DEFAULT_FOOTER.sectionName },
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function footerItem(
+  value: unknown,
+  fallback: { enabled: boolean; position: FooterPosition },
+): { enabled: boolean; position: FooterPosition } {
+  if (!isRecord(value)) return { ...fallback };
+  return {
+    enabled: typeof value.enabled === 'boolean' ? value.enabled : fallback.enabled,
+    position: FOOTER_POSITIONS.includes(value.position as FooterPosition)
+      ? (value.position as FooterPosition)
+      : fallback.position,
+  };
+}
+
+/**
+ * Completa um rodapé vindo de versões antigas (campo ausente ou parcial).
+ * Valores inválidos caem no padrão; o objeto recebido nunca é alterado.
+ */
+export function normalizeFooter(value: unknown): FooterSettings {
+  const source = isRecord(value) ? value : {};
+  return {
+    pageNumber: footerItem(source.pageNumber, DEFAULT_FOOTER.pageNumber),
+    documentTitle: footerItem(source.documentTitle, DEFAULT_FOOTER.documentTitle),
+    sectionName: footerItem(source.sectionName, DEFAULT_FOOTER.sectionName),
+  };
+}
+
+/**
+ * Temas dos blocos de código, todos para fundo claro. Os nomes, exceto `gray`,
+ * são os estilos de realce do próprio Pandoc (`--highlight-style`);
+ * `gray` é o tema de tons de cinza do Acadoc (`templates/code-gray.theme`).
+ */
+export const CODE_THEMES = [
+  'monochrome',
+  'gray',
+  'pygments',
+  'tango',
+  'kate',
+  'haddock',
+] as const satisfies readonly CodeTheme[];
+
+export const CODE_THEME_LABELS: Record<CodeTheme, string> = {
+  monochrome: 'Preto e branco',
+  gray: 'Tons de cinza',
+  pygments: 'Colorido (Pygments)',
+  tango: 'Colorido (Tango)',
+  kate: 'Colorido (Kate)',
+  haddock: 'Colorido (Haddock)',
+};
+
+/** Tema padrão: preto e branco, para o PDF não mudar para quem não mexer. */
+export const DEFAULT_CODE_THEME: CodeTheme = 'monochrome';
+
+/** Completa o tema vindo de versões antigas (campo ausente ou inválido). */
+export function normalizeCodeTheme(value: unknown): CodeTheme {
+  return CODE_THEMES.includes(value as CodeTheme) ? (value as CodeTheme) : DEFAULT_CODE_THEME;
 }
 
 export function defaultSettings(template: TemplateId, title = '', language: DocumentLanguage = 'pt-BR'): DocumentSettings {
@@ -53,6 +149,8 @@ export function defaultSettings(template: TemplateId, title = '', language: Docu
     fontSize: 12,
     lineSpacing: isArticle ? 1 : 1.5,
     paper: 'a4',
+    footer: defaultFooter(),
+    codeTheme: DEFAULT_CODE_THEME,
   };
 }
 

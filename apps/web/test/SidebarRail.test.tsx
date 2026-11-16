@@ -22,16 +22,17 @@ describe('trilho de ícones', () => {
     });
   });
 
-  it('tem cinco painéis, um assunto cada', () => {
+  it('tem um painel por assunto, incluindo Verificar', () => {
     render(<PanelRail openComments={0} onOpenHistory={() => undefined} />);
 
-    const tabs = screen.getAllByRole('button').slice(0, 5);
-    expect(tabs).toHaveLength(5);
+    const tabs = screen.getAllByRole('button').slice(0, 6);
+    expect(tabs).toHaveLength(6);
     expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual([
       'Documentos',
       'Estrutura',
       'Recursos (Imagens, referências e siglas)',
       'Comentários',
+      'Verificar (Problemas do documento)',
       'Escrita (Notas, frases e estatísticas)',
     ]);
     expect(screen.getByRole('button', { name: 'Documentos' })).toHaveAttribute('title', 'Documentos');
@@ -49,7 +50,12 @@ describe('trilho de ícones', () => {
 
     expect(document.querySelectorAll('.rail__badge')).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Documentos' })).toBeInTheDocument();
-    for (const label of ['Estrutura', 'Comentários', 'Escrita (Notas, frases e estatísticas)']) {
+    for (const label of [
+      'Estrutura',
+      'Comentários',
+      'Verificar (Problemas do documento)',
+      'Escrita (Notas, frases e estatísticas)',
+    ]) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
   });
@@ -68,16 +74,49 @@ describe('trilho de ícones', () => {
     expect(screen.getByRole('button', { name: /^Recursos/ })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('dispara o histórico e alterna o modo foco', async () => {
+  it('dispara o histórico, marca o botão ativo e recolhe ao clicar de novo', async () => {
     const user = userEvent.setup();
-    const onOpenHistory = vi.fn();
+    const onOpenHistory = vi.fn(() => useUiStore.setState({ activePanel: 'history', collapsed: false }));
     render(<PanelRail openComments={0} onOpenHistory={onOpenHistory} />);
 
-    await user.click(screen.getByRole('button', { name: 'Histórico do projeto' }));
+    const historyButton = screen.getByRole('button', { name: 'Histórico do projeto' });
+    expect(historyButton).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(historyButton);
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
+    expect(historyButton).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(historyButton);
+    expect(onOpenHistory).toHaveBeenCalledTimes(1);
+    expect(useUiStore.getState().collapsed).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Modo foco (Ctrl+Shift+F)' }));
     expect(useUiStore.getState().focusMode).toBe(true);
+  });
+
+  it('abre o painel Verificar pelo trilho', async () => {
+    const user = userEvent.setup();
+    render(<PanelRail openComments={0} onOpenHistory={() => undefined} />);
+
+    await user.click(screen.getByRole('button', { name: /^Verificar/ }));
+    expect(useUiStore.getState().activePanel).toBe('review');
+    expect(useUiStore.getState().collapsed).toBe(false);
+  });
+
+  it('só mostra o Assistente quando ele está disponível', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PanelRail openComments={0} onOpenHistory={() => undefined} />);
+
+    expect(screen.queryByRole('button', { name: /^Assistente/ })).not.toBeInTheDocument();
+
+    rerender(<PanelRail openComments={0} onOpenHistory={() => undefined} showAssistant />);
+
+    const assistant = screen.getByRole('button', {
+      name: 'Assistente (Chat com ferramentas no capítulo aberto)',
+    });
+    await user.click(assistant);
+    expect(useUiStore.getState().activePanel).toBe('assistant');
+    expect(useUiStore.getState().collapsed).toBe(false);
   });
 });
 

@@ -1,14 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { ChapterContent, ChapterSummary } from '@acadoc/shared';
-import { Check, Copy, Image as ImageIcon, LayoutList, Sigma, Table2 } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useToast } from '../ui';
 import type { ChapterCounts } from '../editor/numbering';
 import { REFERENCE_DRAG_TYPE, requestScrollTo } from './events';
 import {
   buildOutline,
-  buildOutlineElements,
   computeChapterNumbers,
-  type OutlineElement,
   type OutlineHeading,
 } from './outline';
 
@@ -17,32 +15,18 @@ export interface OutlinePanelProps {
   activeChapterId: string | null;
   /** Conteúdo de cada capítulo incluído no PDF (o aberto com o documento vivo). */
   contents: Map<string, ChapterContent>;
-  /** Quantidade de elementos numerados antes de cada capítulo. */
-  offsets: Map<string, ChapterCounts>;
+  /**
+   * Quantidade de elementos numerados antes de cada capítulo.
+   * Mantido para os chamadores existentes; a Estrutura mostra só títulos.
+   */
+  offsets?: Map<string, ChapterCounts>;
 }
-
-const ELEMENT_LABELS: Record<OutlineElement['kind'], string> = {
-  figure: 'Figura',
-  table: 'Tabela',
-  chart: 'Quadro',
-  equation: 'Equação',
-};
-
-const ZERO: ChapterCounts = { figure: 0, table: 0, chart: 0, equation: 0 };
 
 const KIND_ORDER: Record<ChapterSummary['kind'], number> = { chapter: 0, appendix: 1, annex: 2 };
-
-function elementIcon(kind: OutlineElement['kind']) {
-  if (kind === 'table') return <Table2 size={15} aria-hidden="true" />;
-  if (kind === 'chart') return <LayoutList size={15} aria-hidden="true" />;
-  if (kind === 'equation') return <Sigma size={15} aria-hidden="true" />;
-  return <ImageIcon size={15} aria-hidden="true" />;
-}
 
 interface ChapterOutline {
   chapter: ChapterSummary;
   headings: OutlineHeading[];
-  elements: OutlineElement[];
 }
 
 /** Abre o ponto pedido: rola no capítulo aberto ou abre outro capítulo e rola até o alvo. */
@@ -56,9 +40,9 @@ function goTo(chapterId: string, activeChapterId: string | null, label: string |
 
 /**
  * Estrutura de todo o documento que vai para o PDF, na ordem de leitura
- * (capítulos, apêndices, anexos): títulos numerados e figuras/tabelas/equações.
+ * (capítulos, apêndices, anexos): só os títulos numerados.
  */
-export function OutlinePanel({ chapters, activeChapterId, contents, offsets }: OutlinePanelProps) {
+export function OutlinePanel({ chapters, activeChapterId, contents }: OutlinePanelProps) {
   const toast = useToast();
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -76,13 +60,11 @@ export function OutlinePanel({ chapters, activeChapterId, contents, offsets }: O
       return {
         chapter,
         headings: buildOutline(content, prefix),
-        elements: buildOutlineElements(content, offsets.get(chapter.id) ?? ZERO),
       };
     });
-  }, [chapters, contents, chapterNumbers, offsets]);
+  }, [chapters, contents, chapterNumbers]);
 
   const hasHeadings = outline.some((item) => item.headings.length > 0);
-  const hasElements = outline.some((item) => item.elements.length > 0);
 
   const copy = async (text: string) => {
     try {
@@ -159,43 +141,6 @@ export function OutlinePanel({ chapters, activeChapterId, contents, offsets }: O
                       onClick={() => void copy(reference)}
                     >
                       {copied === reference ? <Check size={14} /> : <Copy size={14} />}
-                    </button>
-                  </li>
-                );
-              }),
-            )}
-          </ul>
-        )}
-      </div>
-
-      <div className="panel-section">
-        <p className="panel-group-label">Figuras, tabelas e equações</p>
-        {!hasElements ? (
-          <p className="panel-empty">Nenhuma figura, tabela ou equação numerada no documento.</p>
-        ) : (
-          <ul className="outline-list" aria-label="Elementos numerados do documento">
-            {outline.flatMap(({ chapter, elements }) =>
-              elements.map((element) => {
-                const label = `${ELEMENT_LABELS[element.kind]} ${element.number}`;
-                return (
-                  <li
-                    key={`${chapter.id}-${element.label}-${element.number}`}
-                    className={['outline-item', chapter.id === activeChapterId ? 'outline-item--active' : '']
-                      .filter(Boolean)
-                      .join(' ')}
-                  >
-                    <button
-                      type="button"
-                      className="outline-item__button"
-                      aria-label={`Ir para ${label}`}
-                      title={element.caption ? `${label} — ${element.caption}` : label}
-                      onClick={() => goTo(chapter.id, activeChapterId, element.label, element.pos)}
-                    >
-                      <span className="outline-item__icon">{elementIcon(element.kind)}</span>
-                      <span className="outline-item__text">
-                        <strong>{label}</strong>
-                        {element.caption ? ` — ${element.caption}` : ''}
-                      </span>
                     </button>
                   </li>
                 );

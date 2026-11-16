@@ -2,13 +2,20 @@ import { useMemo } from 'react';
 import type {
   BibEntry,
   ChapterContent,
+  ChapterLock,
   ChapterSummary,
   CitationStyle,
   Comment,
   ImageAsset,
+  PresenceUser,
 } from '@acadoc/shared';
 import { useProjectData } from '../editor/projectStore';
+import { HistoryPanel } from '../history';
+import { ReviewPanel } from '../review';
 import { Tabs } from '../ui';
+import { useAcronyms } from '../api/acronyms';
+import { useAssistantStatus } from '../assistant/status';
+import { AssistantChatPanel } from '../assistant/chat/AssistantChatPanel';
 import { AcronymsPanel } from './AcronymsPanel';
 import { BibliographyPanel } from './BibliographyPanel';
 import { CommentsPanel } from './CommentsPanel';
@@ -25,10 +32,25 @@ import {
   WRITING_TABS,
   isPanelVisible,
   useUiStore,
+  type PanelId,
   type ResourceTab,
   type WritingTab,
 } from './uiStore';
 import { NotesPanel, PhrasesPanel, StatsPanel } from './WritingPanels';
+
+/**
+ * Explicação curta de cada painel, mostrada em uma dica ao lado do título.
+ * O que é óbvio pelo próprio conteúdo não ganha dica.
+ */
+const PANEL_INFO: Partial<Record<PanelId, string>> = {
+  documents: 'Capítulos, apêndices e anexos do projeto, na ordem do PDF.',
+  structure: 'Títulos numerados dos capítulos incluídos no PDF.',
+  resources: 'Imagens, referências e siglas do projeto.',
+  comments: 'Comentários do capítulo aberto.',
+  review: 'Conferimos rótulos, citações, figuras e configurações antes de gerar o PDF.',
+  writing: 'Notas privadas, banco de frases e estatísticas de escrita.',
+  history: 'Pontos salvos enquanto você escreve; os pontos nomeados não são removidos automaticamente.',
+};
 
 export interface SidebarProps {
   projectId: string;
@@ -47,15 +69,20 @@ export interface SidebarProps {
   canWrite: boolean;
   canModerate: boolean;
   onOpenHistory: (chapterId: string | null) => void;
+  /** Outras pessoas com a página do projeto aberta. */
+  presence?: PresenceUser[];
+  /** Bloqueios de escrita válidos (de outras sessões). */
+  locks?: ChapterLock[];
 }
 
 /**
  * Barra lateral do editor: trilho de ícones + painel ativo.
  *
- * São cinco painéis: Documentos, Estrutura, Recursos (Imagens · Referências ·
- * Siglas), Comentários e Escrita (Notas · Frases · Estatísticas). O painel
- * ativo, a aba lembrada, a largura e o recolhimento vêm da store de interface,
- * então o estado sobrevive a recarregamentos e ao modo foco.
+ * Painéis: Documentos, Estrutura, Recursos (Imagens · Referências · Siglas),
+ * Comentários, Assistente, Verificar documento, Escrita (Notas · Frases ·
+ * Estatísticas) e Histórico do projeto. O painel ativo, a aba lembrada, a
+ * largura e o recolhimento vêm da store de interface, então o estado sobrevive
+ * a recarregamentos e ao modo foco.
  */
 export function Sidebar({
   projectId,
@@ -73,6 +100,8 @@ export function Sidebar({
   canWrite,
   canModerate,
   onOpenHistory,
+  presence,
+  locks,
 }: SidebarProps) {
   const activePanel = useUiStore((state) => state.activePanel);
   const collapsed = useUiStore((state) => state.collapsed);
@@ -82,14 +111,19 @@ export function Sidebar({
   const setWritingTab = useUiStore((state) => state.setWritingTab);
   const offsets = useProjectData((state) => state.chapterOffsets);
   const chapterContents = useProjectChapterContents(projectId, chapters, activeChapterId, activeContent);
+  const assistantStatus = useAssistantStatus();
+  const acronymsQuery = useAcronyms(projectId);
 
   const openComments = useMemo(
     () => comments.filter((comment) => !comment.resolved).length,
     [comments],
   );
 
-  const visible = isPanelVisible({ activePanel, collapsed });
-  const title = activePanel ? PANEL_TITLES[activePanel] : 'Painéis';
+  // O Assistente só existe para quem escreve e quando o servidor o habilita.
+  const showAssistant = assistantStatus.enabled && canWrite;
+  const effectivePanel = activePanel === 'assistant' && !showAssistant ? null : activePanel;
+  const visible = isPanelVisible({ activePanel: effectivePanel, collapsed });
+  const title = effectivePanel ? PANEL_TITLES[effectivePanel] : 'Painéis';
 
   const resourceContent = (tab: ResourceTab) => {
     switch (tab) {
@@ -127,7 +161,7 @@ export function Sidebar({
   };
 
   const panelContent = () => {
-    switch (activePanel) {
+    switch (effectivePanel) {
       case 'documents':
         return (
           <DocumentsPanel
@@ -138,6 +172,8 @@ export function Sidebar({
             wordCounts={usage.words}
             canWrite={canWrite}
             onOpenHistory={onOpenHistory}
+            presence={presence}
+            locks={locks}
           />
         );
       case 'structure':
@@ -172,6 +208,16 @@ export function Sidebar({
             canModerate={canModerate}
           />
         );
+      case 'review':
+        return <ReviewPanel projectId={projectId} />;
+      case 'assistant':
+        return (
+          <AssistantChatPanel
+            projectId={projectId}
+            bibliography={bibliography}
+            acronyms={acronymsQuery.data ?? []}
+          />
+        );
       case 'writing':
         return (
           <>
@@ -185,18 +231,28 @@ export function Sidebar({
             {writingContent(writingTab)}
           </>
         );
+      case 'history':
+        return <HistoryPanel />;
       default:
         return null;
     }
   };
+
+  // Painéis que ocupam a altura toda e rolam por dentro.
+  const fill = effectivePanel === 'history' || effectivePanel === 'review' || effectivePanel === 'assistant';
 
   return (
     <div className="workspace-sidebar">
       <PanelRail
         openComments={openComments}
         onOpenHistory={() => onOpenHistory(activeChapterId)}
+        showAssistant={showAssistant}
       />
-      {visible ? <SidebarPanel title={title}>{panelContent()}</SidebarPanel> : null}
+      {visible ? (
+        <SidebarPanel title={title} info={effectivePanel ? PANEL_INFO[effectivePanel] : undefined} fill={fill}>
+          {panelContent()}
+        </SidebarPanel>
+      ) : null}
     </div>
   );
 }

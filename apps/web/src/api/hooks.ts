@@ -11,6 +11,7 @@ import type {
 import { authApi, bibApi, chaptersApi, compileApi, imagesApi, projectsApi, usersApi } from './client';
 import { queryKeys } from './keys';
 import { useProjectData } from '../editor/projectStore';
+import { clearAssistantChats } from '../assistant/chat/store';
 import { resetUiPreferences } from '../sidebar/uiStore';
 
 // --- Autenticação ---------------------------------------------------------
@@ -41,6 +42,7 @@ export function useLogout() {
     onSuccess: () => {
       client.clear();
       useProjectData.getState().clear();
+      clearAssistantChats();
       resetUiPreferences();
     },
   });
@@ -309,7 +311,8 @@ export function useImportBibtex(projectId: string) {
 
 export function useStartCompile(projectId: string) {
   return useMutation({
-    mutationFn: () => compileApi.start(projectId).then((result) => result.job),
+    mutationFn: (mode: 'full' | 'draft' = 'full') =>
+      compileApi.start(projectId, mode).then((result) => result.job),
   });
 }
 

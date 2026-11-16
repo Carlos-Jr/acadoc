@@ -22,7 +22,8 @@ export type SettingsTabId =
   | 'elementos'
   | 'pretextuais'
   | 'arquivos'
-  | 'formatacao';
+  | 'formatacao'
+  | 'rodape';
 
 export type RequiredFieldKey =
   | 'title'

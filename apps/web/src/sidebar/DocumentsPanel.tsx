@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ChapterKind, ChapterSummary } from '@acadoc/shared';
+import type { ChapterKind, ChapterLock, ChapterSummary, PresenceUser } from '@acadoc/shared';
 import {
   Check,
   EyeOff,
@@ -7,6 +7,7 @@ import {
   FileText,
   GripVertical,
   History,
+  Lock,
   MoreHorizontal,
   Paperclip,
   Pencil,
@@ -21,6 +22,7 @@ import {
   useReorderChapters,
   useUpdateChapter,
 } from '../api/hooks';
+import { presenceInChapter, presenceInitials } from '../presence';
 import {
   Button,
   ConfirmDialog,
@@ -64,6 +66,10 @@ export interface DocumentsPanelProps {
   wordCounts: Map<string, number>;
   canWrite: boolean;
   onOpenHistory: (chapterId: string | null) => void;
+  /** Outras pessoas no projeto: avatares ao lado do capítulo em que estão. */
+  presence?: PresenceUser[];
+  /** Bloqueios de escrita válidos (cadeado no capítulo). */
+  locks?: ChapterLock[];
 }
 
 function kindIcon(kind: ChapterKind) {
@@ -80,6 +86,8 @@ export function DocumentsPanel({
   wordCounts,
   canWrite,
   onOpenHistory,
+  presence = [],
+  locks = [],
 }: DocumentsPanelProps) {
   const createChapter = useCreateChapterOfKind(projectId);
   const updateChapter = useUpdateChapter(projectId);
@@ -260,6 +268,8 @@ export function DocumentsPanel({
                   const goal = chapter.wordGoal ?? 0;
                   const ratio = goal > 0 ? Math.min(1, words / goal) : 0;
                   const optionsLabel = `Opções de ${chapter.title}`;
+                  const here = presenceInChapter(presence, chapter.id);
+                  const lock = locks.find((item) => item.chapterId === chapter.id) ?? null;
                   return (
                     <li
                       key={chapter.id}
@@ -330,6 +340,40 @@ export function DocumentsPanel({
                           <EyeOff size={14} aria-label="Excluído do PDF" className="panel-item__badge" />
                         ) : null}
                       </button>
+
+                      {here.length > 0 || lock ? (
+                        <span className="doc-item__presence">
+                          {lock ? (
+                            <Lock
+                              size={13}
+                              className="doc-item__lock"
+                              aria-label={`${lock.displayName} está editando este capítulo`}
+                            />
+                          ) : null}
+                          {here.slice(0, 2).map((user) => (
+                            <span
+                              key={user.sessionKey}
+                              className="presence-avatar presence-avatar--xs"
+                              style={{ background: user.color }}
+                              title={`${user.displayName} está neste capítulo`}
+                              aria-label={`${user.displayName} está neste capítulo`}
+                            >
+                              {presenceInitials(user.displayName)}
+                            </span>
+                          ))}
+                          {here.length > 2 ? (
+                            <span
+                              className="presence-avatar presence-avatar--xs presence-avatar--more"
+                              title={here
+                                .slice(2)
+                                .map((user) => user.displayName)
+                                .join(', ')}
+                            >
+                              +{here.length - 2}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : null}
 
                       <Popover
                         align="end"
@@ -521,7 +565,7 @@ export function DocumentsPanel({
         open={goalTarget !== null}
         onClose={() => setGoalTarget(null)}
         title="Meta de palavras"
-        description={`Defina quantas palavras você quer escrever em “${goalTarget?.title ?? ''}”. A barra de progresso aparece sob o documento.`}
+        info="A barra de progresso aparece sob o documento."
         size="sm"
         footer={
           <>

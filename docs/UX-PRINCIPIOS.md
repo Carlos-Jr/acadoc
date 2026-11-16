@@ -20,7 +20,9 @@ texto. Nenhuma funcionalidade deve disputar a atenção de quem escreve.
      documento", "Gerar PDF", menu "⋯" (Histórico, Compartilhar, Verificar documento, Exportar) e
      o usuário.
    - Barra de ferramentas (uma linha): estilo do parágrafo, negrito, itálico, sublinhado, listas,
-     alinhamento, "+ Inserir" (menu com todos os elementos acadêmicos) e "Buscar comando… Ctrl+K".
+     alinhamento, atalhos de Figura, Tabela, Quadro e Equação, menu "+" (com os demais elementos
+     acadêmicos) e "Buscar comando… Ctrl+K". Em barras estreitas os quatro atalhos recolhem para
+     dentro do menu "+".
    - Trilho lateral (5 itens): Documentos, Estrutura, Recursos (Imagens · Referências · Siglas),
      Comentários, Escrita (Notas · Frases · Estatísticas). Embaixo: Histórico e Modo foco.
 5. **Descoberta progressiva.** Atalhos aparecem nos menus e na paleta; dicas aparecem uma vez e

@@ -226,7 +226,7 @@ export function DoiDialog({
       open={open}
       onClose={onClose}
       title="Adicionar por DOI"
-      description="Cole um DOI por linha. O Acadoc consulta o Crossref e mostra os dados antes de salvar."
+      info="Cole um DOI por linha. O Acadoc consulta o Crossref e mostra os dados antes de salvar."
       size="lg"
       footer={
         <>

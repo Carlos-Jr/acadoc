@@ -1,0 +1,14 @@
+# Amostra do "PDF rápido (rascunho)": template rascunho.latex, classe article.
+title: Verificação do PDF rápido (rascunho)
+subtitle: Documento de exemplo
+authors:
+  - Ana Silva
+  - Bruno Souza
+fontsize: 11
+paper: a4
+draftLabel: Rascunho
+reference-section-title: Referências
+codeBlocks: true
+
+# Quadro (o rascunho usa o float próprio, com numeração contínua)
+chartName: Quadro

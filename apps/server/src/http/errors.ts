@@ -37,6 +37,11 @@ export function conflictError(code: string, message: string): HttpError {
   return new HttpError(409, code, message);
 }
 
+/** 423: o capítulo está bloqueado por outra sessão de edição. */
+export function lockedError(message: string): HttpError {
+  return new HttpError(423, 'locked', message);
+}
+
 export function tooManyRequestsError(message: string): HttpError {
   return new HttpError(429, 'rate_limited', message);
 }

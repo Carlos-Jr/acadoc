@@ -6,7 +6,8 @@
  * fonte da verdade (nome, afiliação e e-mail) e `authors` reflete os nomes.
  */
 import type { AcademicInfo, AuthorDetail, DocumentSettings } from '@acadoc/shared';
-import { defaultSettings } from '@acadoc/shared';
+import { defaultSettings, normalizeFooter } from '@acadoc/shared';
+import { normalizeCodeTheme } from '../../lib/codeThemes';
 
 export function cloneSettings(settings: DocumentSettings): DocumentSettings {
   return JSON.parse(JSON.stringify(settings)) as DocumentSettings;
@@ -37,6 +38,9 @@ export function prepareDraft(settings: DocumentSettings): DocumentSettings {
   draft.info = { ...defaults.info, ...draft.info };
   draft.elements = { ...defaults.elements, ...(draft.elements ?? {}) };
   draft.pretextual = { ...defaults.pretextual, ...(draft.pretextual ?? {}) };
+  draft.footer = normalizeFooter(draft.footer);
+  // Projetos antigos não têm o tema dos blocos de código: vale o padrão.
+  draft.codeTheme = normalizeCodeTheme(draft.codeTheme);
   draft.info.authorDetails = normalizeAuthorDetails(draft.info);
   draft.info.authors = draft.info.authorDetails.map((detail) => detail.name);
   // O estilo APA deixou de ser oferecido; documentos antigos passam a usar ABNT.

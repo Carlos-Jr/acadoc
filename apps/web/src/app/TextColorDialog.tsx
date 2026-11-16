@@ -76,7 +76,6 @@ export function TextColorDialog() {
       open={request !== null}
       onClose={close}
       title={request?.mode === 'color' ? 'Cor do texto' : 'Realce'}
-      description="A cor vale para o trecho selecionado."
       size="sm"
       footer={
         <button type="button" className="btn btn--ghost btn--md" onClick={() => apply(null)}>

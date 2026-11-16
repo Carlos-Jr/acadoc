@@ -1,16 +1,17 @@
 /**
- * Menu "+ Inserir" da barra de ferramentas.
+ * Inserção de elementos acadêmicos na barra de ferramentas.
  *
- * A lista vem do registro único de comandos: o grupo "Inserir" (figura,
- * tabela, equação, equação em linha, citação, referência cruzada, nota de
- * rodapé, sigla…). Assim o menu da barra, o menu "/" do texto e a paleta
- * mostram os mesmos elementos, com o mesmo nome e a mesma descrição.
+ * Quatro elementos têm botão próprio na barra (figura, tabela, quadro e
+ * equação); o botão "+" guarda o restante. Os dois caminhos leem o registro
+ * único de comandos: o menu da barra, o menu "/" do texto e a paleta mostram
+ * os mesmos elementos, com o mesmo nome e a mesma descrição — e executam a
+ * mesma ação.
  */
 import { useMemo } from 'react';
 import type { Editor } from '@tiptap/core';
-import { ChevronDown, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { EMPTY_COMMAND_CONTEXT, useCommandRegistry } from '../commands/registry';
-import type { Command } from '../commands/types';
+import type { Command, CommandContext } from '../commands/types';
 import { Menu, Popover } from '../ui';
 
 /**
@@ -28,51 +29,173 @@ const ACCESSIBLE_NAMES: Record<string, string> = {
   footnote: 'Inserir nota de rodapé',
   acronym: 'Inserir sigla',
   separator: 'Inserir separador',
+  codeBlock: 'Inserir bloco de código',
 };
 
 export function insertAriaLabel(id: string): string {
   return ACCESSIBLE_NAMES[id] ?? `Inserir ${id}`;
 }
 
-export interface InsertMenuProps {
+/**
+ * Elementos com botão próprio na barra, na ordem em que aparecem.
+ * Eles não se repetem no menu "+".
+ */
+export const INSERT_SHORTCUT_IDS = ['figure', 'table', 'chart', 'equation'] as const;
+
+export type InsertShortcutId = (typeof INSERT_SHORTCUT_IDS)[number];
+
+/**
+ * Folga (px) que precisa sobrar para os quatro atalhos voltarem depois de
+ * recolhidos.
+ *
+ * A decisão compara a largura real dos itens com o espaço disponível (ver
+ * `shouldShowInsertShortcuts`). Como recolher libera espaço, uma histerese
+ * evita o vaivém quando a barra para exatamente na medida: para sair, basta
+ * deixar de caber; para voltar, é preciso caber com esta folga.
+ */
+export const INSERT_SHORTCUTS_HYSTERESIS = 16;
+
+export interface InsertShortcutsFit {
+  /** Os quatro atalhos estão visíveis agora. */
+  shown: boolean;
+  /** Largura livre para o conteúdo da barra (já sem o preenchimento lateral). */
+  availableWidth: number;
+  /** Largura ocupada pelos demais itens da barra, sem os quatro atalhos. */
+  fixedWidth: number;
+  /** Largura que os quatro atalhos acrescentam, com o espaço entre os itens. */
+  shortcutsWidth: number;
+}
+
+/**
+ * Decide se os quatro atalhos de inserção cabem na barra.
+ *
+ * Com os atalhos visíveis, eles só recolhem quando a largura necessária passa
+ * do espaço disponível; recolhidos, só voltam quando sobra a folga da
+ * histerese. Sem medida (largura zero, antes do primeiro cálculo), o estado
+ * atual é mantido.
+ */
+export function shouldShowInsertShortcuts(
+  fit: InsertShortcutsFit,
+  hysteresis = INSERT_SHORTCUTS_HYSTERESIS,
+): boolean {
+  const { shown, availableWidth, fixedWidth, shortcutsWidth } = fit;
+  if (availableWidth <= 0) return shown;
+
+  const required = fixedWidth + shortcutsWidth;
+  return shown ? availableWidth >= required : availableWidth >= required + hysteresis;
+}
+
+/** Contexto dos comandos: o mesmo publicado pela página, com o editor aberto. */
+function useInsertContext(editor: Editor): CommandContext {
+  return useMemo(() => ({ ...EMPTY_COMMAND_CONTEXT, editor }), [editor]);
+}
+
+/** Executa o comando do registro e ignora rejeições: o erro já aparece na interface. */
+export function runInsertCommand(command: Command, context: CommandContext): void {
+  void Promise.resolve(command.run(context)).catch(() => undefined);
+}
+
+/** Dica do botão de ícone: nome do elemento e, quando existe, o atalho. */
+function insertTooltip(command: Command): string {
+  return command.shortcut ? `${command.title} (${command.shortcut})` : command.title;
+}
+
+export interface InsertShortcutsProps {
   editor: Editor;
 }
 
-/** Gatilho "+ Inserir" e o menu com ícone, nome e descrição de cada elemento. */
-export function InsertMenu({ editor }: InsertMenuProps) {
-  const context = useMemo(
-    () => ({ ...EMPTY_COMMAND_CONTEXT, editor }),
-    [editor],
+/**
+ * Botões diretos de figura, tabela, quadro e equação.
+ *
+ * Cada botão executa exatamente o comando do registro que o menu e a paleta
+ * usam. Quando o comando não está disponível no contexto (editor somente
+ * leitura, por exemplo), o botão aparece desabilitado — a posição na barra não
+ * muda e o usuário vê que o recurso existe.
+ */
+export function InsertShortcuts({ editor }: InsertShortcutsProps) {
+  const context = useInsertContext(editor);
+  // `null` resolve o registro sem filtrar a disponibilidade: assim os quatro
+  // botões continuam no lugar, desabilitados, quando não podem ser usados.
+  const commands = useCommandRegistry(null);
+  const byId = new Map(
+    commands
+      .filter((command) => command.group === 'Inserir')
+      .map((command) => [command.id, command]),
   );
-  const commands = useCommandRegistry(context).filter((command) => command.group === 'Inserir');
 
-  const run = (command: Command) => {
-    void Promise.resolve(command.run(context)).catch(() => undefined);
-  };
+  return (
+    <div className="toolbar__insert-group" role="group" aria-label="Inserir elemento acadêmico">
+      {INSERT_SHORTCUT_IDS.map((id) => {
+        const command = byId.get(id);
+        if (!command) return null;
+        const Icon = command.icon;
+        const disabled = command.isAvailable ? !command.isAvailable(context) : false;
+        return (
+          <button
+            key={id}
+            type="button"
+            className="toolbar__button"
+            aria-label={insertAriaLabel(id)}
+            title={insertTooltip(command)}
+            disabled={disabled}
+            onClick={() => runInsertCommand(command, context)}
+          >
+            {Icon ? <Icon size={18} /> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export interface InsertMenuProps {
+  editor: Editor;
+  /**
+   * Em barras estreitas os atalhos recolhem para dentro do menu. O menu continua
+   * sendo a única lista de inserção, sem duplicar itens.
+   */
+  compact?: boolean;
+}
+
+/** Gatilho "+" e o menu com ícone, nome e descrição de cada elemento. */
+export function InsertMenu({ editor, compact = false }: InsertMenuProps) {
+  const context = useInsertContext(editor);
+  const available = useCommandRegistry(context).filter((command) => command.group === 'Inserir');
+
+  const items = useMemo(() => {
+    const shortcuts = INSERT_SHORTCUT_IDS.map((id) =>
+      available.find((command) => command.id === id),
+    ).filter((command): command is Command => command !== undefined);
+    const rest = available.filter(
+      (command) => !(INSERT_SHORTCUT_IDS as readonly string[]).includes(command.id),
+    );
+    return compact ? [...shortcuts, ...rest] : rest;
+  }, [available, compact]);
 
   return (
     <Popover
-      ariaLabel="Inserir"
+      ariaLabel="Mais inserções"
       trigger={(props) => (
         <button
           type="button"
-          className="toolbar__insert"
-          aria-label="Inserir"
-          title="Inserir elemento acadêmico"
+          className="toolbar__button"
+          aria-label="Mais inserções"
+          title="Mais inserções"
           {...props}
         >
-          <Plus size={17} />
-          <span className="toolbar__insert-label">Inserir</span>
-          <ChevronDown size={12} />
+          <Plus size={18} />
         </button>
       )}
     >
       {(close) => (
-        <Menu label="Inserir" className="menu--rich">
-          {commands.length === 0 ? (
+        <Menu
+          label={compact ? 'Inserir' : 'Mais inserções'}
+          className="menu--rich"
+        >
+          {items.length === 0 ? (
             <p className="menu__caption">Nenhum elemento disponível neste capítulo.</p>
           ) : null}
-          {commands.map((command) => {
+          {items.map((command) => {
             const Icon = command.icon;
             return (
               <button
@@ -84,7 +207,7 @@ export function InsertMenu({ editor }: InsertMenuProps) {
                 title={command.description}
                 onClick={() => {
                   close();
-                  run(command);
+                  runInsertCommand(command, context);
                 }}
               >
                 <span className="menu__icon">{Icon ? <Icon size={16} /> : null}</span>

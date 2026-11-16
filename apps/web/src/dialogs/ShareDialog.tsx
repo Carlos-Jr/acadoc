@@ -76,7 +76,6 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
       open={open}
       onClose={onClose}
       title="Compartilhar projeto"
-      description="Convide seu orientador para revisar e comentar o texto."
       size="md"
       footer={
         <Button variant="primary" onClick={onClose}>

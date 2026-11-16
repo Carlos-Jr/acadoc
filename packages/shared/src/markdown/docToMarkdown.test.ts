@@ -111,6 +111,59 @@ describe('docToMarkdown — marcas', () => {
     expect(docToMarkdown(content, context())).toBe('~~riscado~~ ^2^ ~2~');
   });
 
+  it('deixa espaços das bordas fora dos delimitadores de ênfase', () => {
+    const italic: DocMark[] = [{ type: 'italic' }];
+    const content = doc(
+      paragraph(
+        text('presentes no'),
+        text(' underflow ', italic),
+        text('retornam, enquanto o'),
+        text(' overflow', italic),
+        text(', e '),
+        text('Ferramentas ', [{ type: 'bold' }]),
+        text('fim'),
+      ),
+    );
+    expect(docToMarkdown(content, context())).toBe(
+      'presentes no *underflow* retornam, enquanto o *overflow*, e **Ferramentas** fim',
+    );
+  });
+
+  it('não envolve trecho formado só por espaços', () => {
+    const content = doc(paragraph(text('a'), text(' ', [{ type: 'bold' }]), text('b')));
+    expect(docToMarkdown(content, context())).toBe('a b');
+  });
+
+  it('agrupa trechos vizinhos que compartilham uma marca', () => {
+    const bold: DocMark = { type: 'bold' };
+    const italic: DocMark = { type: 'italic' };
+    const content = doc(
+      paragraph(text('a', [bold, italic]), text('b', [bold]), text(' c', [italic]), text('d', [italic, bold])),
+    );
+    expect(docToMarkdown(content, context())).toBe('***a*b** *c**d***');
+  });
+
+  it('agrupa trechos do mesmo link e separa links diferentes', () => {
+    const link = (href: string): DocMark => ({ type: 'link', attrs: { href } });
+    const content = doc(
+      paragraph(
+        text('um ', [link('https://a.com')]),
+        text('dois', [link('https://a.com'), { type: 'bold' }]),
+        text('três', [link('https://b.com')]),
+      ),
+    );
+    expect(docToMarkdown(content, context())).toBe(
+      '[um **dois**](https://a.com)[três](https://b.com)',
+    );
+  });
+
+  it('escapa espaços em sobrescrito e subscrito', () => {
+    const content = doc(
+      paragraph(text('x'), text('a b', [{ type: 'superscript' }]), text('y'), text('c d ', [{ type: 'subscript' }]), text('z')),
+    );
+    expect(docToMarkdown(content, context())).toBe('x^a\\ b^y~c\\ d~ z');
+  });
+
   it('converte link com negrito', () => {
     const content = doc(
       paragraph(text('site', [
@@ -209,11 +262,103 @@ describe('docToMarkdown — listas e blocos', () => {
   it('converte bloco de código com linguagem', () => {
     const content = doc({
       type: 'codeBlock',
-      attrs: { language: 'python' },
+      attrs: { language: 'python', lineNumbers: false },
       content: [text('print("olá")')],
     });
 
-    expect(docToMarkdown(content, context())).toBe('```python\nprint("olá")\n```');
+    expect(docToMarkdown(content, context())).toBe('```{.python}\nprint("olá")\n```');
+  });
+
+  it('numera as linhas com .numberLines', () => {
+    const content = doc({
+      type: 'codeBlock',
+      attrs: { language: 'sql', lineNumbers: true },
+      content: [text('SELECT 1;')],
+    });
+
+    expect(docToMarkdown(content, context())).toBe('```{.sql .numberLines}\nSELECT 1;\n```');
+  });
+
+  it('usa a classe neutra quando a linguagem não está na lista', () => {
+    const content = doc({
+      type: 'codeBlock',
+      attrs: { language: 'cobol', lineNumbers: false },
+      content: [text('DISPLAY "OI".')],
+    });
+
+    // A classe neutra não é sintaxe do skylighting: o Pandoc não colore nada,
+    // mas mantém o bloco destacado (fundo, fonte menor, quebra e numeração).
+    expect(docToMarkdown(content, context())).toBe(
+      '```{.acadoc-plain}\nDISPLAY "OI".\n```',
+    );
+  });
+
+  it('mantém o visual dos demais blocos no bloco sem linguagem', () => {
+    const content = doc({
+      type: 'codeBlock',
+      attrs: { language: null, lineNumbers: true },
+      content: [text('saída do programa'), text('\n'), text('fim')],
+    });
+
+    expect(docToMarkdown(content, context())).toBe(
+      '```{.acadoc-plain .numberLines}\nsaída do programa\nfim\n```',
+    );
+  });
+
+  it('usa a cerca mais longa que qualquer sequência de crases do código', () => {
+    const content = doc({
+      type: 'codeBlock',
+      attrs: { language: 'javascript', lineNumbers: true },
+      content: [text('const texto = "```";\nconst outro = "````";')],
+    });
+
+    expect(docToMarkdown(content, context())).toBe(
+      '`````{.javascript .numberLines}\nconst texto = "```";\nconst outro = "````";\n`````',
+    );
+  });
+
+  it('mantém o conteúdo literal, sem escapes de Markdown', () => {
+    const content = doc({
+      type: 'codeBlock',
+      attrs: { language: 'python', lineNumbers: false },
+      content: [text('# *não* é [markdown] $nem \\escape\\ @aqui')],
+    });
+
+    expect(docToMarkdown(content, context())).toBe(
+      '```{.python}\n# *não* é [markdown] $nem \\escape\\ @aqui\n```',
+    );
+  });
+
+  it('normaliza a caixa da linguagem para o id da lista', () => {
+    const content = doc({
+      type: 'codeBlock',
+      attrs: { language: 'C++', lineNumbers: false },
+      content: [text('int main() { return 0; }')],
+    });
+
+    expect(docToMarkdown(content, context())).toBe('```{.cpp}\nint main() { return 0; }\n```');
+  });
+
+  it('converte quebras de linha e linhas em branco do bloco', () => {
+    const content = doc({
+      type: 'codeBlock',
+      attrs: { language: 'bash', lineNumbers: false },
+      content: [text('echo um'), { type: 'hardBreak' }, text('echo dois')],
+    });
+
+    expect(docToMarkdown(content, context())).toBe('```{.bash}\necho um\necho dois\n```');
+  });
+
+  it('usa a mesma cerca na exportação (docx/zip)', () => {
+    const content = doc({
+      type: 'codeBlock',
+      attrs: { language: 'python', lineNumbers: true },
+      content: [text('print("olá")')],
+    });
+
+    expect(docToMarkdown(content, context({ target: 'markdown' }))).toBe(
+      '```{.python .numberLines}\nprint("olá")\n```',
+    );
   });
 
   it('converte régua horizontal', () => {
@@ -350,6 +495,70 @@ describe('docToMarkdown — figuras, equações e referências', () => {
     expect(docToMarkdown(content, context())).toContain('width=80%');
   });
 
+  it('não referencia arquivo inexistente quando a figura está sem imagem', () => {
+    const content = doc({
+      type: 'figure',
+      attrs: { imageId: '', caption: 'Arquitetura do sistema', label: 'fig-arquitetura', width: 60 },
+    });
+
+    const markdown = docToMarkdown(content, context({ target: 'latex' }));
+
+    expect(markdown).not.toContain('images/');
+    expect(markdown).not.toContain('![');
+    expect(markdown).toContain('```{=latex}');
+    expect(markdown).toContain('\\caption{Arquitetura do sistema}');
+    expect(markdown).toContain('\\label{fig-arquitetura}');
+    expect(markdown).toContain('\\fonte{Elaborado pelo autor.}');
+  });
+
+  it('omite a figura sem imagem e sem legenda', () => {
+    const content = doc(
+      paragraph(text('Antes')),
+      { type: 'figure', attrs: { imageId: '', caption: '', label: '' } },
+      paragraph(text('Depois')),
+    );
+
+    expect(docToMarkdown(content, context({ target: 'latex' }))).toBe('Antes\n\nDepois');
+  });
+
+  it('trata a imagem apagada como figura sem imagem', () => {
+    const content = doc({
+      type: 'figure',
+      attrs: { imageId: 'img-apagada', caption: 'Figura antiga', label: 'fig-antiga' },
+    });
+
+    const markdown = docToMarkdown(content, context({ target: 'latex' }));
+    expect(markdown).not.toContain('images/');
+    expect(markdown).toContain('\\caption{Figura antiga}');
+  });
+
+  it('escapa os caracteres do LaTeX na legenda da figura sem imagem', () => {
+    const content = doc({
+      type: 'figure',
+      attrs: {
+        imageId: '',
+        caption: 'Custo de 50% com x_1 e {chaves}',
+        label: 'fig-custo',
+        source: 'Silva & Souza (2020)',
+      },
+    });
+
+    const markdown = docToMarkdown(content, context({ target: 'latex' }));
+    expect(markdown).toContain('\\caption{Custo de 50\\% com x\\_1 e \\{chaves\\}}');
+    expect(markdown).toContain('\\fonte{Silva \\& Souza (2020).}');
+  });
+
+  it('mostra a figura sem imagem como quadro com a legenda na exportação', () => {
+    const content = doc({
+      type: 'figure',
+      attrs: { imageId: '', caption: 'Arquitetura', label: 'fig-arquitetura', width: 60 },
+    });
+
+    expect(docToMarkdown(content, context())).toBe(
+      '> **Arquitetura**\n>\n> Fonte: Elaborado pelo autor.',
+    );
+  });
+
   it('converte equação em linha', () => {
     const content = doc(paragraph(text('Energia '), { type: 'mathInline', attrs: { latex: 'E = mc^2' } }));
     expect(docToMarkdown(content, context())).toBe('Energia $E = mc^2$');
@@ -392,6 +601,30 @@ describe('docToMarkdown — figuras, equações e referências', () => {
     );
 
     expect(docToMarkdown(content, context())).toBe('Segundo @vaswani2017, o modelo é eficiente.');
+  });
+
+  it('separa citações em sequência para o Pandoc não lê-las como link', () => {
+    const cite = (key: string): DocNode => ({
+      type: 'citation',
+      attrs: { keys: [key], mode: 'parenthetical', locator: null },
+    });
+    const content = doc(
+      paragraph(
+        text('Estudos '),
+        cite('a'),
+        cite('b'),
+        cite('c'),
+        text(' e '),
+        cite('d'),
+        text('(ver anexo) e '),
+        cite('e'),
+        text('.'),
+      ),
+    );
+
+    expect(docToMarkdown(content, context())).toBe(
+      'Estudos [@a]{}[@b]{}[@c] e [@d]{}(ver anexo) e [@e].',
+    );
   });
 
   it('converte citação solta no nível de bloco', () => {

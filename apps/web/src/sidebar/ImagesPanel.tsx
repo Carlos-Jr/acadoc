@@ -13,11 +13,11 @@ import {
   Upload,
 } from 'lucide-react';
 import { errorMessage, imageFileUrl } from '../api/client';
-import { useDeleteImage, useUpdateImage } from '../api/hooks';
+import { useDeleteImage, useImages, useUpdateImage } from '../api/hooks';
+import { PanelLoading } from './PanelLoading';
 import { queryKeys } from '../api/keys';
 import { uploadImageWithProgress } from '../api/uploads';
 import {
-  Button,
   ConfirmDialog,
   IconButton,
   Menu,
@@ -63,6 +63,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
   const queryClient = useQueryClient();
   const updateImage = useUpdateImage(projectId);
   const deleteImage = useDeleteImage(projectId);
+  const loading = useImages(projectId).isLoading;
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -204,6 +205,16 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
     <>
       <div className="panel-toolbar">
         <PanelSearch label="Buscar imagens" value={query} onChange={setQuery} />
+        {canWrite ? (
+          <IconButton
+            label="Enviar imagem"
+            size="sm"
+            variant="outline"
+            onClick={() => fileRef.current?.click()}
+          >
+            <Plus size={17} />
+          </IconButton>
+        ) : null}
       </div>
 
       <div className="panel-toolbar panel-toolbar--compact">
@@ -228,16 +239,6 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
             <LayoutGrid size={16} />
           </IconButton>
         </div>
-        {canWrite ? (
-          <IconButton
-            label="Adicionar imagem"
-            size="sm"
-            variant="outline"
-            onClick={() => fileRef.current?.click()}
-          >
-            <Plus size={17} />
-          </IconButton>
-        ) : null}
       </div>
 
       <input
@@ -305,7 +306,9 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
           }
         }}
       >
-        {images.length === 0 ? (
+        {loading && images.length === 0 ? (
+          <PanelLoading label="Carregando imagens…" />
+        ) : images.length === 0 ? (
           canWrite ? (
             <button type="button" className="sidebar-dropzone" onClick={() => fileRef.current?.click()}>
               <Upload size={20} aria-hidden="true" />
@@ -394,19 +397,6 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
           </ul>
         )}
       </div>
-
-      {canWrite && images.length > 0 ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          block
-          iconLeft={<Upload size={15} />}
-          onClick={() => fileRef.current?.click()}
-          className="sidebar-upload-more"
-        >
-          Enviar imagem
-        </Button>
-      ) : null}
 
       <ImageSettingsDialog
         open={settingsImage !== null}

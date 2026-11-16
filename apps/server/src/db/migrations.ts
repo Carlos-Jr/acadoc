@@ -246,6 +246,17 @@ const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    version: 8,
+    name: 'modo_de_compilacao',
+    sql: `
+      -- 'full' = PDF completo (capa, pré-textuais, ABNT);
+      -- 'draft' = "PDF rápido (rascunho)", gerado direto do Markdown.
+      -- Jobs anteriores à coluna são completos.
+      ALTER TABLE compile_jobs ADD COLUMN mode TEXT NOT NULL DEFAULT 'full';
+      UPDATE compile_jobs SET mode = 'full' WHERE mode NOT IN ('full', 'draft');
+    `,
+  },
 ];
 
 /** Versão mais recente conhecida pelo código. */

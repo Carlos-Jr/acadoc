@@ -83,7 +83,6 @@ export function BibEntryDialog({
       open={open}
       onClose={onClose}
       title={mode === 'create' ? 'Adicionar referência' : 'Editar referência'}
-      description="Preencha os dados que aparecerão nas referências do PDF."
       size="lg"
       footer={
         <>

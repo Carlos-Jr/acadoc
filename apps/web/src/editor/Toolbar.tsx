@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import {
@@ -18,7 +19,7 @@ import {
 import { openCommandPalette } from '../app/commands/events';
 import { EquationDialog, type EquationValue } from '../dialogs/EquationDialog';
 import { insertEquation } from './insert';
-import { InsertMenu } from './InsertMenu';
+import { InsertMenu, InsertShortcuts, shouldShowInsertShortcuts } from './InsertMenu';
 import { useEditorMenu } from './menus/editorMenuStore';
 import { Menu, MenuItem, Popover } from '../ui';
 
@@ -31,17 +32,103 @@ export interface ToolbarProps {
   onOpenFind?: (mode: 'find' | 'replace') => void;
 }
 
+/** Largura de um item da barra, incluindo as margens que o afastam dos vizinhos. */
+function itemWidth(element: HTMLElement): number {
+  const style = window.getComputedStyle(element);
+  const margin = (value: string) => Number.parseFloat(value) || 0;
+  return (
+    element.getBoundingClientRect().width + margin(style.marginLeft) + margin(style.marginRight)
+  );
+}
+
+/** Largura livre para o conteúdo da barra: a caixa de conteúdo, sem o preenchimento. */
+function availableWidthOf(element: HTMLElement): number {
+  const style = window.getComputedStyle(element);
+  const padding = (value: string) => Number.parseFloat(value) || 0;
+  return Math.max(0, element.clientWidth - padding(style.paddingLeft) - padding(style.paddingRight));
+}
+
 /**
  * Barra de ferramentas em uma linha (docs/UX-PRINCIPIOS.md, regra 4).
  *
  * Ficam visíveis: estilo do parágrafo, negrito, itálico, sublinhado, as duas
- * listas, o menu de alinhamento, "+ Inserir", desfazer/refazer e o campo
- * "Buscar comando". Tudo o mais (tachado, cor, realce, pendente, localizar,
- * atalhos…) mora na paleta de comandos, nos atalhos e no menu da seleção.
+ * listas, o menu de alinhamento, os atalhos de inserção (figura, tabela,
+ * quadro e equação), o botão "+" com o restante dos elementos acadêmicos,
+ * desfazer/refazer e o campo "Buscar comando". Tudo o mais (tachado, cor,
+ * realce, pendente, localizar, atalhos…) mora na paleta de comandos, nos
+ * atalhos e no menu da seleção.
+ *
+ * Os quatro atalhos recolhem para dentro do menu "+" apenas quando não cabem:
+ * a cada mudança de largura a barra mede os próprios itens e compara com o
+ * espaço disponível, com histerese para não alternar a cada pixel.
  */
 export function Toolbar({ editor }: ToolbarProps) {
   const equationOpen = useEditorMenu((state) => state.equationOpen);
   const setEquationOpen = useEditorMenu((state) => state.setEquationOpen);
+
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  // Largura dos quatro atalhos, medida enquanto estão visíveis: é ela que
+  // permite decidir se voltam a caber quando estão recolhidos.
+  const shortcutsWidthRef = useRef(0);
+  const [shortcutsShown, setShortcutsShown] = useState(true);
+
+  useLayoutEffect(() => {
+    const element = toolbarRef.current;
+    if (!element) return;
+    let active = true;
+
+    const measure = (availableWidth: number) => {
+      if (!active) return;
+
+      const gap = Number.parseFloat(window.getComputedStyle(element).columnGap) || 0;
+      const group = element.querySelector<HTMLElement>('.toolbar__insert-group');
+      let items = 0;
+      let contentWidth = 0;
+      for (const child of element.children) {
+        if (!(child instanceof HTMLElement)) continue;
+        items += 1;
+        // O espaçador é elástico: só as lacunas em volta dele contam.
+        if (child.classList.contains('toolbar__spacer')) continue;
+        contentWidth += itemWidth(child);
+      }
+
+      const groupWidth = group ? group.getBoundingClientRect().width : 0;
+      if (groupWidth > 0) shortcutsWidthRef.current = groupWidth;
+
+      const requiredWithShortcuts = contentWidth + gap * Math.max(0, items - 1);
+      const fixedWidth = group ? requiredWithShortcuts - groupWidth - gap : requiredWithShortcuts;
+
+      setShortcutsShown((current) =>
+        shouldShowInsertShortcuts({
+          shown: current,
+          availableWidth,
+          fixedWidth,
+          shortcutsWidth: shortcutsWidthRef.current + gap,
+        }),
+      );
+    };
+
+    // O efeito de layout corrige o estado antes da primeira pintura, então os
+    // atalhos nunca aparecem e somem na frente de quem está escrevendo.
+    measure(availableWidthOf(element));
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        measure(entry ? entry.contentRect.width : availableWidthOf(element));
+      });
+      observer.observe(element);
+    }
+
+    // A fonte carregada depois da primeira medida muda a largura dos textos.
+    void document.fonts?.ready.then(() => measure(availableWidthOf(element)));
+
+    return () => {
+      active = false;
+      observer?.disconnect();
+    };
+  }, []);
 
   const state = useEditorState({
     editor,
@@ -68,6 +155,9 @@ export function Toolbar({ editor }: ToolbarProps) {
             : current.isActive({ textAlign: 'justify' })
               ? 'justify'
               : 'left',
+        // Força uma nova renderização quando o capítulo vira somente leitura:
+        // os atalhos de inserção releem a disponibilidade dos comandos.
+        editable: current.isEditable,
       };
     },
   });
@@ -82,7 +172,7 @@ export function Toolbar({ editor }: ToolbarProps) {
   };
 
   return (
-    <div className="toolbar" role="toolbar" aria-label="Formatação do texto">
+    <div className="toolbar" role="toolbar" aria-label="Formatação do texto" ref={toolbarRef}>
       <select
         className="toolbar__style"
         aria-label="Estilo do parágrafo"
@@ -223,7 +313,8 @@ export function Toolbar({ editor }: ToolbarProps) {
 
       <span className="toolbar__separator" aria-hidden="true" />
 
-      <InsertMenu editor={editor} />
+      {shortcutsShown ? <InsertShortcuts editor={editor} /> : null}
+      <InsertMenu editor={editor} compact={!shortcutsShown} />
 
       <span className="toolbar__spacer" />
 

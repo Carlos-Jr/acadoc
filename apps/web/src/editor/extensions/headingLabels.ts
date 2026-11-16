@@ -53,6 +53,12 @@ export const HeadingLabels = Extension.create({
             if (!node || node.type.name !== 'heading') continue;
             tr.setNodeMarkup(change.pos, undefined, { ...node.attrs, label: change.label });
           }
+          // O rótulo é metadado automático, não uma edição do texto: ele não
+          // ocupa um passo do histórico. Sem isso, o Ctrl+Z desfazia primeiro o
+          // rótulo (que o `onUpdate` recolocava em seguida, criando outro passo)
+          // e a alteração do usuário — a colagem de LaTeX, por exemplo, que
+          // costuma trazer títulos novos — nunca chegava a ser desfeita.
+          tr.setMeta('addToHistory', false);
           if (dispatch) dispatch(tr);
           return true;
         },

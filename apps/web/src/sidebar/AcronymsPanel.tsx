@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Acronym } from '@acadoc/shared';
 import { ALargeSmall, MoreHorizontal, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { errorMessage } from '../api/client';
+import { PanelLoading } from './PanelLoading';
 import {
   useAcronyms,
   useCreateAcronym,
@@ -130,7 +131,9 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
         </p>
       ) : null}
 
-      {acronyms.length === 0 ? (
+      {acronymsQuery.isLoading ? (
+        <PanelLoading label="Carregando siglas…" />
+      ) : acronyms.length === 0 ? (
         <p className="panel-empty">Nenhuma sigla cadastrada.</p>
       ) : visible.length === 0 ? (
         <p className="panel-empty">Nenhuma sigla encontrada.</p>

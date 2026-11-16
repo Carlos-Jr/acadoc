@@ -6,9 +6,11 @@ import 'katex/dist/katex.min.css';
 import './styles/tokens.css';
 import './styles/global.css';
 import './styles/editor.css';
+import './styles/code-theme.css';
 import './styles/sidebar.css';
 import './styles/dialogs.css';
 import './styles/pages.css';
+import './styles/presence.css';
 import { App } from './App';
 
 const container = document.getElementById('root');

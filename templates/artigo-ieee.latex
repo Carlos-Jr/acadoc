@@ -102,6 +102,15 @@
   \DeclareUnicodeCharacter{200C}{}
   \DeclareUnicodeCharacter{200D}{}
   \DeclareUnicodeCharacter{FEFF}{}
+  % Caracteres comuns em código colado (espaço fixo, hífen tipográfico,
+  % acento agudo solto e aspas angulares).
+  \DeclareUnicodeCharacter{00A0}{~}
+  \DeclareUnicodeCharacter{00AD}{}
+  \DeclareUnicodeCharacter{00B4}{\textasciiacute}
+  \DeclareUnicodeCharacter{2010}{-}
+  \DeclareUnicodeCharacter{2011}{-}
+  \DeclareUnicodeCharacter{00AB}{\guillemotleft}
+  \DeclareUnicodeCharacter{00BB}{\guillemotright}
 \else
   % xelatex e lualatex: a IEEEtran já define as fontes do documento.
 \fi
@@ -117,7 +126,17 @@
 \usepackage{fancyvrb}
 \usepackage{soul}
 \sethlcolor{yellow}
-\usepackage[hidelinks]{hyperref}
+\usepackage{hyperref}
+% Links clicáveis (URL, DOI, citações, sumário e remissões), em preto e sem
+% moldura: o texto impresso não muda.
+\hypersetup{%
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  filecolor=black,
+  urlcolor=black,
+  pdfborder={0 0 0}
+}
 \usepackage{bookmark}
 \IfFileExists{xurl.sty}{\usepackage{xurl}}{}
 \urlstyle{same}
@@ -154,10 +173,56 @@
 \def\fps@figure{htbp}
 \makeatother
 
+% ---------------------------------------------------------------------------
+% Blocos de código sem linguagem
+%
+% O Pandoc emite `verbatim` para um bloco sem linguagem; aqui ele usa a mesma
+% fonte monoespaçada do texto (um pouco menor) e, com o fvextra do TeX Live,
+% quebra as linhas longas em vez de estourar a coluna. O código sai sempre em
+% espaço simples: `baselinestretch=1` anula qualquer \linespread do documento
+% dentro do bloco.
+% ---------------------------------------------------------------------------
+$if(codeBlocks)$
+\usepackage{fancyvrb}
+\IfFileExists{fvextra.sty}{%
+  \usepackage{fvextra}%
+  \RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\small,baselinestretch=1,breaklines=true,breakanywhere=true}%
+}{%
+  \RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\small,baselinestretch=1}%
+}
+$endif$
+
+% ---------------------------------------------------------------------------
+% Realce de código emitido pelo Pandoc
+%
+% O bloco de código do editor chega como Highlighting dentro de Shaded. Fundo
+% cinza bem claro em todos os temas, fonte um pouco menor que o texto e linhas
+% longas quebradas dentro da coluna (fvextra, quando disponível); os números de
+% linha vêm de `numbers=left` e ficam pequenos à esquerda. Neste leiaute o
+% bloco ocupa a largura de uma das duas colunas.
+%
+% O bloco sai sempre em espaço simples: `baselinestretch=1` vale para todas as
+% linhas (inclusive as numeradas, que ficam alinhadas às linhas de código) e o
+% grupo em volta de Shaded isola o espaçamento, devolvendo o do texto ao fim do
+% bloco.
+% ---------------------------------------------------------------------------
 $if(highlighting-macros)$
 $highlighting-macros$
 \definecolor{shadecolor}{RGB}{248,248,248}
-\renewenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+\renewenvironment{Shaded}{%
+  \begingroup\linespread{1}\selectfont
+  \begin{snugshade}%
+}{%
+  \end{snugshade}\endgroup
+}
+\IfFileExists{fvextra.sty}{%
+  \usepackage{fvextra}%
+  \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small,baselinestretch=1,breaklines=true,breakanywhere=true}%
+}{%
+  \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small,baselinestretch=1}%
+}
+\renewcommand{\theFancyVerbLine}{\ttfamily\tiny\arabic{FancyVerbLine}}
+\fvset{numbersep=5pt,baselinestretch=1}
 $endif$
 
 % ---------------------------------------------------------------------------
@@ -195,7 +260,6 @@ $endif$
 % Nomes e termos do documento (fonte única: DOCUMENT_TERMS do projeto)
 % ---------------------------------------------------------------------------
 \hypersetup{%
-  hidelinks,
   pdftitle={$if(title)$$title$$endif$},
   pdfauthor={$for(authors)$$authors$$sep$; $endfor$}
 }

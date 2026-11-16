@@ -1,5 +1,8 @@
 import {
+  CODE_THEMES,
+  DEFAULT_CODE_THEME,
   defaultSettings,
+  normalizeFooter,
   type CitationStyle,
   type DocumentLanguage,
   type DocumentSettings,
@@ -69,6 +72,10 @@ function normalizeEnums(settings: DocumentSettings, template: TemplateId): Docum
     fontSize: pick(settings.fontSize, FONT_SIZES, 12),
     lineSpacing: pick(settings.lineSpacing, LINE_SPACINGS, 1.5),
     paper: pick(settings.paper, PAPERS, 'a4'),
+    // Projetos antigos não têm o rodapé; os que têm podem trazer valores parciais.
+    footer: normalizeFooter(settings.footer),
+    // Tema dos blocos de código (campo novo): ausente ou inválido cai em preto e branco.
+    codeTheme: pick(settings.codeTheme, CODE_THEMES, DEFAULT_CODE_THEME),
   };
 }
 

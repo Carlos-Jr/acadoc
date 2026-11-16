@@ -44,7 +44,7 @@ let sourceImagePath = '';
 let chapterCounter = 0;
 
 beforeAll(async () => {
-  tempRoot = await mkdtemp(path.join(hasDirectory('/tmp/opencode') ? '/tmp/opencode' : tmpdir(), 'acadoc-compiler-'));
+  tempRoot = await mkdtemp(path.join(tmpdir(), 'acadoc-compiler-'));
   sourceImagePath = path.join(tempRoot, 'origem.png');
   await writeFile(sourceImagePath, tinyPng);
 });
@@ -1161,12 +1161,4 @@ function resolveBinary(envName: string, fallback: string): string {
 function binaryAvailable(binary: string): boolean {
   if (path.isAbsolute(binary)) return existsSync(binary);
   return spawnSync(binary, ['--version']).error === undefined;
-}
-
-function hasDirectory(directory: string): boolean {
-  try {
-    return existsSync(directory);
-  } catch {
-    return false;
-  }
 }

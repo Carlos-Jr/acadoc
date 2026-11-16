@@ -7,7 +7,6 @@ import { EditorHarness } from './editorHarness';
 import { nodeNumberAtPosition, referenceTargets } from '../src/editor/numbering';
 import { computeNumbering } from '@acadoc/shared';
 import { insertTableBlock } from '../src/editor/insert';
-import { buildOutlineElements } from '../src/sidebar/outline';
 import { citationDisplay } from '../src/lib/citation';
 import { CitationList } from '../src/editor/menus/CitationList';
 import { isValidLabel, labelKind, swapTablePrefix } from '../src/lib/labels';
@@ -65,16 +64,13 @@ describe('quadro (ABNT) separado de tabela', () => {
     expect(screen.getByText('Tabela 2.')).toBeInTheDocument();
   });
 
-  it('quadros entram como alvos de referência cruzada e no painel Estrutura', () => {
+  it('quadros entram como alvos de referência cruzada', () => {
     const entries = [
       { type: 'table', attrs: { label: 'tab-dados', caption: 'Dados' } },
       { type: 'table', attrs: { label: 'qua-comparativo', caption: 'Comparativo', variant: 'chart' } },
     ];
     const targets = referenceTargets(computeNumbering(entries));
     expect(targets.map((item) => `${item.kind}:${item.number}`)).toEqual(['table:1', 'chart:1']);
-
-    const elements = buildOutlineElements(docWithBoth as never, { figure: 0, table: 0, chart: 3, equation: 0 });
-    expect(elements.filter((item) => item.kind === 'chart').map((item) => item.number)).toEqual([4, 5]);
   });
 
   it('"Converter em quadro" troca o rótulo e atualiza as referências do capítulo', async () => {

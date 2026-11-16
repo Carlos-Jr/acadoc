@@ -15,9 +15,54 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <style>
+      /* Tela de abertura: aparece enquanto o app baixa e some quando ele monta. */
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #f7f7fc;
+        color: #6b6b7b;
+        font: 14px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      .boot__brand {
+        color: #1b1b23;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .boot__spinner {
+        width: 26px;
+        height: 26px;
+        border: 2px solid #5b4bdb;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: boot-spin 0.7s linear infinite;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot__spinner {
+          animation-duration: 2s;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-live="polite">
+        <span class="boot__brand">Acadoc</span>
+        <span class="boot__spinner" aria-hidden="true"></span>
+        <span>Carregando…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

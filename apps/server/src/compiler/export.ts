@@ -4,6 +4,7 @@ import {
   collectLabels,
   DOCUMENT_TERMS,
   docToMarkdown,
+  escapeMarkdownText,
   toBibtex,
   type Chapter,
   type Project,
@@ -114,6 +115,129 @@ export async function exportDocx(input: CompileInput): Promise<ExportResult> {
   }
 
   return { ok: true, filePath: docxPath, filename: fileName };
+}
+
+/**
+ * Exporta o projeto em um único arquivo Markdown ("<título>.md").
+ *
+ * O documento é montado com o mesmo conversor da exportação (referências
+ * cruzadas com o número do editor, imagens em `images/`, equações em `$…$`) e
+ * passa pelo Pandoc com `--citeproc`: as citações saem já formatadas pelo
+ * estilo do projeto, sem a sintaxe `@chave`, e a lista de referências vai ao
+ * fim. Nenhum comando LaTeX (`\ref`, `\label`, `\appendix`) sobrevive.
+ */
+export async function exportMarkdown(input: CompileInput): Promise<ExportResult> {
+  const { project, chapters, bib, config } = input;
+  const workDir = path.resolve(input.workDir);
+
+  try {
+    await mkdir(workDir, { recursive: true });
+  } catch {
+    return { ok: false, message: 'Não foi possível preparar o diretório de exportação. Tente novamente.' };
+  }
+
+  const prepared = await prepareImages(input.images, workDir);
+  if (!prepared.ok) return { ok: false, message: prepared.message };
+
+  const language = project.settings.language ?? 'pt-BR';
+  const cslLocale = language === 'en' ? 'en-US' : 'pt-BR';
+  const title = project.settings.info.title.trim() || project.title.trim() || 'Documento';
+
+  const document = buildDocumentMarkdown(chapters, prepared.images, {
+    citationStyle: project.settings.citationStyle,
+    bib,
+    acronyms: input.acronyms ?? [],
+    language,
+    bibliography: false,
+    article: true,
+    // O arquivo .md não pode carregar comandos de estrutura do LaTeX.
+    latexBlocks: false,
+    target: 'markdown',
+  });
+
+  const sourcePath = path.join(workDir, 'document.md');
+  const bibPath = path.join(workDir, 'refs.json');
+  const metadataPath = path.join(workDir, 'export-metadata.yaml');
+  const markdownPath = path.join(workDir, 'documento.md');
+
+  const metadata: BuildMetadata = {
+    lang: cslLocale,
+    // O citeproc anexa a lista de referências ao fim com este título.
+    'reference-section-title': DOCUMENT_TERMS[language].references,
+  };
+
+  await Promise.all([
+    writeFile(
+      sourcePath,
+      `# ${escapeMarkdownText(title)}\n\n${document.markdown}`,
+      'utf8',
+    ),
+    writeFile(bibPath, bibToCslJson(bib, project.settings.citationStyle), 'utf8'),
+    writeFile(metadataPath, metadataToYaml(metadata), 'utf8'),
+  ]);
+
+  const args = [
+    sourcePath,
+    '--from', 'markdown',
+    '--to', 'markdown',
+    '--wrap=none',
+    '--output', markdownPath,
+    '--metadata-file', metadataPath,
+    '--metadata', `lang=${cslLocale}`,
+    '--citeproc',
+    '--bibliography', bibPath,
+    '--resource-path', `${workDir}${path.delimiter}${path.join(workDir, 'images')}`,
+  ];
+
+  const cslPath = path.join(config.templatesDir, 'csl', CSL_FILES[project.settings.citationStyle] ?? CSL_FILES.abnt);
+  if (await exists(cslPath)) args.push('--csl', cslPath);
+
+  const outcome = await runProcess(config.pandocBin, args, {
+    cwd: workDir,
+    timeoutMs: config.timeoutMs,
+    env: { ...process.env, ACADOC_TWO_COLUMN: '0' },
+  });
+
+  if (!outcome.ok) {
+    if (outcome.spawnFailed) {
+      return { ok: false, message: 'O Pandoc não foi encontrado. Verifique a instalação do Pandoc.' };
+    }
+    if (outcome.timedOut) {
+      return { ok: false, message: 'A exportação demorou demais e foi interrompida. Tente novamente.' };
+    }
+    return { ok: false, message: 'Não foi possível gerar o arquivo .md. Tente novamente.' };
+  }
+
+  if (!(await exists(markdownPath))) {
+    return { ok: false, message: 'O arquivo .md não foi gerado. Tente novamente.' };
+  }
+
+  // O citeproc deixa marcações do Pandoc na lista de referências.
+  const markdown = await readFile(markdownPath, 'utf8');
+  await writeFile(markdownPath, cleanReferencesSection(markdown), 'utf8');
+
+  return { ok: true, filePath: markdownPath, filename: `${safeFilename(title)}.md` };
+}
+
+/**
+ * Limpa a lista de referências que o citeproc anexa ao fim do .md: tira os
+ * atributos do título (`{#bibliography .unnumbered}`) e as cercas `:::` das
+ * divisões do Pandoc, que não fazem sentido para quem lê o arquivo. O texto de
+ * cada referência fica separado por uma linha em branco.
+ */
+export function cleanReferencesSection(markdown: string): string {
+  const heading = /^(#{1,6} .*?)[ \t]*\{#bibliography(?:[ \t]+[^}\n]*)?\}[ \t]*$/m;
+  const match = heading.exec(markdown);
+  if (!match) return markdown;
+  const before = markdown.slice(0, match.index);
+  const after = markdown.slice(match.index + match[0].length);
+  const references = after
+    .split('\n')
+    .map((line) => (/^:{3,}(?:[ \t]*\{[^}\n]*\})?[ \t]*$/.test(line) ? '' : line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\s+$/, '\n');
+  return `${before}${match[1]}${references}`;
 }
 
 /**

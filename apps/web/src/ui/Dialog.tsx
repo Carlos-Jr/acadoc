@@ -2,12 +2,17 @@ import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, typ
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
+import { InfoTip } from './InfoTip';
 
 export interface DialogProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  description?: string;
+  /**
+   * Explicação curta do diálogo: aparece em uma dica ao lado do título, só
+   * quando traz informação que o usuário precisa antes de decidir.
+   */
+  info?: string;
   /** Faixa fixa entre o cabeçalho e o corpo (ex.: abas). */
   subheader?: ReactNode;
   children: ReactNode;
@@ -31,7 +36,7 @@ export function Dialog({
   open,
   onClose,
   title,
-  description,
+  info,
   subheader,
   children,
   footer,
@@ -40,7 +45,6 @@ export function Dialog({
   submitOnEnter = true,
 }: DialogProps) {
   const titleId = useId();
-  const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
 
   // A função de fechar muda de identidade a cada renderização de quem usa o diálogo;
@@ -62,6 +66,11 @@ export function Dialog({
         panel.querySelector<HTMLElement>(FIELD) ??
         Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).find(
           (element) => !element.closest('.dialog__header'),
+        ) ??
+        // Sem campos: foca o primeiro controle fora da dica do título, para a
+        // explicação não abrir sozinha ao aparecer o diálogo.
+        Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).find(
+          (element) => !element.closest('.info-tip'),
         ) ??
         panel.querySelector<HTMLElement>(FOCUSABLE);
       target?.focus();
@@ -138,18 +147,13 @@ export function Dialog({
         aria-modal="true"
         onKeyDown={handlePanelKeyDown}
         aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
       >
         <header className="dialog__header">
-          <div>
+          <div className="dialog__heading">
             <h2 className="dialog__title" id={titleId}>
               {title}
             </h2>
-            {description ? (
-              <p className="dialog__description" id={descriptionId}>
-                {description}
-              </p>
-            ) : null}
+            {info ? <InfoTip label={`Sobre ${title}`}>{info}</InfoTip> : null}
           </div>
           <IconButton label="Fechar" size="sm" onClick={onClose}>
             <X size={18} />

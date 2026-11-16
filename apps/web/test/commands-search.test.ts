@@ -243,6 +243,7 @@ describe('seções da paleta', () => {
       'footnote',
       'acronym',
       'separator',
+      'codeBlock',
     ]);
     expect(EDITOR_COMMANDS.filter((item) => item.group === 'Formatar').length).toBeGreaterThan(10);
   });

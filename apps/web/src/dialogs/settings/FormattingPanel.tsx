@@ -1,7 +1,8 @@
 import type { CitationStyle, DocumentSettings } from '@acadoc/shared';
 import './settings-extra.css';
 import { Info } from 'lucide-react';
-import { Button, Select } from '../../ui';
+import { Button, InfoTip, Select } from '../../ui';
+import { CodeThemePicker } from './CodeThemePicker';
 
 /** Estilos oferecidos na interface (o APA não é mais oferecido), com o exemplo no texto. */
 export const CITATION_STYLE_OPTIONS: Array<{ value: CitationStyle; label: string }> = [
@@ -108,9 +109,19 @@ export function FormattingPanel({ draft, legacyApa, onChange }: FormattingPanelP
         </p>
       ) : null}
 
-      <p className="settings-note">
-        Essas opções valem para todo o documento e são aplicadas na geração do PDF.
-      </p>
+      <div className="settings-section">
+        <div className="settings-section__heading">
+          <h3 className="settings-section__title">Blocos de código</h3>
+          <InfoTip label="Sobre os blocos de código">
+            O tema escolhe as cores do realce, no editor e no PDF. Todos os temas são para fundo
+            claro: o documento continua legível quando impresso em preto e branco.
+          </InfoTip>
+        </div>
+        <CodeThemePicker
+          value={draft.codeTheme}
+          onChange={(codeTheme) => onChange({ codeTheme })}
+        />
+      </div>
     </div>
   );
 }

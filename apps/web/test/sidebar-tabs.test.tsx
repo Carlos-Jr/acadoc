@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { defaultSettings } from '@acadoc/shared';
+import { HistoryProvider } from '../src/history';
+import { resetAssistantStatus } from '../src/assistant/status';
 import { Sidebar } from '../src/sidebar/Sidebar';
 import { DEFAULT_PREFERENCES, useUiStore } from '../src/sidebar/uiStore';
 import type { ProjectUsage } from '../src/sidebar/projectUsage';
@@ -30,7 +33,7 @@ function stubApi() {
   );
 }
 
-function renderSidebar(comments: unknown[] = []) {
+function renderSidebar(comments: unknown[] = [], canWrite = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -59,7 +62,7 @@ function renderSidebar(comments: unknown[] = []) {
             citationStyle="abnt"
             comments={comments as never}
             currentUserId="u1"
-            canWrite
+            canWrite={canWrite}
             canModerate
             onOpenHistory={() => undefined}
           />
@@ -72,6 +75,7 @@ function renderSidebar(comments: unknown[] = []) {
 beforeEach(() => {
   window.localStorage.clear();
   stubApi();
+  resetAssistantStatus();
   useUiStore.setState({ ...DEFAULT_PREFERENCES, collapsed: false });
 });
 
@@ -121,6 +125,105 @@ describe('painel Escrita', () => {
   });
 });
 
+describe('painel Verificar documento', () => {
+  it('abre a verificação na barra lateral, sem diálogo', async () => {
+    const project = {
+      id: 'p1',
+      title: 'Meu trabalho',
+      template: 'artigo',
+      role: 'owner',
+      ownerName: 'Ana Silva',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      settings: defaultSettings('artigo', 'Meu trabalho'),
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.endsWith('/projects/p1')
+          ? { project }
+          : url.endsWith('/chapters')
+            ? { chapters: [] }
+            : url.endsWith('/images')
+              ? { images: [] }
+              : url.endsWith('/bib')
+                ? { entries: [] }
+                : { acronyms: [] };
+        return new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }),
+    );
+    useUiStore.setState({ activePanel: 'review' });
+    renderSidebar();
+
+    expect(
+      screen.getByRole('complementary', { name: 'Painel: Verificar documento' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Verificar novamente' }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('painel Histórico', () => {
+  it('mostra a linha do tempo dentro da barra lateral, não em gaveta', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.includes('/commits')
+          ? { commits: [] }
+          : { project: { id: 'p1', title: 'Meu trabalho', role: 'owner' } };
+        return new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }),
+    );
+    useUiStore.setState({ activePanel: 'history' });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ToastProvider>
+          <MemoryRouter>
+            <HistoryProvider projectId="p1" activeChapterId={null} role="owner">
+              <Sidebar
+                projectId="p1"
+                projectTitle="Meu trabalho"
+                chapters={[]}
+                activeChapterId={null}
+                activeContent={null}
+                onSelectChapter={() => undefined}
+                images={[]}
+                bibliography={[]}
+                usage={usage}
+                citationStyle="abnt"
+                comments={[]}
+                currentUserId="u1"
+                canWrite
+                canModerate
+                onOpenHistory={() => undefined}
+              />
+            </HistoryProvider>
+          </MemoryRouter>
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.getByRole('complementary', { name: 'Painel: Histórico do projeto' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Histórico do projeto' })).toBeInTheDocument();
+    expect(document.querySelector('.history-drawer')).toBeNull();
+    expect(await screen.findByText(/Nenhum ponto ainda/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /salvar ponto agora/i })).toBeInTheDocument();
+  });
+});
+
 describe('selos do trilho', () => {
   it('leva só os comentários abertos para o trilho', () => {
     useUiStore.setState({ activePanel: 'documents' });
@@ -131,5 +234,61 @@ describe('selos do trilho', () => {
 
     expect(screen.getByRole('button', { name: 'Comentários (1)' })).toBeInTheDocument();
     expect(document.querySelectorAll('.rail__badge')).toHaveLength(1);
+  });
+});
+
+describe('painel Assistente no trilho', () => {
+  function stubAssistant(enabled: boolean) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ enabled, acronyms: [], notes: [], entries: [], comments: [] }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+      ),
+    );
+  }
+
+  it('abre o chat quando o Assistente está habilitado e o papel escreve', async () => {
+    stubAssistant(true);
+    useUiStore.setState({ ...DEFAULT_PREFERENCES, activePanel: 'assistant', collapsed: false });
+    renderSidebar();
+
+    expect(
+      await screen.findByRole('complementary', { name: 'Painel: Assistente' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Chat do Assistente' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Assistente/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('esconde o Assistente para revisor', async () => {
+    stubAssistant(true);
+    useUiStore.setState({ ...DEFAULT_PREFERENCES, activePanel: 'assistant', collapsed: false });
+    renderSidebar([], false);
+
+    await screen.findByRole('button', { name: 'Documentos' });
+    expect(screen.queryByRole('button', { name: /^Assistente/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('complementary', { name: 'Painel: Assistente' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('esconde o Assistente quando o servidor responde desabilitado', async () => {
+    stubAssistant(false);
+    useUiStore.setState({ ...DEFAULT_PREFERENCES, activePanel: 'assistant', collapsed: false });
+    renderSidebar();
+
+    await screen.findByRole('button', { name: 'Documentos' });
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /^Assistente/ })).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole('complementary', { name: 'Painel: Assistente' }),
+    ).not.toBeInTheDocument();
   });
 });

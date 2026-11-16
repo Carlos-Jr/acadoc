@@ -23,6 +23,12 @@ export interface DocumentMarkdownOptions {
   bibliography?: boolean;
   /** Template de artigo: usa \section* no lugar de \chapter*. */
   article?: boolean;
+  /**
+   * Emite os comandos de estrutura do LaTeX (`\postextual`, `\appendix` e os
+   * ambientes de apêndice/anexo). Desligado na exportação em Markdown, que não
+   * pode carregar LaTeX cru.
+   */
+  latexBlocks?: boolean;
   target?: 'latex' | 'markdown';
   /** Estilo de citação e bibliografia: nos estilos numéricos a citação narrativa escreve os autores. */
   citationStyle?: CitationStyle;
@@ -68,6 +74,7 @@ export function buildDocumentMarkdown(
   const language = options.language ?? 'pt-BR';
   const terms = DOCUMENT_TERMS[language];
   const target = options.target ?? 'latex';
+  const latexBlocks = options.latexBlocks ?? true;
 
   const numbered = chapters.filter((chapter) => chapter.kind === 'chapter');
   const appendices = chapters.filter((chapter) => chapter.kind === 'appendix');
@@ -95,7 +102,22 @@ export function buildDocumentMarkdown(
 
   for (const chapter of numbered) blocks.push(render(chapter));
 
-  if (options.bibliography && chapters.some((chapter) => hasCitation(chapter.content))) {
+  // Os elementos pós-textuais (referências, apêndices e anexos) começam com o
+  // \postextual do abnTeX2, emitido uma única vez antes do primeiro deles.
+  const hasReferences = options.bibliography === true
+    && chapters.some((chapter) => hasCitation(chapter.content));
+  const hasPostextual = latexBlocks
+    && options.article !== true
+    && (hasReferences || appendices.length > 0 || annexes.length > 0);
+  let postextualEmitted = false;
+  const openPostextual = (): void => {
+    if (!hasPostextual || postextualEmitted) return;
+    postextualEmitted = true;
+    blocks.push(latexBlock('\\postextual'));
+  };
+
+  if (hasReferences) {
+    openPostextual();
     blocks.push(referencesBlock(terms.references, options.article === true));
   }
 
@@ -103,21 +125,26 @@ export function buildDocumentMarkdown(
     // Artigos não têm o ambiente de apêndices do abntex2; usamos \appendix
     // para que as referências cruzadas produzam as letras A, B, ...
     if (appendices.length > 0) {
-      blocks.push(latexBlock('\\appendix'));
+      if (latexBlocks) blocks.push(latexBlock('\\appendix'));
       for (const chapter of appendices) blocks.push(render(chapter));
     }
     if (annexes.length > 0) {
-      blocks.push(latexBlock('\\appendix'));
+      if (latexBlocks) blocks.push(latexBlock('\\appendix'));
       for (const chapter of annexes) blocks.push(render(chapter));
     }
+  } else if (!latexBlocks) {
+    for (const chapter of appendices) blocks.push(render(chapter));
+    for (const chapter of annexes) blocks.push(render(chapter));
   } else {
     if (appendices.length > 0) {
+      openPostextual();
       blocks.push(latexBlock('\\clearpage\n\\begin{apendicesenv}'));
       for (const chapter of appendices) blocks.push(render(chapter));
       blocks.push(latexBlock('\\end{apendicesenv}'));
     }
 
     if (annexes.length > 0) {
+      openPostextual();
       blocks.push(latexBlock('\\clearpage\n\\begin{anexosenv}'));
       for (const chapter of annexes) blocks.push(render(chapter));
       blocks.push(latexBlock('\\end{anexosenv}'));
@@ -212,17 +239,19 @@ export interface ContentKinds {
   tables: number;
   /** Quadros (tabelas com variant 'chart'), com lista própria. */
   charts: number;
+  /** Blocos de código: o template só carrega fancyvrb/fvextra quando existem. */
+  codeBlocks: number;
 }
 
 /**
- * Conta figuras e tabelas nos capítulos incluídos.
+ * Conta figuras, tabelas e blocos de código nos capítulos incluídos.
  *
  * As listas pré-textuais só devem ser geradas quando há itens; a contagem
  * considera qualquer nó aninhado (listas, citações em bloco etc.) e ignora
  * o conteúdo de dicas de escrita (`hint`).
  */
 export function countContentKinds(chapters: Chapter[]): ContentKinds {
-  const kinds: ContentKinds = { figures: 0, tables: 0, charts: 0 };
+  const kinds: ContentKinds = { figures: 0, tables: 0, charts: 0, codeBlocks: 0 };
 
   const visit = (node: ChapterContent): void => {
     if (node.type === 'hint') return;
@@ -230,6 +259,7 @@ export function countContentKinds(chapters: Chapter[]): ContentKinds {
     if (node.type === 'figure') kinds.figures += 1;
     else if (node.type === 'table' && node.attrs?.variant === 'chart') kinds.charts += 1;
     else if (node.type === 'table') kinds.tables += 1;
+    else if (node.type === 'codeBlock') kinds.codeBlocks += 1;
 
     for (const child of node.content ?? []) visit(child);
   };

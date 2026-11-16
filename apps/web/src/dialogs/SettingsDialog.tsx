@@ -24,6 +24,7 @@ import {
 import { AcademicInfoPanel } from './settings/AcademicInfoPanel';
 import { documentOrder, moveWithinKind, orderedForKind } from './settings/chapters';
 import { FilesPanel } from './settings/FilesPanel';
+import { FooterPanel } from './settings/FooterPanel';
 import { FormattingPanel } from './settings/FormattingPanel';
 import { ModelPanel } from './settings/ModelPanel';
 import { PretextualPanel } from './settings/PretextualPanel';
@@ -41,6 +42,7 @@ const TABS: SettingsTabItem[] = [
   { id: 'pretextuais', label: 'Elementos pré-textuais' },
   { id: 'arquivos', label: 'Arquivos' },
   { id: 'formatacao', label: 'Formatação' },
+  { id: 'rodape', label: 'Rodapé' },
 ];
 
 const TAB_IDS = new Set<string>(TABS.map((tab) => tab.id));
@@ -219,7 +221,6 @@ export function SettingsDialog({
       open={open}
       onClose={onClose}
       title="Configurações do documento"
-      description="Ajuste o modelo, a apresentação e os elementos do PDF."
       size="xl"
       className="settings-dialog"
       subheader={
@@ -313,6 +314,12 @@ export function SettingsDialog({
             legacyApa={project.settings.citationStyle === 'apa'}
             onChange={updateDraft}
           />
+        </div>
+      ) : null}
+
+      {tab === 'rodape' ? (
+        <div {...panelProps('rodape')}>
+          <FooterPanel draft={draft} projectTitle={project.title} onChange={updateDraft} />
         </div>
       ) : null}
     </Dialog>
