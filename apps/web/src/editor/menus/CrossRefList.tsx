@@ -9,6 +9,9 @@ import {
   type NumberedItem,
   type Numbering,
 } from '../numbering';
+import { imagePreviewUrl } from '../../api/client';
+import { Katex } from '../katex';
+import { useProjectData } from '../projectStore';
 import { normalizeTerm } from './slashCommands';
 import { useActiveOptionIntoView } from './useActiveOptionIntoView';
 
@@ -63,10 +66,32 @@ function matchesOption(option: Option, term: string, terms: DocumentTerms): bool
       option.item.numberText ?? String(option.item.number),
       option.item.title ?? '',
       option.item.caption ?? '',
+      option.item.latex ?? '',
       kindLabel(option.item.kind, terms),
     ].join(' '),
   );
   return haystack.includes(term);
+}
+
+/**
+ * Contexto do alvo, para saber QUAL figura/tabela/equação é sem precisar
+ * decorar números: miniatura da figura, legenda, fórmula e o rótulo.
+ */
+function OptionDetail({ item }: { item: NumberedItem }) {
+  const isSection = item.kind === 'section' || item.kind === 'appendix' || item.kind === 'annex';
+  if (isSection) return null;
+  return (
+    <span className="selector__item-detail">
+      {item.kind === 'equation' && item.latex ? (
+        <Katex latex={item.latex} className="selector__item-formula" />
+      ) : item.caption ? (
+        <span className="selector__item-caption">{item.caption}</span>
+      ) : (
+        <span className="selector__item-caption selector__item-caption--empty">Sem legenda</span>
+      )}
+      <span className="selector__item-label">{item.label}</span>
+    </span>
+  );
 }
 
 /**
@@ -92,6 +117,7 @@ export function CrossRefList({
   const listRef = useRef<HTMLDivElement | null>(null);
   useActiveOptionIntoView(listRef, selected);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const projectId = useProjectData((state) => state.projectId);
 
   useEffect(() => {
     setFormat(initialFormat);
@@ -212,13 +238,22 @@ export function CrossRefList({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(index)}
               >
-                <span className="selector__item-icon" aria-hidden="true">
-                  {kindIcon(option.item.kind)}
-                </span>
-                <span className="selector__item-main">
-                  {option.item.kind === 'figure' || option.item.kind === 'table' || option.item.kind === 'chart'
-                    ? formattedReference(option.item, 'number', terms)
-                    : formattedReference(option.item, format, terms)}
+                {option.item.kind === 'figure' && option.item.imageId && projectId ? (
+                  <span className="selector__thumb" aria-hidden="true">
+                    <img src={imagePreviewUrl(projectId, option.item.imageId)} alt="" loading="lazy" />
+                  </span>
+                ) : (
+                  <span className="selector__item-icon" aria-hidden="true">
+                    {kindIcon(option.item.kind)}
+                  </span>
+                )}
+                <span className="selector__item-text">
+                  <span className="selector__item-main">
+                    {option.item.kind === 'figure' || option.item.kind === 'table' || option.item.kind === 'chart'
+                      ? formattedReference(option.item, 'number', terms)
+                      : formattedReference(option.item, format, terms)}
+                  </span>
+                  <OptionDetail item={option.item} />
                 </span>
                 <span className="selector__item-meta">{option.group}</span>
               </button>

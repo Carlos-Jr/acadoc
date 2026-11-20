@@ -27,12 +27,41 @@ const numbering = computeProjectIndex([
           type: 'figure',
           attrs: { label: 'fig-arquitetura', caption: 'Arquitetura', imageId: 'i', width: 80 },
         },
+        { type: 'mathBlock', attrs: { latex: 'E = mc^2', label: 'eq-energia' } },
       ],
     },
   },
 ]).numbering;
 
 describe('seletor de referência cruzada', () => {
+  it('mostra a legenda e o rótulo da figura e a fórmula da equação', () => {
+    render(
+      <CrossRefList
+        numbering={numbering}
+        terms={DOCUMENT_TERMS['pt-BR']}
+        onSelect={() => undefined}
+      />,
+    );
+
+    const figure = screen
+      .getAllByRole('option')
+      .find((option) => option.textContent?.includes('Figura 1'));
+    expect(figure?.textContent).toContain('Arquitetura');
+    expect(figure?.textContent).toContain('fig-arquitetura');
+
+    const equation = screen
+      .getAllByRole('option')
+      .find((option) => option.textContent?.includes('Equação (1)'));
+    expect(equation?.querySelector('.katex')).not.toBeNull();
+    expect(equation?.textContent).toContain('eq-energia');
+
+    // A busca também encontra pela legenda.
+    fireEvent.change(screen.getByRole('searchbox', { name: /Buscar seção/ }), {
+      target: { value: 'arquitet' },
+    });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+  });
+
   it('lista seções com número e figuras, com busca', () => {
     render(
       <CrossRefList

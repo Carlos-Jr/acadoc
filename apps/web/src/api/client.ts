@@ -297,6 +297,15 @@ export function imageFileUrl(projectId: string, imageId: string): string {
   return `${API_BASE}/projects/${encode(projectId)}/images/${encode(imageId)}/file`;
 }
 
+/**
+ * Endereço para EXIBIR a imagem em `<img>`: igual ao arquivo para PNG/JPEG/SVG;
+ * para PDF, o servidor devolve um PNG da primeira página (o navegador não exibe
+ * PDF dentro de `<img>`).
+ */
+export function imagePreviewUrl(projectId: string, imageId: string): string {
+  return `${API_BASE}/projects/${encode(projectId)}/images/${encode(imageId)}/preview`;
+}
+
 // --- Bibliografia ---------------------------------------------------------
 
 export const bibApi = {

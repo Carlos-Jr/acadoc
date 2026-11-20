@@ -10,6 +10,7 @@ import {
   type Numbering,
 } from '../editor/numbering';
 import type { ReferenceKind } from '../lib/labels';
+import { Katex } from '../editor/katex';
 
 export interface CrossRefValue {
   target: string;
@@ -133,7 +134,16 @@ export function CrossRefDialog({
                   <span className="reference-option__icon">
                     <KindIcon kind={kind} />
                   </span>
-                  <span className="reference-option__text">{referenceSnippet(item, 80)}</span>
+                  <span className="reference-option__text">
+                    {referenceSnippet(item, 80)}
+                    {item.kind === 'equation' && item.latex ? (
+                      <>
+                        {' — '}
+                        <Katex latex={item.latex} className="reference-option__formula" />
+                      </>
+                    ) : null}
+                    <span className="reference-option__label">{item.label}</span>
+                  </span>
                   {item.chapterTitle ? (
                     <span className="reference-option__chapter">{item.chapterTitle}</span>
                   ) : null}

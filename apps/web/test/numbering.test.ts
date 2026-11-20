@@ -107,12 +107,28 @@ describe('numeração de figuras, tabelas e equações', () => {
     ]);
   });
 
-  it('ignora equações sem rótulo na numeração', () => {
+  it('numera também as equações sem rótulo (ABNT); só as rotuladas são citáveis', () => {
     const numbering = computeNumberingFromDoc({
       type: 'doc',
       content: [math('a', null), math('b', null), math('c', 'eq-c')],
     });
-    expect(numbering.equations).toEqual([{ kind: 'equation', label: 'eq-c', number: 1 }]);
+    expect(numbering.equations).toEqual([
+      { kind: 'equation', label: 'eq-c', number: 3, latex: 'c' },
+    ]);
+  });
+
+  it('nodeNumberAtPosition conta equações sem rótulo', () => {
+    const schema = getSchema(createEditorExtensions());
+    const pmDoc = schema.nodeFromJSON({
+      type: 'doc',
+      content: [math('a', null), math('b', 'eq-b')],
+    });
+    const positions: number[] = [];
+    pmDoc.descendants((node, position) => {
+      if (node.type.name === 'mathBlock') positions.push(position);
+      return true;
+    });
+    expect(positions.map((position) => nodeNumberAtPosition(pmDoc, position, 'mathBlock'))).toEqual([1, 2]);
   });
 
   it('usa o schema real das extensões do editor', () => {

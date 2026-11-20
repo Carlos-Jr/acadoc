@@ -146,7 +146,7 @@ describe('renderização somente leitura do histórico', () => {
     const { container } = renderDocument();
     const image = container.querySelector<HTMLImageElement>('.history-figure img');
 
-    expect(image?.getAttribute('src')).toBe('/api/projects/p1/images/i1/file');
+    expect(image?.getAttribute('src')).toBe('/api/projects/p1/images/i1/preview');
     expect(image?.getAttribute('alt')).toBe('Arquitetura do sistema');
     expect(screen.getByText('Arquitetura do sistema')).toBeInTheDocument();
     expect(screen.getByText('Fonte: Elaborado pelo autor')).toBeInTheDocument();

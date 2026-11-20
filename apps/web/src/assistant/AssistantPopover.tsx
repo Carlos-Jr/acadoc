@@ -19,7 +19,7 @@ import { createPortal } from 'react-dom';
 import type { Editor } from '@tiptap/core';
 import type { DocumentLanguage } from '@acadoc/shared';
 import { Check, CornerDownLeft, Info, RotateCcw, Sparkles, Square, X } from 'lucide-react';
-import { imageFileUrl } from '../api/client';
+import { imagePreviewUrl } from '../api/client';
 import { Button, IconButton } from '../ui';
 import { quickActions } from './actions';
 import {
@@ -256,7 +256,7 @@ export function AssistantPopover({
           <div className="assistant-figure">
             <img
               className="assistant-figure__thumb"
-              src={imageFileUrl(projectId, figure.imageId)}
+              src={imagePreviewUrl(projectId, figure.imageId)}
               alt={`Miniatura de ${figure.filename || figure.label || 'figura'}`}
             />
             <div className="assistant-figure__text">

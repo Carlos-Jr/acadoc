@@ -79,14 +79,9 @@ export function computeNumberingFromEditorDoc(doc: ProseMirrorNode): Numbering {
   return computeNumbering(entries);
 }
 
-function labelOf(attrs: Record<string, unknown> | null | undefined): string {
-  const label = attrs?.label;
-  return typeof label === 'string' ? label.trim() : '';
-}
-
 /**
- * Número do nó na posição informada (figuras, tabelas e quadros sempre; equações
- * com rótulo). Tabelas e quadros têm contadores separados ('table' × 'chart').
+ * Número do nó na posição informada (figuras, tabelas, quadros e equações, com
+ * ou sem rótulo). Tabelas e quadros têm contadores separados ('table' × 'chart').
  */
 export function nodeNumberAtPosition(
   doc: ProseMirrorNode,
@@ -102,7 +97,6 @@ export function nodeNumberAtPosition(
       const chart = isChartAttrs(node.attrs as Record<string, unknown>);
       if ((type === 'chart') !== chart) return true;
     }
-    if (type === 'mathBlock' && !labelOf(node.attrs as Record<string, unknown>)) return false;
     count += 1;
     if (pos === position) found = count;
     return true;

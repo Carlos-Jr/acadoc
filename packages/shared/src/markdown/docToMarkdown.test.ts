@@ -575,9 +575,23 @@ describe('docToMarkdown — figuras, equações e referências', () => {
     );
   });
 
-  it('converte equação em bloco sem label', () => {
+  it('converte equação em bloco sem label em equação numerada (ABNT)', () => {
     const content = doc({ type: 'mathBlock', attrs: { latex: 'a^2 + b^2 = c^2', label: null } });
-    expect(docToMarkdown(content, context())).toBe('$$a^2 + b^2 = c^2$$');
+    expect(docToMarkdown(content, context())).toBe(
+      '```{=latex}\n\\begin{equation}\na^2 + b^2 = c^2\n\\end{equation}\n```',
+    );
+  });
+
+  it('remove linhas em branco de dentro da equação', () => {
+    const content = doc({ type: 'mathBlock', attrs: { latex: 'a = b\n\n  \nc = d', label: 'eq-x' } });
+    expect(docToMarkdown(content, context())).toBe(
+      '```{=latex}\n\\begin{equation}\\label{eq-x}\na = b\nc = d\n\\end{equation}\n```',
+    );
+  });
+
+  it('na exportação Markdown a equação sem label continua em $$', () => {
+    const content = doc({ type: 'mathBlock', attrs: { latex: 'a^2 + b^2 = c^2', label: null } });
+    expect(docToMarkdown(content, context({ target: 'markdown' }))).toBe('$$a^2 + b^2 = c^2$$');
   });
 
   it('converte citação parentética com locator', () => {

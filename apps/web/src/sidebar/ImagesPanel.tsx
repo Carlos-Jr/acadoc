@@ -12,7 +12,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { errorMessage, imageFileUrl } from '../api/client';
+import { errorMessage, imagePreviewUrl } from '../api/client';
 import { useDeleteImage, useImages, useUpdateImage } from '../api/hooks';
 import { PanelLoading } from './PanelLoading';
 import { queryKeys } from '../api/keys';
@@ -340,7 +340,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                   >
                     <img
                       className="image-card__thumb"
-                      src={imageFileUrl(projectId, image.id)}
+                      src={imagePreviewUrl(projectId, image.id)}
                       alt=""
                       loading="lazy"
                       draggable={false}
@@ -378,7 +378,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                   >
                     <img
                       className="image-thumb"
-                      src={imageFileUrl(projectId, image.id)}
+                      src={imagePreviewUrl(projectId, image.id)}
                       alt=""
                       loading="lazy"
                       draggable={false}

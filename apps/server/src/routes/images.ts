@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
@@ -25,6 +25,7 @@ import {
   labelFromFilename,
   sanitizeFilename,
 } from '../storage/image-files.js';
+import { needsRasterPreview, pdfPreview } from '../storage/image-preview.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
 
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
@@ -130,6 +131,47 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
     pruneDeletedImageFiles(db, config);
 
     return reply.status(204).send();
+  });
+
+  /**
+   * Versão da imagem para exibir no navegador: PNG/JPEG/SVG saem como estão; PDF
+   * sai como PNG da primeira página (o `<img>` não exibe PDF).
+   */
+  app.get('/api/projects/:id/images/:iid/preview', authenticated, async (request, reply) => {
+    const user = currentUser(request);
+    const { id, iid } = request.params as { id: string; iid: string };
+    const { project } = loadProjectForUser(db, id, user);
+
+    const image = findImage(db, project.id, iid);
+    if (!image) throw notFoundError('Imagem não encontrada.');
+
+    const sourcePath = imageFilePath(config, project.id, image.storedName);
+    let buffer: Buffer | null;
+    let mimeType = image.mimeType;
+    try {
+      if (needsRasterPreview(image.mimeType)) {
+        await access(sourcePath);
+        buffer = await pdfPreview(config, project.id, image.id, sourcePath);
+        mimeType = 'image/png';
+      } else {
+        buffer = await readFile(sourcePath);
+      }
+    } catch {
+      throw notFoundError('Arquivo da imagem não encontrado.');
+    }
+    if (!buffer) {
+      throw new HttpError(
+        422,
+        'preview_failed',
+        'Não foi possível gerar a pré-visualização desta imagem.',
+      );
+    }
+
+    reply
+      .header('Content-Type', mimeType)
+      .header('Content-Length', buffer.length)
+      .header('Cache-Control', 'private, max-age=3600');
+    return reply.send(buffer);
   });
 
   app.get('/api/projects/:id/images/:iid/file', authenticated, async (request, reply) => {

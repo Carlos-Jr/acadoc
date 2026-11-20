@@ -7,6 +7,7 @@ import {
   chaptersApi,
   errorMessage,
   imageFileUrl,
+  imagePreviewUrl,
   imagesApi,
   pdfUrl,
   projectsApi,
@@ -151,6 +152,7 @@ describe('cliente da API', () => {
 
   it('expõe URLs de arquivo e de PDF codificadas', () => {
     expect(imageFileUrl('p 1', 'i/1')).toBe('/api/projects/p%201/images/i%2F1/file');
+    expect(imagePreviewUrl('p 1', 'i/1')).toBe('/api/projects/p%201/images/i%2F1/preview');
     expect(pdfUrl('p1', 'job 1')).toBe('/api/projects/p1/compile/job%201/pdf');
     expect(pdfUrl('p1', 'j1', true)).toBe('/api/projects/p1/compile/j1/pdf?download=1');
   });

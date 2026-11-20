@@ -35,7 +35,7 @@ function part(
 }
 
 describe('numeração do projeto', () => {
-  it('numera figuras e equações em ordem de documento', () => {
+  it('numera figuras e todas as equações (com ou sem rótulo) em ordem de documento', () => {
     const numbering = computeNumbering(walkDoc(doc(
       figure('fig-a'),
       equation(null),
@@ -44,7 +44,8 @@ describe('numeração do projeto', () => {
     )));
 
     expect(numbering.figures.map((item) => item.number)).toEqual([1, 2]);
-    expect(numbering.equations.map((item) => item.number)).toEqual([1]);
+    // A equação sem rótulo também é numerada (1); só a rotulada é citável (2).
+    expect(numbering.equations.map((item) => item.number)).toEqual([2]);
     expect(numbering.byLabel.get('fig-b')?.number).toBe(2);
     expect(numbering.byLabel.has('eq-um')).toBe(true);
   });

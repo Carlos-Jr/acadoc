@@ -17,7 +17,7 @@ import {
   type DocNode,
   type DocumentTerms,
 } from '@acadoc/shared';
-import { imageFileUrl } from '../api/client';
+import { imagePreviewUrl } from '../api/client';
 import { Katex } from '../editor/katex';
 
 export interface ReadOnlyDocumentProps {
@@ -271,7 +271,7 @@ function renderBlock(node: DocNode, context: RenderContext, key: number): ReactN
         <figure key={key} className="history-figure">
           {imageId ? (
             <img
-              src={imageFileUrl(context.projectId, imageId)}
+              src={imagePreviewUrl(context.projectId, imageId)}
               alt={caption || 'Figura do capítulo'}
               style={{ width: `${Math.min(100, Math.max(10, width))}%` }}
             />

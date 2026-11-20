@@ -12,7 +12,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { DOCUMENT_TERMS } from '@acadoc/shared';
-import { errorMessage, imageFileUrl } from '../../api/client';
+import { errorMessage, imagePreviewUrl } from '../../api/client';
 import { useUploadImage } from '../../api/hooks';
 import { FigureDialog, type FigureValue } from '../../dialogs/FigureDialog';
 import { labelFromFilename } from '../../lib/labels';
@@ -74,7 +74,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
 
   // Largura em % da largura do texto (10–100), como o LaTeX recebe.
   const width = Math.min(100, Math.max(10, attrs.width));
-  const source = projectId && attrs.imageId ? imageFileUrl(projectId, attrs.imageId) : '';
+  const source = projectId && attrs.imageId ? imagePreviewUrl(projectId, attrs.imageId) : '';
   const alt = attrs.caption || 'Figura sem legenda';
   const image = images.find((candidate) => candidate.id === attrs.imageId) ?? null;
   const showImage = Boolean(source) && !imageFailed;

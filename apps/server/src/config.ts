@@ -35,6 +35,8 @@ export interface Config {
   pandocBin: string;
   pdfEngine: PdfEngine;
   tectonicBin: string;
+  /** pdftoppm (poppler-utils), usado nas pré-visualizações de figuras em PDF. */
+  pdftoppmBin?: string;
   /** Tempo máximo de uma compilação em ms. */
   compileTimeoutMs: number;
 }
@@ -105,6 +107,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     pandocBin: env.PANDOC_BIN?.trim() || 'pandoc',
     pdfEngine: parsePdfEngine(env.PDF_ENGINE, isProduction),
     tectonicBin: env.TECTONIC_BIN?.trim() || 'tectonic',
+    pdftoppmBin: env.PDFTOPPM_BIN?.trim() || 'pdftoppm',
     compileTimeoutMs: parseInteger(env.COMPILE_TIMEOUT_MS, 180_000),
   };
 }

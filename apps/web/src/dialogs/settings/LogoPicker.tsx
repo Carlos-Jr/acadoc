@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import './settings-extra.css';
 import { ImageOff, ImagePlus, Trash2, Upload } from 'lucide-react';
-import { errorMessage, imageFileUrl } from '../../api/client';
+import { errorMessage, imagePreviewUrl } from '../../api/client';
 import { useImages, useUploadImage } from '../../api/hooks';
 import { Button, useToast } from '../../ui';
 
@@ -60,7 +60,7 @@ export function LogoPicker({ projectId, value, onChange }: LogoPickerProps) {
       <div className="logo-picker__current">
         <div className="logo-picker__preview" aria-live="polite">
           {selected ? (
-            <img src={imageFileUrl(projectId, selected.id)} alt={`Logotipo: ${selected.filename}`} />
+            <img src={imagePreviewUrl(projectId, selected.id)} alt={`Logotipo: ${selected.filename}`} />
           ) : missing ? (
             <span className="logo-picker__empty">
               <ImageOff size={18} aria-hidden="true" /> Imagem não encontrada
@@ -104,7 +104,7 @@ export function LogoPicker({ projectId, value, onChange }: LogoPickerProps) {
                   title={image.filename}
                   onClick={() => choose(image.id)}
                 >
-                  <img src={imageFileUrl(projectId, image.id)} alt="" />
+                  <img src={imagePreviewUrl(projectId, image.id)} alt="" />
                   <span>{image.filename}</span>
                 </button>
               ))}

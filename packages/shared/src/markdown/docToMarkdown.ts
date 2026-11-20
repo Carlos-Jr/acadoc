@@ -5,6 +5,7 @@
  * referenciadas por `images/<arquivo>`, caminho relativo ao diretório de
  * compilação; quem copia os arquivos é o compilador.
  */
+import { acronymDefinedInContext } from '../acronyms.js';
 import { DOCUMENT_TERMS, type DocumentTerms } from '../defaults.js';
 import { normalizeCodeLanguage } from '../code/languages.js';
 import { formattedReference, type NumberedItem } from '../numbering.js';
@@ -49,6 +50,8 @@ export interface MarkdownContext {
   acronyms?: Acronym[];
   /** Estado da expansão de siglas; compartilhado entre os capítulos. */
   acronymState?: AcronymState;
+  /** Siglas cuja forma longa o autor já escreveu em volta (não expandem). */
+  acronymDefined?: WeakSet<DocNode>;
   /** Idioma do documento; padrão pt-BR. */
   language?: DocumentLanguage;
   /** Estilo de citação; nos numéricos a forma narrativa escreve os autores antes do número. */
@@ -491,13 +494,17 @@ function renderFigurePlaceholder(
 }
 
 function renderMathBlock(node: DocNode, ctx: MarkdownContext): string {
-  const latex = typeof node.attrs?.latex === 'string' ? node.attrs.latex : '';
+  // Linhas em branco encerram o modo matemático no LaTeX: são removidas.
+  const latex = (typeof node.attrs?.latex === 'string' ? node.attrs.latex : '')
+    .replace(/\n[ \t]*(?=\n)/g, '')
+    .trim();
   const label = typeof node.attrs?.label === 'string' ? node.attrs.label.trim() : '';
 
-  if (label && ctx.target !== 'markdown') {
+  if (ctx.target !== 'markdown') {
+    // Toda equação em destaque é numerada (ABNT); o rótulo só a torna citável.
     return [
       '```{=latex}',
-      `\\begin{equation}\\label{${label}}`,
+      label ? `\\begin{equation}\\label{${label}}` : '\\begin{equation}',
       latex,
       '\\end{equation}',
       '```',
@@ -619,6 +626,7 @@ function renderAcronym(node: DocNode, ctx: MarkdownContext): string {
   state.seen.add(acronym.key);
 
   if (alreadyUsed) return escapeMarkdownText(acronym.key);
+  if (ctx.acronymDefined?.has(node)) return escapeMarkdownText(acronym.key);
 
   const long = acronym.long.replace(/\s+/g, ' ').trim();
   if (!long) return escapeMarkdownText(acronym.key);
@@ -648,7 +656,33 @@ const WRAPPING_MARKS = [
 
 type WrappingMark = (typeof WRAPPING_MARKS)[number];
 
+/** Texto simples de um nó inline, para examinar o contexto das siglas. */
+function inlinePlainText(node: DocNode): string {
+  if (node.type === 'text') return node.text ?? '';
+  if (node.type === 'acronym') return typeof node.attrs?.key === 'string' ? node.attrs.key : '';
+  return ' ';
+}
+
+/** Marca as siglas cuja definição o autor já escreveu no próprio parágrafo. */
+function markDefinedAcronyms(nodes: DocNode[], ctx: MarkdownContext): void {
+  if (!nodes.some((node) => node.type === 'acronym')) return;
+  const acronyms = ctx.acronyms ?? [];
+  const texts = nodes.map(inlinePlainText);
+  nodes.forEach((node, index) => {
+    if (node.type !== 'acronym') return;
+    const key = typeof node.attrs?.key === 'string' ? node.attrs.key.trim() : '';
+    const acronym = acronyms.find((candidate) => candidate.key === key);
+    if (!acronym) return;
+    const before = texts.slice(0, index).join('');
+    const after = texts.slice(index + 1).join('');
+    if (acronymDefinedInContext(before, after, acronym.long)) {
+      (ctx.acronymDefined ??= new WeakSet()).add(node);
+    }
+  });
+}
+
 function renderInlines(nodes: DocNode[], ctx: MarkdownContext, options: RenderOptions = {}): string {
+  markDefinedAcronyms(nodes, ctx);
   let out = '';
   let previousCitation = false;
   let index = 0;

@@ -6,9 +6,9 @@
  * referências por extenso na exportação em DOCX/ZIP.
  *
  * A numeração é contínua em todo o projeto e segue a ordem dos capítulos
- * incluídos no PDF. Figuras e tabelas são numeradas sempre; equações só recebem
- * número quando têm rótulo (equações sem rótulo são apenas exibidas, sem
- * numeração — igual ao LaTeX).
+ * incluídos no PDF. Figuras, tabelas e equações em destaque são numeradas
+ * sempre (ABNT); o rótulo só é necessário para citar o elemento numa
+ * referência cruzada.
  *
  * Seções: capítulos (`kind` 'chapter') numerados 1, 2, 3…; subseções 3.1,
  * 3.1.1…; apêndices "Apêndice A" e anexos "Anexo A" (cada um em ordem própria).
@@ -40,6 +40,10 @@ export interface NumberedItem {
   numberText?: string;
   /** Legenda (figuras e tabelas) usada como contexto nos menus. */
   caption?: string;
+  /** Fórmula da equação (LaTeX), para mostrar nos menus de referência. */
+  latex?: string;
+  /** Imagem da figura, para a miniatura nos menus de referência. */
+  imageId?: string;
   /** Título da seção (usado no formato "número e título"). */
   title?: string;
   /** Nível do título (1 = capítulo, 2 = subseção…). */
@@ -150,6 +154,12 @@ export function computeNumbering(entries: Iterable<NumberingEntry>): Numbering {
     const item: NumberedItem = { kind, label: labelOf(entry.attrs), number };
     const caption = captionOf(entry.attrs);
     if (caption) item.caption = caption;
+    if (kind === 'equation' && typeof entry.attrs?.latex === 'string' && entry.attrs.latex.trim()) {
+      item.latex = entry.attrs.latex.trim();
+    }
+    if (kind === 'figure' && typeof entry.attrs?.imageId === 'string' && entry.attrs.imageId) {
+      item.imageId = entry.attrs.imageId;
+    }
     if (entry.chapterId) item.chapterId = entry.chapterId;
     if (entry.chapterTitle) item.chapterTitle = entry.chapterTitle;
     return item;
@@ -181,8 +191,8 @@ export function computeNumbering(entries: Iterable<NumberingEntry>): Numbering {
       continue;
     }
     if (entry.type === 'mathBlock') {
-      if (!labelOf(entry.attrs)) continue;
       equationCount += 1;
+      if (!labelOf(entry.attrs)) continue;
       const item = build('equation', equationCount, entry);
       equations.push(item);
       if (!byLabel.has(item.label)) byLabel.set(item.label, item);
@@ -323,7 +333,7 @@ export function computeProjectIndex(parts: ProjectChapterPart[]): ProjectIndex {
       if (entry.type === 'figure') local.figure += 1;
       else if (entry.type === 'table' && isChart(entry.attrs)) local.chart += 1;
       else if (entry.type === 'table') local.table += 1;
-      else if (entry.type === 'mathBlock' && labelOf(entry.attrs)) local.equation += 1;
+      else if (entry.type === 'mathBlock') local.equation += 1;
       else if (entry.type === 'citation') collectCitationNumbers(entry.attrs, citationNumbers, () => {
         citationCount += 1;
         return citationCount;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ImageAsset } from '@acadoc/shared';
 import { ImageOff, Search, Upload } from 'lucide-react';
-import { imageFileUrl } from '../../api/client';
+import { imagePreviewUrl } from '../../api/client';
 import { normalizeTerm } from './slashCommands';
 import { useActiveOptionIntoView } from './useActiveOptionIntoView';
 
@@ -134,7 +134,7 @@ export function ImagePicker({
               onClick={() => choose(index)}
             >
               <span className="selector__thumb">
-                <img src={imageFileUrl(projectId, image.id)} alt="" loading="lazy" />
+                <img src={imagePreviewUrl(projectId, image.id)} alt="" loading="lazy" />
               </span>
               <span className="selector__item-main">{image.filename}</span>
             </button>

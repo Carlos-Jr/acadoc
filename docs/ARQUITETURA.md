@@ -74,7 +74,8 @@ Código puro, testável sem servidor ou navegador.
 | `figure` | `![Legenda](images/<arquivo>){#fig-label width=80%}` em parágrafo próprio; **figura sem imagem** (recém-colada do LaTeX ou com a imagem apagada) vira só a legenda — bloco LaTeX `figure`+`\caption`+`\label` no PDF e um quadro com a legenda na exportação, nunca uma referência a arquivo inexistente |
 | `mathInline` | `$latex$` |
 | `mathBlock` com label | bloco LaTeX bruto: `` ```{=latex} `` com `\begin{equation}\label{eq-label} … \end{equation}` |
-| `mathBlock` sem label | `$$latex$$` |
+| `mathBlock` sem label | também `\begin{equation} … \end{equation}` (toda equação em destaque é numerada, ABNT; o rótulo só a torna citável). Linhas em branco dentro da fórmula são removidas. Na exportação Markdown continua `$$latex$$` |
+| `acronym` | primeira ocorrência "Forma longa (SIGLA)", depois só "SIGLA"; se o autor já escreveu a forma longa em volta (sigla logo após "(" ou forma longa no mesmo parágrafo, regra `acronymDefinedInContext`), sai só "SIGLA" — o editor usa a mesma regra na prévia |
 | `codeBlock` | bloco cercado do Pandoc com a classe da linguagem (`.python`, `.sql`…) e `.numberLines` quando o bloco numera as linhas: ` ```{.python .numberLines} `. A cerca é mais longa que qualquer sequência de crases do conteúdo, e o código entra literal (sem escapes); linguagem fora de `CODE_LANGUAGES` (ou bloco sem linguagem) recebe a classe neutra `.acadoc-plain`, que o Pandoc não colore mas mantém no ambiente `Shaded`/`Highlighting` (mesmo fundo, fonte e quebra de linha dos demais blocos) |
 | `citation` parentética | `[@k1; @k2, p. 10]` |
 | `citation` narrativa | `@k1` |
@@ -296,6 +297,12 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
   atalhos de Figura, Tabela, Quadro e Equação, menu "+" com os demais elementos acadêmicos e
   "Buscar comando… Ctrl+K") e o texto do capítulo.
 - Equações, figuras, citações e referências aparecem renderizadas; ao clicar, ficam editáveis.
+- Toda equação em destaque recebe número (com ou sem rótulo), no editor e no PDF.
+- Imagens são exibidas por `GET /api/projects/:id/images/:iid/preview`: PNG/JPEG/SVG saem como
+  estão; PDF sai como PNG da primeira página (`pdftoppm`, cache em `projects/<id>/previews`),
+  porque `<img>` não exibe PDF. A compilação continua usando o arquivo original (`/file`).
+- O seletor de referência cruzada mostra, para cada alvo, a miniatura da figura, a legenda (ou a
+  fórmula da equação) e o rótulo; a busca também procura na legenda e na fórmula.
 - Citação cuja chave não existe na bibliografia fica em vermelho, com a dica "Referência não encontrada
   na bibliografia: chave"; ao importar/adicionar a referência o chip volta ao normal sozinho.
 - Figura sem imagem (colada do LaTeX ou com a imagem apagada) mostra uma área tracejada com o botão
