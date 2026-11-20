@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AdminSettings, AssistantAdminSettings } from '@acadoc/shared';
-import { CheckCircle2, KeyRound, XCircle } from 'lucide-react';
+import { CheckCircle2, Info, KeyRound, XCircle } from 'lucide-react';
 import { errorMessage } from '../api/client';
 import { Button, TextField, Toggle, useToast } from '../ui';
 import {
@@ -20,10 +20,39 @@ import {
 } from '../assistant/adminClient';
 import { assistantStatusKey, refreshAssistantStatus } from '../assistant/status';
 import { AppHeader } from './AppHeader';
+import { APP_BUILD, type AppBuildInfo } from './appVersion';
+import { formatDateTime } from '../lib/format';
 import '../styles/assistant.css';
 
 export const DEFAULT_ASSISTANT_BASE_URL = 'https://api.deepseek.com';
 export const DEFAULT_ASSISTANT_MODEL = 'deepseek-flash';
+
+/** Versão e data da última atualização do Acadoc em execução. */
+export function SystemInfoPanel({ build = APP_BUILD }: { build?: AppBuildInfo }) {
+  const isDev = build.builtAt === null;
+  return (
+    <section className="admin-panel admin-panel--info" aria-label="Sobre o Acadoc">
+      <div className="admin-panel__heading">
+        <h2>
+          <Info size={18} aria-hidden="true" /> Sobre o Acadoc
+        </h2>
+      </div>
+      <dl className="admin-info">
+        <div className="admin-info__row">
+          <dt>Versão atual</dt>
+          <dd>
+            {isDev ? `${build.release} (desenvolvimento)` : build.release}
+            {build.commit ? <code className="admin-info__commit">{build.commit}</code> : null}
+          </dd>
+        </div>
+        <div className="admin-info__row">
+          <dt>Última atualização</dt>
+          <dd>{build.builtAt ? formatDateTime(build.builtAt) : '—'}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
 
 export type AdminSection = 'usuarios' | 'configuracoes';
 
@@ -188,6 +217,8 @@ export function AdminSettingsPage() {
             <p>Defina como o Acadoc usa o Assistente de escrita.</p>
           </div>
         </div>
+
+        <SystemInfoPanel />
 
         {settingsQuery.isLoading ? (
           <p className="empty-note">Carregando configurações…</p>

@@ -24,6 +24,7 @@ import {
   Menu as MenuIcon,
   MoreHorizontal,
   Pencil,
+  PencilLine,
   Settings,
   Share2,
   ShieldCheck,
@@ -31,6 +32,7 @@ import {
 } from 'lucide-react';
 import { bibExportUrl, errorMessage, exportUrl, pdfUrl } from '../api/client';
 import { useProject, useUpdateProject } from '../api/hooks';
+import type { SaveState } from '../editor/useChapterAutosave';
 import { useHistory } from '../history/context';
 import { formatRelativeDate } from '../lib/format';
 import { useLastPdf } from '../pdf/lastPdfStore';
@@ -38,7 +40,7 @@ import { Button, IconButton, Menu, MenuItem, MenuSeparator, Popover } from '../u
 import { Logo } from './Logo';
 import { UserMenu } from './UserMenu';
 
-export type SaveState = 'saved' | 'saving' | 'error';
+export type { SaveState };
 
 /**
  * Isola o indicador de histórico: fora de um `HistoryProvider` (por exemplo
@@ -92,6 +94,19 @@ export interface AppHeaderProps {
 
 /** Indicador simples, usado quando o histórico ainda não está disponível. */
 function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: () => void }) {
+  if (state === 'pending') {
+    return (
+      <span
+        className="save-indicator save-indicator--pending"
+        role="status"
+        aria-label="Alterações ainda não salvas"
+        title="Alterações serão salvas após uma pausa na digitação"
+      >
+        <PencilLine size={16} aria-hidden="true" />
+        <span className="save-indicator__text">Editando</span>
+      </span>
+    );
+  }
   if (state === 'saving') {
     return (
       <span
@@ -171,6 +186,20 @@ function HistorySaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: 
         <AlertCircle size={16} aria-hidden="true" />
         <span className="save-indicator__text">Erro ao salvar</span>
       </button>
+    );
+  }
+
+  if (state === 'pending') {
+    return (
+      <span
+        className="save-indicator save-indicator--pending"
+        role="status"
+        aria-label="Alterações ainda não salvas"
+        title="Alterações serão salvas após uma pausa na digitação"
+      >
+        <PencilLine size={16} aria-hidden="true" />
+        <span className="save-indicator__text">Editando</span>
+      </span>
     );
   }
 

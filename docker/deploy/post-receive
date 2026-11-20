@@ -56,6 +56,9 @@ ls -1d "$BACKUP_DIR"/git-* 2>/dev/null | sort | head -n -"$KEEP_BACKUPS" | xargs
 staging=$(mktemp -d)
 trap 'rm -rf "$staging"' EXIT
 git --git-dir="$REPO_DIR" archive "$newrev" | tar x -C "$staging"
+# A imagem não recebe o .git: o commit implantado vai num arquivo lido pelo build
+# e exibido na administração (Configurações > Sobre o Acadoc).
+printf '{"commit":"%s"}\n' "$newrev" > "$staging/build-info.json"
 
 sync_code() {
   rsync -a --delete --exclude=.env --exclude=.deploy-commit "$1"/ "$APP_DIR"/

@@ -1,10 +1,28 @@
 import { create } from 'zustand';
 
 declare const __APP_VERSION__: string | undefined;
+declare const __APP_BUILD__: Partial<AppBuildInfo> | undefined;
+
+/** Dados do build exibidos na administração. */
+export interface AppBuildInfo {
+  /** Número da versão (package.json do app). */
+  release: string;
+  /** Commit implantado (abreviado); `null` fora de um build. */
+  commit: string | null;
+  /** Data/hora ISO em que este build foi gerado (a última atualização). */
+  builtAt: string | null;
+}
 
 /** Versão deste build do app (`dev` fora do build de produção). */
 export const APP_VERSION: string =
   typeof __APP_VERSION__ === 'string' && __APP_VERSION__ ? __APP_VERSION__ : 'dev';
+
+export const APP_BUILD: AppBuildInfo = {
+  release:
+    typeof __APP_BUILD__ === 'object' && __APP_BUILD__?.release ? __APP_BUILD__.release : 'dev',
+  commit: typeof __APP_BUILD__ === 'object' && __APP_BUILD__?.commit ? __APP_BUILD__.commit : null,
+  builtAt: typeof __APP_BUILD__ === 'object' && __APP_BUILD__?.builtAt ? __APP_BUILD__.builtAt : null,
+};
 
 /**
  * Estado de um trabalho que a atualização não pode atropelar:

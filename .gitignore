@@ -17,3 +17,4 @@ apps/web/dist-e2e-*/
 PRIVADO-*
 *.pem
 *.key
+build-info.json

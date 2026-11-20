@@ -352,7 +352,10 @@ O servidor de produção tem um repositório Git (`/docker/acadoc.git`) cujo gan
    produção;
 4. recria o container e espera ficar saudável; se não ficar, volta ao código anterior.
 
-O commit implantado fica em `/docker/acadoc/.deploy-commit`.
+O commit implantado fica em `/docker/acadoc/.deploy-commit`. O gancho também grava
+`build-info.json` com o commit (a imagem não recebe o `.git`); o build do frontend o embute junto com
+o número da versão (`apps/web/package.json`) e a data/hora do build, exibidos em Administração →
+Configurações → "Sobre o Acadoc" e no `version.json`.
 
 Uso: `git push producao main` (a saída da implantação aparece no terminal). Configuração inicial
 numa máquina nova: acesso SSH ao servidor por chave com o apelido `acadoc-prod` em `~/.ssh/config` e

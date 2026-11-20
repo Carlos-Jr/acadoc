@@ -314,6 +314,14 @@ describe('AppHeader: estado de salvamento', () => {
     expect(screen.queryByRole('button', { name: 'Mais ações' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Gerar PDF' })).not.toBeInTheDocument();
   });
+
+  it('com texto aguardando a pausa de digitação mostra "Editando", não "Salvando…"', async () => {
+    mockProject(buildProject());
+    renderHeader('/', { saveState: 'pending' });
+
+    expect(screen.getByRole('status', { name: 'Alterações ainda não salvas' })).toHaveTextContent('Editando');
+    expect(screen.queryByText('Salvando…')).not.toBeInTheDocument();
+  });
 });
 
 describe('AppHeader: presença', () => {

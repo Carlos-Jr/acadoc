@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { AdminSettings, User } from '@acadoc/shared';
-import { AdminSettingsPage } from '../src/app/AdminSettingsPage';
+import { AdminSettingsPage, SystemInfoPanel } from '../src/app/AdminSettingsPage';
+import { formatDateTime } from '../src/lib/format';
 import { AuthProvider } from '../src/app/AuthContext';
 import { createQueryClient } from '../src/api/queryClient';
 import { ToastProvider } from '../src/ui';
@@ -274,5 +275,24 @@ describe('AdminSettingsPage', () => {
     expect(
       calls.some((call) => call.url.endsWith('/api/admin/settings') && call.method === 'PUT'),
     ).toBe(false);
+  });
+});
+
+describe('Sobre o Acadoc', () => {
+  it('mostra a versão, o commit e a data/hora da última atualização', () => {
+    const builtAt = '2026-11-20T18:38:47.000Z';
+    render(<SystemInfoPanel build={{ release: '0.1.0', commit: 'a90f0fc', builtAt }} />);
+    const panel = screen.getByRole('region', { name: 'Sobre o Acadoc' });
+    expect(within(panel).getByText('Versão atual')).toBeInTheDocument();
+    expect(within(panel).getByText('0.1.0')).toBeInTheDocument();
+    expect(within(panel).getByText('a90f0fc')).toBeInTheDocument();
+    expect(within(panel).getByText('Última atualização')).toBeInTheDocument();
+    expect(within(panel).getByText(formatDateTime(builtAt))).toBeInTheDocument();
+  });
+
+  it('fora de um build indica a versão de desenvolvimento', () => {
+    render(<SystemInfoPanel build={{ release: '0.1.0', commit: null, builtAt: null }} />);
+    expect(screen.getByText('0.1.0 (desenvolvimento)')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
   });
 });

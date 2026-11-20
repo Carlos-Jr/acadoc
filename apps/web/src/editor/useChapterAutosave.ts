@@ -8,7 +8,13 @@ import { extractChapterTitle } from './insert';
 import { contentSignature, hashString } from './contentSignature';
 import { registerPendingWork } from '../app/appVersion';
 
-export type SaveState = 'saved' | 'saving' | 'error';
+/**
+ * - `saved`: nada pendente.
+ * - `pending`: há texto alterado aguardando a pausa de digitação para ser enviado.
+ * - `saving`: o envio ao servidor está em andamento.
+ * - `error`: o último envio falhou.
+ */
+export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
 
 export interface ChapterConflict {
   /** Versão que o usuário tinha no editor e que o servidor recusou. */
@@ -175,7 +181,7 @@ export function useChapterAutosave({
     if (!content) return;
     if (contentSignature(content) === baseline.current.signature) {
       pending.current = null;
-      if (stateRef.current === 'saving') updateState('saved');
+      if (stateRef.current === 'saving' || stateRef.current === 'pending') updateState('saved');
       return;
     }
     pending.current = null;
@@ -251,8 +257,9 @@ export function useChapterAutosave({
       // versão salva (assinatura do documento inteiro) acontece só no envio,
       // depois da pausa de digitação — normalização e "voltar ao salvo" não
       // geram PATCH lá.
+      // "Salvando…" só aparece durante o envio; até lá, o texto está pendente.
       pending.current = content;
-      updateState('saving');
+      if (stateRef.current !== 'saving') updateState('pending');
       const now = Date.now();
       if (pendingSince.current === null) pendingSince.current = now;
       const untilMaxWait = pendingSince.current + AUTOSAVE_MAX_WAIT_MS - now;

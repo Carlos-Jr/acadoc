@@ -5,7 +5,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { defaultSettings, type Chapter, type Project } from '@acadoc/shared';
 import type { Editor } from '@tiptap/core';
 import { ChapterEditor } from '../src/editor/ChapterEditor';
-import { AUTOSAVE_DEBOUNCE_MS, AUTOSAVE_MAX_WAIT_MS } from '../src/editor/useChapterAutosave';
+import {
+  AUTOSAVE_DEBOUNCE_MS,
+  AUTOSAVE_MAX_WAIT_MS,
+  type SaveState,
+} from '../src/editor/useChapterAutosave';
 import { ToastProvider } from '../src/ui';
 import { queryKeys } from '../src/api/keys';
 
@@ -122,7 +126,11 @@ function setupFetch(chapter: Chapter, options: FetchOptions = {}) {
   return { patches, commits };
 }
 
-function renderChapter(chapter: Chapter, onReady: (editor: Editor | null) => void) {
+function renderChapter(
+  chapter: Chapter,
+  onReady: (editor: Editor | null) => void,
+  onStateChange: (state: SaveState) => void = () => undefined,
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(queryKeys.project(projectId), project);
   return render(
@@ -131,7 +139,7 @@ function renderChapter(chapter: Chapter, onReady: (editor: Editor | null) => voi
         <ChapterEditor
           projectId={projectId}
           chapter={chapter}
-          onStateChange={() => undefined}
+          onStateChange={onStateChange}
           onEditorReady={onReady}
         />
       </ToastProvider>
@@ -219,6 +227,45 @@ describe('salvamento automático do capítulo', () => {
     await passAutosaveDelay();
     await waitFor(() => expect(patches).toHaveLength(1));
     expect(JSON.stringify(patches[0]?.body.content)).toContain('"text":"e"');
+  });
+
+  it('durante a digitação o estado é "pendente"; "salvando" só enquanto o envio acontece', async () => {
+    const chapter = makeChapter();
+    const { patches } = setupFetch(chapter, { patchDelayMs: 500 });
+    const states: SaveState[] = [];
+    let editor: Editor | null = null;
+    renderChapter(
+      chapter,
+      (instance) => {
+        editor = instance;
+      },
+      (state) => states.push(state),
+    );
+    await waitFor(() => expect(editor).not.toBeNull());
+
+    for (const letter of ['a', 'b', 'c']) {
+      act(() => {
+        editor!.commands.insertContentAt(editor!.state.doc.content.size, { type: 'text', text: letter });
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+    }
+    expect(patches).toHaveLength(0);
+    expect(states.at(-1)).toBe('pending');
+    expect(states).not.toContain('saving');
+
+    // A última tecla foi há 500 ms: o envio sai depois do restante da pausa.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS - 500 + 100);
+    });
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(states.at(-1)).toBe('saving');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    await waitFor(() => expect(states.at(-1)).toBe('saved'));
   });
 
   it('salva durante digitação contínua ao atingir a espera máxima', async () => {
