@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { defaultSettings, type Chapter, type Project } from '@acadoc/shared';
 import type { Editor } from '@tiptap/core';
 import { ChapterEditor } from '../src/editor/ChapterEditor';
+import { AUTOSAVE_DEBOUNCE_MS, AUTOSAVE_MAX_WAIT_MS } from '../src/editor/useChapterAutosave';
 import { ToastProvider } from '../src/ui';
 import { queryKeys } from '../src/api/keys';
 
@@ -138,6 +139,13 @@ function renderChapter(chapter: Chapter, onReady: (editor: Editor | null) => voi
   );
 }
 
+/** Avança o relógio simulado pela pausa de digitação que dispara o salvamento. */
+async function passAutosaveDelay() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS);
+  });
+}
+
 describe('salvamento automático do capítulo', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -181,11 +189,59 @@ describe('salvamento automático do capítulo', () => {
         text: ' Nova frase.',
       });
     });
+    await passAutosaveDelay();
 
     await waitFor(() => expect(patches).toHaveLength(1), { timeout: 3_000 });
     expect(patches[0]?.body.title).toBe('Introdução');
     expect(patches[0]?.body.baseContentHash).toBe(contentHash(chapter.content));
     expect(JSON.stringify(patches[0]?.body.content)).toContain('Nova frase.');
+  });
+
+  it('não salva a cada tecla: espera a pausa de digitação', async () => {
+    const chapter = makeChapter();
+    const { patches } = setupFetch(chapter);
+    let editor: Editor | null = null;
+    renderChapter(chapter, (instance) => {
+      editor = instance;
+    });
+    await waitFor(() => expect(editor).not.toBeNull());
+
+    for (const letter of ['a', 'b', 'c', 'd', 'e']) {
+      act(() => {
+        editor!.commands.insertContentAt(editor!.state.doc.content.size, { type: 'text', text: letter });
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+    }
+    expect(patches).toHaveLength(0);
+
+    await passAutosaveDelay();
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(JSON.stringify(patches[0]?.body.content)).toContain('"text":"e"');
+  });
+
+  it('salva durante digitação contínua ao atingir a espera máxima', async () => {
+    const chapter = makeChapter();
+    const { patches } = setupFetch(chapter);
+    let editor: Editor | null = null;
+    renderChapter(chapter, (instance) => {
+      editor = instance;
+    });
+    await waitFor(() => expect(editor).not.toBeNull());
+
+    const typingInterval = 1_000;
+    const keystrokes = AUTOSAVE_MAX_WAIT_MS / typingInterval + 1;
+    for (let i = 0; i < keystrokes; i += 1) {
+      act(() => {
+        editor!.commands.insertContentAt(editor!.state.doc.content.size, { type: 'text', text: 'x' });
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(typingInterval);
+      });
+    }
+
+    await waitFor(() => expect(patches).toHaveLength(1));
   });
 
   it('digitar durante um salvamento em andamento espera a resposta e usa a nova base (sem falso conflito)', async () => {
@@ -200,6 +256,7 @@ describe('salvamento automático do capítulo', () => {
     act(() => {
       editor!.commands.insertContentAt(editor!.state.doc.content.size, { type: 'text', text: ' Primeira.' });
     });
+    await passAutosaveDelay();
     await waitFor(() => expect(patches).toHaveLength(1), { timeout: 3_000 });
 
     // o primeiro PATCH ainda não voltou: o usuário continua escrevendo
@@ -240,6 +297,7 @@ describe('salvamento automático do capítulo', () => {
         text: ' Minha versão local.',
       });
     });
+    await passAutosaveDelay();
 
     expect(await screen.findByRole('alert', { name: 'Conflito de versão' })).toBeInTheDocument();
     expect(screen.getByText(/alterado em outro lugar/i)).toBeInTheDocument();

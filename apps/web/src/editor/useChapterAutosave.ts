@@ -56,7 +56,10 @@ interface Baseline {
   updatedAt: string;
 }
 
-const DEBOUNCE_MS = 800;
+/** Pausa de digitação que dispara o salvamento. */
+export const AUTOSAVE_DEBOUNCE_MS = 3_000;
+/** Espera máxima com texto pendente, mesmo sem pausa na digitação. */
+export const AUTOSAVE_MAX_WAIT_MS = 30_000;
 const CONFLICT_LABEL = 'Versão local não salva (conflito)';
 
 function isConflict(error: unknown): boolean {
@@ -68,7 +71,8 @@ function isLocked(error: unknown): boolean {
 }
 
 /**
- * Salvamento automático por capítulo, com debounce de ~800 ms.
+ * Salvamento automático por capítulo: envia após ~3 s sem digitar, ou no
+ * máximo a cada ~30 s durante digitação contínua.
  *
  * Só envia PATCH quando o conteúdo difere da última versão conhecida: abrir um
  * capítulo ou a normalização de atributos padrão não marca o texto como sujo.
@@ -93,6 +97,8 @@ export function useChapterAutosave({
   const stateRef = useRef<SaveState>('saved');
   const pending = useRef<ChapterContent | null>(null);
   const timer = useRef<number | null>(null);
+  /** Momento em que surgiu o texto pendente ainda não agendado para envio. */
+  const pendingSince = useRef<number | null>(null);
   const inFlight = useRef<Promise<void> | null>(null);
   const canSaveRef = useRef(canSave);
   canSaveRef.current = canSave;
@@ -235,6 +241,7 @@ export function useChapterAutosave({
       window.clearTimeout(timer.current);
       timer.current = null;
     }
+    pendingSince.current = null;
     await persist();
   }, [persist]);
 
@@ -246,11 +253,16 @@ export function useChapterAutosave({
       // geram PATCH lá.
       pending.current = content;
       updateState('saving');
+      const now = Date.now();
+      if (pendingSince.current === null) pendingSince.current = now;
+      const untilMaxWait = pendingSince.current + AUTOSAVE_MAX_WAIT_MS - now;
+      const delay = Math.max(0, Math.min(AUTOSAVE_DEBOUNCE_MS, untilMaxWait));
       if (timer.current !== null) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => {
         timer.current = null;
+        pendingSince.current = null;
         void persist();
-      }, DEBOUNCE_MS);
+      }, delay);
     },
     [persist, updateState],
   );
@@ -261,6 +273,7 @@ export function useChapterAutosave({
         window.clearTimeout(timer.current);
         timer.current = null;
       }
+      pendingSince.current = null;
       pending.current = null;
       baseline.current = { signature: contentSignature(content), updatedAt };
       updateState('saved');

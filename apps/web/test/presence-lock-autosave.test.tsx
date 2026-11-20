@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { defaultSettings, type Chapter, type Project } from '@acadoc/shared';
 import type { Editor } from '@tiptap/core';
 import { ChapterEditor } from '../src/editor/ChapterEditor';
+import { AUTOSAVE_DEBOUNCE_MS } from '../src/editor/useChapterAutosave';
 import { usePresenceStore } from '../src/presence';
 import { ToastProvider } from '../src/ui';
 import { queryKeys } from '../src/api/keys';
@@ -103,6 +104,13 @@ function renderChapter(
   );
 }
 
+/** Avança o relógio simulado pela pausa de digitação que dispara o salvamento. */
+async function passAutosaveDelay() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS);
+  });
+}
+
 describe('bloqueio de escrita por capítulo no editor', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -161,6 +169,7 @@ describe('bloqueio de escrita por capítulo no editor', () => {
         text: ' Minha alteração.',
       });
     });
+    await passAutosaveDelay();
 
     const alert = await screen.findByRole('alert', { name: 'Edição bloqueada' });
     expect(alert).toHaveTextContent(LOCKED_MESSAGE);
@@ -211,6 +220,7 @@ describe('bloqueio de escrita por capítulo no editor', () => {
         text: ' Versão local.',
       });
     });
+    await passAutosaveDelay();
     await screen.findByRole('alert', { name: 'Edição bloqueada' });
     await waitFor(() => expect(editor!.isEditable).toBe(false));
 
