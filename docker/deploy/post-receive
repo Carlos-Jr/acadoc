@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Implantação do Acadoc ao receber um push no branch main do repositório de produção.
+#
+# Para cada push em main:
+#   1. faz backup do volume de dados e do código atual em $BACKUP_DIR/git-<data>;
+#   2. extrai a versão recebida em $APP_DIR (preserva o .env de produção);
+#   3. reconstrói a imagem e recria o container;
+#   4. espera o container ficar saudável; se não ficar, volta ao código anterior.
+#
+# Instalação: veja docker/deploy/instalar.sh.
+set -euo pipefail
+
+APP_DIR=${APP_DIR:-/docker/acadoc}
+BACKUP_DIR=${BACKUP_DIR:-/docker/acadoc-backups}
+DATA_VOLUME=${DATA_VOLUME:-acadoc_acadoc-data}
+CONTAINER=${CONTAINER:-acadoc-acadoc-1}
+BRANCH=${BRANCH:-main}
+KEEP_BACKUPS=${KEEP_BACKUPS:-5}
+HEALTH_TIMEOUT=${HEALTH_TIMEOUT:-180}
+
+unset GIT_DIR
+REPO_DIR=$(cd "$(dirname "$0")/.." && pwd)
+
+log() { printf '\033[1;34m[implantação]\033[0m %s\n' "$*"; }
+fail() { printf '\033[1;31m[implantação] ERRO:\033[0m %s\n' "$*"; exit 1; }
+
+newrev=""
+while read -r _old new ref; do
+  if [ "$ref" = "refs/heads/$BRANCH" ] && [ "$new" != "0000000000000000000000000000000000000000" ]; then
+    newrev=$new
+  fi
+done
+if [ -z "$newrev" ]; then
+  log "Nenhuma atualização em $BRANCH; nada a implantar."
+  exit 0
+fi
+
+exec 9>"$REPO_DIR/deploy.lock"
+flock -n 9 || fail "Outra implantação está em andamento. Tente de novo em instantes."
+
+short=$(git --git-dir="$REPO_DIR" rev-parse --short "$newrev")
+subject=$(git --git-dir="$REPO_DIR" log -1 --format=%s "$newrev")
+log "Implantando $short: $subject"
+
+stamp=$(date +%Y%m%d-%H%M%S)
+backup="$BACKUP_DIR/git-$stamp"
+mkdir -p "$backup"
+log "Backup dos dados e do código em $backup"
+volume_path=$(docker volume inspect -f '{{.Mountpoint}}' "$DATA_VOLUME")
+tar czf "$backup/acadoc-data.tgz" -C "$volume_path" .
+tar czf "$backup/codigo.tgz" -C "$APP_DIR" .
+
+# Mantém só os backups mais recentes criados por este script.
+ls -1d "$BACKUP_DIR"/git-* 2>/dev/null | sort | head -n -"$KEEP_BACKUPS" | xargs -r rm -rf
+
+staging=$(mktemp -d)
+trap 'rm -rf "$staging"' EXIT
+git --git-dir="$REPO_DIR" archive "$newrev" | tar x -C "$staging"
+
+sync_code() {
+  rsync -a --delete --exclude=.env --exclude=.deploy-commit "$1"/ "$APP_DIR"/
+}
+
+wait_healthy() {
+  local waited=0 status
+  while [ "$waited" -lt "$HEALTH_TIMEOUT" ]; do
+    status=$(docker inspect -f '{{.State.Health.Status}}' "$CONTAINER" 2>/dev/null || echo ausente)
+    [ "$status" = healthy ] && return 0
+    sleep 3
+    waited=$((waited + 3))
+  done
+  return 1
+}
+
+log "Atualizando o código em $APP_DIR"
+sync_code "$staging"
+
+cd "$APP_DIR"
+log "Construindo a imagem (o container atual continua no ar durante o build)"
+if ! docker compose build; then
+  log "Build falhou; restaurando o código anterior. O container em produção não foi alterado."
+  rm -rf "$staging"/* && tar xzf "$backup/codigo.tgz" -C "$staging" && sync_code "$staging"
+  fail "Build de $short falhou."
+fi
+
+log "Recriando o container"
+docker compose up -d
+
+if wait_healthy; then
+  echo "$newrev" > "$APP_DIR/.deploy-commit"
+  log "Pronto: $short em produção e saudável."
+else
+  log "O container não ficou saudável em ${HEALTH_TIMEOUT}s; voltando à versão anterior."
+  docker compose logs --tail 40 || true
+  rm -rf "$staging"/* && tar xzf "$backup/codigo.tgz" -C "$staging" && sync_code "$staging"
+  docker compose up -d --build
+  wait_healthy || log "Atenção: a versão anterior também não ficou saudável. Verifique o servidor."
+  fail "Implantação de $short revertida."
+fi

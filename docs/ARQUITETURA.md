@@ -339,3 +339,22 @@ etapa `docker/smoke` compila documentos de exemplo (dissertação ABNT, disserta
 ligado, artigo SBC, artigo IEEE, documento em inglês, uma amostra de blocos de código com os temas
 `tango` e `gray` e uma amostra do PDF rápido (rascunho)) com os mesmos templates e o `pdflatex` da
 imagem; o build falha se algum PDF não for gerado, e os artefatos são apagados em seguida.
+
+### Implantação por Git
+
+O servidor de produção tem um repositório Git (`/docker/acadoc.git`) cujo gancho
+`post-receive` (versionado em `docker/deploy/post-receive`) implanta cada push no branch `main`:
+
+1. backup do volume de dados e do código atual em `/docker/acadoc-backups/git-<data>` (mantém os 5
+   mais recentes);
+2. extrai a versão recebida em `/docker/acadoc`, preservando o `.env` de produção;
+3. `docker compose build` com o container antigo ainda no ar — se o build falhar, nada muda em
+   produção;
+4. recria o container e espera ficar saudável; se não ficar, volta ao código anterior.
+
+O commit implantado fica em `/docker/acadoc/.deploy-commit`.
+
+Uso: `git push producao main` (a saída da implantação aparece no terminal). Configuração inicial
+numa máquina nova: acesso SSH ao servidor por chave com o apelido `acadoc-prod` em `~/.ssh/config` e
+`docker/deploy/instalar.sh`, que cria o repositório no servidor, instala o gancho e adiciona o remoto
+`producao`. Rode o mesmo script de novo depois de alterar `docker/deploy/post-receive`.
