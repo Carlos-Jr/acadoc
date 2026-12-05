@@ -29,7 +29,7 @@ interface FindMeta {
   index?: number;
 }
 
-export const findReplaceKey = new PluginKey<FindState>('acadocFindReplace');
+export const findReplaceKey = new PluginKey<FindState>('editmytexFindReplace');
 
 const EMPTY_STATE: FindState = {
   active: false,

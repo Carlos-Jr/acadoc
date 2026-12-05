@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { contentHash, type Chapter, type ChapterContent, type ChapterSummary } from '@acadoc/shared';
+import { contentHash, type Chapter, type ChapterContent, type ChapterSummary } from '@editmytex/shared';
 
 import { createProject, createTestContext, login, type TestContext } from './helpers.js';
 

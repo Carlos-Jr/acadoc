@@ -5,7 +5,7 @@
  * são numerados 1, 2, 3…; apêndices e anexos recebem letras (Apêndice A,
  * Anexo A). As subseções herdam o prefixo (3, 3.1, 3.1.1).
  */
-import type { ChapterContent, ChapterKind, ChapterSummary, DocNode } from '@acadoc/shared';
+import type { ChapterContent, ChapterKind, ChapterSummary, DocNode } from '@editmytex/shared';
 
 export interface ChapterNumbering {
   /** Prefixo curto: "3", "A"… (vazio quando o capítulo não entra no PDF). */

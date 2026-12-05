@@ -1,6 +1,6 @@
 import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewWrapper } from '@tiptap/react';
-import { DOCUMENT_TERMS } from '@acadoc/shared';
+import { DOCUMENT_TERMS } from '@editmytex/shared';
 import { Popover } from '../../ui';
 import { findReference, formattedReference, type CrossRefFormat } from '../numbering';
 import { useProjectData } from '../projectStore';

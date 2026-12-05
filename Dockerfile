@@ -10,8 +10,8 @@ COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm --filter @acadoc/web build \
- && pnpm deploy --filter @acadoc/server --prod --legacy /out/server
+RUN pnpm --filter @editmytex/web build \
+ && pnpm deploy --filter @editmytex/server --prod --legacy /out/server
 
 # ---------- Runtime ----------
 FROM node:24-trixie-slim AS runtime
@@ -61,10 +61,10 @@ COPY templates ./templates
 # se algum PDF não for produzido; os artefatos são removidos na mesma camada.
 COPY docker/smoke ./docker-smoke
 RUN PDF_ENGINE=pdflatex sh ./docker-smoke/verificar.sh \
- && rm -rf ./docker-smoke /tmp/acadoc-smoke
+ && rm -rf ./docker-smoke /tmp/editmytex-smoke
 
-RUN useradd --system --uid 10001 --home /data acadoc && mkdir -p /data && chown acadoc /data
-USER acadoc
+RUN useradd --system --uid 10001 --home /data editmytex && mkdir -p /data && chown editmytex /data
+USER editmytex
 VOLUME ["/data"]
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

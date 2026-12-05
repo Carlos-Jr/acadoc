@@ -4,7 +4,7 @@
  * A primeira linha vira o cabeçalho da tabela. Colunas são completadas para
  * ficarem do mesmo tamanho da linha mais longa.
  */
-import type { DocNode } from '@acadoc/shared';
+import type { DocNode } from '@editmytex/shared';
 
 export interface TabularData {
   rows: string[][];

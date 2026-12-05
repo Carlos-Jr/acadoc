@@ -5,7 +5,7 @@ import type {
   ChapterContent,
   ChapterSummary,
   ImageAsset,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { countDocumentWords } from '../src/sidebar/wordCount';
 import {
   filterAcronyms,

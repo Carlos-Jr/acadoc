@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { Chapter } from '@acadoc/shared';
+import type { Chapter } from '@editmytex/shared';
 import { ChapterNotesPanel } from '../src/writing/ChapterNotesPanel';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DocNode } from '@acadoc/shared';
+import type { DocNode } from '@editmytex/shared';
 import {
   chapterOffset,
   computeProjectIndex,

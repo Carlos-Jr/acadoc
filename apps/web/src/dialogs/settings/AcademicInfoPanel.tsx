@@ -1,5 +1,5 @@
-import type { AcademicInfo, AuthorDetail, DocumentSettings } from '@acadoc/shared';
-import { ABSTRACT_LIMITS } from '@acadoc/shared';
+import type { AcademicInfo, AuthorDetail, DocumentSettings } from '@editmytex/shared';
+import { ABSTRACT_LIMITS } from '@editmytex/shared';
 import { AlertCircle } from 'lucide-react';
 import { TextArea, TextField } from '../../ui';
 import { AbstractField } from './AbstractField';
@@ -173,7 +173,7 @@ export function AcademicInfoPanel({
       <TextArea
         label="Texto da folha de rosto (opcional)"
         rows={2}
-        hint="Se ficar vazio, o Acadoc monta o texto a partir do modelo."
+        hint="Se ficar vazio, o editMytex monta o texto a partir do modelo."
         value={info.preamble}
         onChange={(event) => onInfoChange({ preamble: event.target.value })}
       />

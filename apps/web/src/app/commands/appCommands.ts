@@ -4,7 +4,7 @@
  * comando traz nome, descrição, palavras-chave, ícone e atalho.
  *
  * As ações falam com o resto da interface por eventos já existentes
- * (`acadoc:open-settings`, `acadoc:open-history`, `acadoc:assistant`, …), então
+ * (`editmytex:open-settings`, `editmytex:open-history`, `editmytex:assistant`, …), então
  * os comandos funcionam de qualquer tela, sem depender de props.
  */
 import {
@@ -84,7 +84,7 @@ export function suggestCaptionForFigure(context: CommandContext): void {
   const position = editor.state.selection.from;
   const node = editor.state.doc.nodeAt(position);
   if (!node || node.type.name !== 'figure') return;
-  dispatch('acadoc:assistant', {
+  dispatch('editmytex:assistant', {
     mode: 'caption',
     editor,
     pos: position,
@@ -101,7 +101,7 @@ export function suggestCaptionForFigure(context: CommandContext): void {
 export function continueWriting(context: CommandContext): void {
   const editor = context.editor;
   if (!editor) return;
-  dispatch('acadoc:assistant', {
+  dispatch('editmytex:assistant', {
     mode: 'continue',
     editor,
     pos: editor.state.selection.from,
@@ -160,7 +160,7 @@ function documentCommands(): Command[] {
       keywords: ['pdf', 'baixar', 'download', 'gerar', 'compilar', 'imprimir'],
       icon: Download,
       isAvailable: requiresProject,
-      run: () => dispatch('acadoc:generate-pdf'),
+      run: () => dispatch('editmytex:generate-pdf'),
     },
     {
       id: 'doc.generate-pdf-draft',
@@ -170,7 +170,7 @@ function documentCommands(): Command[] {
       keywords: ['pdf', 'rápido', 'rascunho', 'preview', 'prévia', 'compilar'],
       icon: Zap,
       isAvailable: requiresProject,
-      run: () => dispatch('acadoc:generate-pdf', { mode: 'draft' }),
+      run: () => dispatch('editmytex:generate-pdf', { mode: 'draft' }),
     },
     ...SETTINGS_TABS.map<Command>((entry) => ({
       id: `doc.settings.${entry.tab}`,
@@ -180,7 +180,7 @@ function documentCommands(): Command[] {
       keywords: ['configurações', 'documento', entry.tab, ...entry.keywords],
       icon: Settings,
       isAvailable: requiresProject,
-      run: () => dispatch('acadoc:open-settings', { tab: entry.tab }),
+      run: () => dispatch('editmytex:open-settings', { tab: entry.tab }),
     })),
     {
       id: 'doc.verify',
@@ -190,7 +190,7 @@ function documentCommands(): Command[] {
       keywords: ['verificar', 'revisão', 'problemas', 'checar', 'conferir', 'pendências'],
       icon: ShieldCheck,
       isAvailable: requiresProject,
-      run: () => dispatch('acadoc:open-review'),
+      run: () => dispatch('editmytex:open-review'),
     },
     {
       id: 'doc.history',
@@ -201,7 +201,7 @@ function documentCommands(): Command[] {
       shortcut: 'Ctrl+Alt+H',
       icon: History,
       isAvailable: requiresProject,
-      run: () => dispatch('acadoc:open-history'),
+      run: () => dispatch('editmytex:open-history'),
     },
     {
       id: 'doc.save-point',
@@ -211,12 +211,12 @@ function documentCommands(): Command[] {
       keywords: ['salvar', 'ponto', 'versão', 'marcar', 'snapshot'],
       icon: BookmarkCheck,
       isAvailable: requiresProject,
-      run: () => dispatch('acadoc:save-point'),
+      run: () => dispatch('editmytex:save-point'),
     },
     {
       id: 'doc.export-docx',
       title: 'Exportar Word',
-      description: 'Baixa o documento em .docx para revisar fora do Acadoc.',
+      description: 'Baixa o documento em .docx para revisar fora do editMytex.',
       group: 'Documento',
       keywords: ['exportar', 'word', 'docx', 'baixar', 'download'],
       icon: FileText,
@@ -263,7 +263,7 @@ function projectCommands(): Command[] {
       keywords: ['compartilhar', 'orientador', 'colaborador', 'convidar', 'revisor', 'membros'],
       icon: Share2,
       isAvailable: (context) => Boolean(context.projectId) && context.role === 'owner',
-      run: () => dispatch('acadoc:open-share'),
+      run: () => dispatch('editmytex:open-share'),
     },
     {
       id: 'project.duplicate',
@@ -273,7 +273,7 @@ function projectCommands(): Command[] {
       keywords: ['duplicar', 'copiar', 'clone', 'cópia'],
       icon: Copy,
       isAvailable: requiresProject,
-      run: () => dispatch('acadoc:duplicate-project'),
+      run: () => dispatch('editmytex:duplicate-project'),
     },
     {
       id: 'project.list',
@@ -305,7 +305,7 @@ function viewCommands(options: AppCommandOptions): Command[] {
     keywords: panel.keywords,
     icon: panel.icon,
     isAvailable: requiresProject,
-    run: () => dispatch('acadoc:open-panel', { panel: panel.id.replace('view.panel.', '') }),
+    run: () => dispatch('editmytex:open-panel', { panel: panel.id.replace('view.panel.', '') }),
   }));
 
   return [
@@ -319,7 +319,7 @@ function viewCommands(options: AppCommandOptions): Command[] {
       shortcut: 'Ctrl+\\',
       icon: PanelLeftClose,
       isAvailable: requiresProject,
-      run: () => dispatch('acadoc:toggle-panel'),
+      run: () => dispatch('editmytex:toggle-panel'),
     },
     {
       id: 'view.style-review',
@@ -329,7 +329,7 @@ function viewCommands(options: AppCommandOptions): Command[] {
       keywords: ['estilo', 'revisão', 'clichê', 'advérbio', 'repetição'],
       icon: SpellCheck,
       isAvailable: requiresProject,
-      run: () => dispatch('acadoc:toggle-style-review'),
+      run: () => dispatch('editmytex:toggle-style-review'),
     },
     {
       id: 'view.shortcuts',
@@ -340,12 +340,12 @@ function viewCommands(options: AppCommandOptions): Command[] {
       shortcut: 'Ctrl+/',
       icon: Keyboard,
       isAvailable: requiresProject,
-      run: () => dispatch('acadoc:open-shortcuts'),
+      run: () => dispatch('editmytex:open-shortcuts'),
     },
     {
       id: 'view.palette',
       title: 'Buscar comando',
-      description: 'Abre a paleta de comandos do Acadoc.',
+      description: 'Abre a paleta de comandos do editMytex.',
       group: 'Exibir',
       keywords: ['paleta', 'comandos', 'buscar', 'procurar'],
       shortcut: 'Ctrl+K',
@@ -402,7 +402,7 @@ function accountCommands(options: AppCommandOptions): Command[] {
       group: 'Conta',
       keywords: ['senha', 'segurança', 'conta', 'alterar'],
       icon: KeyRound,
-      run: () => dispatch('acadoc:account-password'),
+      run: () => dispatch('editmytex:account-password'),
     },
     {
       id: 'account.logout',
@@ -411,7 +411,7 @@ function accountCommands(options: AppCommandOptions): Command[] {
       group: 'Conta',
       keywords: ['sair', 'logout', 'encerrar', 'sessão'],
       icon: LogOut,
-      run: () => dispatch('acadoc:account-logout'),
+      run: () => dispatch('editmytex:account-logout'),
     },
   ];
 
@@ -423,7 +423,7 @@ function accountCommands(options: AppCommandOptions): Command[] {
       group: 'Conta',
       keywords: ['administração', 'admin', 'usuários', 'sistema'],
       icon: Users,
-      run: () => dispatch('acadoc:account-admin'),
+      run: () => dispatch('editmytex:account-admin'),
     });
   }
 

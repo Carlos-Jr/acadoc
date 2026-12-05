@@ -331,7 +331,7 @@ em caixa alta. Utiliza-se antes do nome da conferencia a expressao "In". Segundo
   <!--Citacao-->
   <!--et al. aparece a partir de 04 autores-->
   <citation>
-    <!-- Acadoc: vírgulas da NBR 10520 — "(1, 3)" e "(1, p. 10)" -->
+    <!-- editMytex: vírgulas da NBR 10520 — "(1, 3)" e "(1, p. 10)" -->
     <layout prefix="(" suffix=")" delimiter=", ">
       <group delimiter=", ">
         <text variable="citation-number"/>

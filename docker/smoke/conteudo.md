@@ -1,6 +1,6 @@
 # Introdução
 
-Este documento de verificação reúne os recursos que o Acadoc usa na geração
+Este documento de verificação reúne os recursos que o editMytex usa na geração
 do PDF: citação [@vaswani2017], nota de rodapé[^nota], figura, tabela com
 legenda, equação numerada, sigla e caracteres Unicode.
 

@@ -10,7 +10,7 @@ import type {
   ProjectCommit,
   ProjectSnapshot,
   SnapshotChapter,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { totalBlobBytes } from '../src/history/blobs.js';
 import {

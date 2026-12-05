@@ -1,4 +1,4 @@
-import type { ArticleLayout } from '@acadoc/shared';
+import type { ArticleLayout } from '@editmytex/shared';
 
 interface LayoutOption {
   id: ArticleLayout;

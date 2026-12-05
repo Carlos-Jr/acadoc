@@ -1,5 +1,5 @@
 /**
- * Paleta de comandos (Ctrl+K) — o caminho para qualquer ação do Acadoc.
+ * Paleta de comandos (Ctrl+K) — o caminho para qualquer ação do editMytex.
  *
  * A lista vem do registro único (`commands/registry.ts`): o editor registra os
  * comandos de inserir e formatar, o aplicativo registra os seus. A busca é
@@ -213,10 +213,10 @@ export function CommandPalette({ userId = null }: CommandPaletteProps = {}) {
 
     window.addEventListener('keydown', onKeyDown);
     // Botão "Buscar comando" da barra e qualquer outro ponto da interface.
-    window.addEventListener('acadoc:open-palette', onOpenPalette);
+    window.addEventListener('editmytex:open-palette', onOpenPalette);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('acadoc:open-palette', onOpenPalette);
+      window.removeEventListener('editmytex:open-palette', onOpenPalette);
       if (activeOwner === owner) activeOwner = null;
     };
   }, []);

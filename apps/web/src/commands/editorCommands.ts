@@ -422,7 +422,7 @@ const OTHER_COMMANDS: Command[] = [
     shortcut: 'Ctrl+Shift+F',
     icon: Focus,
     run: () => {
-      window.dispatchEvent(new CustomEvent('acadoc:focus-mode', { detail: { on: true } }));
+      window.dispatchEvent(new CustomEvent('editmytex:focus-mode', { detail: { on: true } }));
     },
   },
 ];

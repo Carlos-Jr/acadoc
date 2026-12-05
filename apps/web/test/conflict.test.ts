@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { ChapterContent } from '@acadoc/shared';
+import type { ChapterContent } from '@editmytex/shared';
 import {
   chapterPlainText,
   clearConflict,

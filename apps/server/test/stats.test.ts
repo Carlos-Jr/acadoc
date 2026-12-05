@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ChapterContent, ChapterSummary, WritingStats } from '@acadoc/shared';
+import type { ChapterContent, ChapterSummary, WritingStats } from '@editmytex/shared';
 
 import { addWritingDelta } from '../src/db/stats.js';
 import { calculateStreak, WRITING_HISTORY_DAYS } from '../src/routes/stats.js';

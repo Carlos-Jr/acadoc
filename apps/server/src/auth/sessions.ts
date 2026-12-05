@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyReply } from 'fastify';
-import type { User } from '@acadoc/shared';
+import type { User } from '@editmytex/shared';
 
 import type { Config } from '../config.js';
 import {
@@ -12,7 +12,7 @@ import {
   insertSession,
 } from '../db/sessions.js';
 
-export const SESSION_COOKIE = 'acadoc_session';
+export const SESSION_COOKIE = 'editmytex_session';
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface CreatedSession {

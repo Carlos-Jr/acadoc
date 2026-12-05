@@ -4,7 +4,7 @@
  * Funções puras para que os painéis fiquem pequenos e as regras possam ser
  * testadas sem renderização.
  */
-import type { Acronym, BibEntry, BibEntryType, ImageAsset } from '@acadoc/shared';
+import type { Acronym, BibEntry, BibEntryType, ImageAsset } from '@editmytex/shared';
 
 /** Minúsculas e sem acentos, para comparar buscas. */
 export function normalizeForSearch(value: string): string {

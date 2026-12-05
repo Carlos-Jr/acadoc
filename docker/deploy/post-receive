@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Implantação do Acadoc ao receber um push no branch main do repositório de produção.
+# Implantação do editMytex ao receber um push no branch main do repositório de produção.
 #
 # Para cada push em main:
 #   1. faz backup do volume de dados e do código atual em $BACKUP_DIR/git-<data>;
@@ -57,7 +57,7 @@ staging=$(mktemp -d)
 trap 'rm -rf "$staging"' EXIT
 git --git-dir="$REPO_DIR" archive "$newrev" | tar x -C "$staging"
 # A imagem não recebe o .git: o commit implantado vai num arquivo lido pelo build
-# e exibido na administração (Configurações > Sobre o Acadoc).
+# e exibido na administração (Configurações > Sobre o editMytex).
 printf '{"commit":"%s"}\n' "$newrev" > "$staging/build-info.json"
 
 sync_code() {

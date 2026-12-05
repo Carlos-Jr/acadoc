@@ -1,5 +1,5 @@
 /**
- * Cliente HTTP tipado do Acadoc.
+ * Cliente HTTP tipado do editMytex.
  *
  * Todas as chamadas usam o cookie de sessão (`credentials: 'include'`) e o
  * prefixo `/api`. Erros da API chegam como `ApiError` e são convertidos em uma
@@ -27,7 +27,7 @@ import type {
   UpdateChapterRequest,
   UpdateUserRequest,
   User,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { presenceSessionKey } from '../presence/session';
 
 const API_BASE = '/api';
@@ -37,7 +37,7 @@ const API_BASE = '/api';
  * A camada de autenticação escuta, limpa o estado e leva ao login guardando a
  * rota de retorno. O próprio login fica de fora para não criar um laço.
  */
-export const UNAUTHORIZED_EVENT = 'acadoc:unauthorized';
+export const UNAUTHORIZED_EVENT = 'editmytex:unauthorized';
 
 function notifyUnauthorized(path: string): void {
   if (typeof window === 'undefined') return;

@@ -3,7 +3,7 @@ import {
   type CompileErrorCharacter,
   type CompileErrorDetails,
   type CompileErrorLocation,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 const ENGINE_NOT_FOUND =
   'O motor de PDF não foi encontrado. Verifique a instalação do pdflatex, do XeLaTeX ou do Tectonic.';
@@ -218,7 +218,7 @@ export function latexErrorExcerpt(log: string): string | null {
 
   const text = picked
     .map((line) => line.replace(/\s+$/, ''))
-    // "[falhou]" é a marca do próprio Acadoc no registro, não do LaTeX.
+    // "[falhou]" é a marca do próprio editMytex no registro, não do LaTeX.
     .filter((line) => line !== '[falhou]')
     // As linhas só de espaços que o TeX imprime no contexto não dizem nada.
     .filter((line, index, all) => line !== '' || (index > 0 && all[index - 1] !== ''))

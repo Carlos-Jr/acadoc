@@ -1,7 +1,7 @@
 /**
  * Realce de sintaxe do editor com lowlight/highlight.js.
  *
- * Só as linguagens oferecidas pelo Acadoc são registradas: cada gramática
+ * Só as linguagens oferecidas pelo editMytex são registradas: cada gramática
  * importada entra no bundle, e a lista é a mesma do seletor do bloco
  * (`CODE_LANGUAGES`). O bloco sem linguagem não recebe realce nenhum — não há
  * detecção automática, para que "Texto simples" continue sem cores.

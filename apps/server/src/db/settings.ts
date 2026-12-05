@@ -7,7 +7,7 @@ import {
   type DocumentLanguage,
   type DocumentSettings,
   type TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 type PlainObject = Record<string, unknown>;
 

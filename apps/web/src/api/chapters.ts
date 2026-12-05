@@ -4,7 +4,7 @@
  * O restante das operações de capítulo continua em `api/hooks.ts`.
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { ChapterKind } from '@acadoc/shared';
+import type { ChapterKind } from '@editmytex/shared';
 import { chaptersApi } from './client';
 import { queryKeys } from './keys';
 

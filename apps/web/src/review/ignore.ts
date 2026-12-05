@@ -6,7 +6,7 @@
  * que o aviso não volte ao reabrir o documento. As funções de leitura e
  * escrita toleram armazenamento indisponível (navegação privada, cota etc.).
  */
-import type { DocumentIssue } from '@acadoc/shared';
+import type { DocumentIssue } from '@editmytex/shared';
 import { isTextCheck, textIssueLocation } from './textChecks';
 
 export interface ReviewIgnoreState {
@@ -18,7 +18,7 @@ export interface ReviewIgnoreState {
 
 export const EMPTY_IGNORE_STATE: ReviewIgnoreState = { occurrences: [], disabled: [] };
 
-const STORAGE_PREFIX = 'acadoc:verificacao-ignorados';
+const STORAGE_PREFIX = 'editmytex:verificacao-ignorados';
 
 export function ignoreStorageKey(projectId: string): string {
   return `${STORAGE_PREFIX}:${projectId}`;

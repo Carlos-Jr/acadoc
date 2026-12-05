@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import type { Editor } from '@tiptap/core';
-import type { DocNode } from '@acadoc/shared';
+import type { DocNode } from '@editmytex/shared';
 import { EditorHarness } from './editorHarness';
 
 function renderEditor(content?: DocNode): Editor {

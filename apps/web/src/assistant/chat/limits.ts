@@ -8,7 +8,7 @@
  * par de chamada de ferramenta (mensagem `assistant` com toolCalls + as
  * mensagens `tool` correspondentes) e sem começar por uma mensagem `tool`.
  */
-import type { AssistantChatMessage } from '@acadoc/shared';
+import type { AssistantChatMessage } from '@editmytex/shared';
 
 export const CHAT_MAX_MESSAGES = 60;
 export const CHAT_MAX_CHARS = 60_000;

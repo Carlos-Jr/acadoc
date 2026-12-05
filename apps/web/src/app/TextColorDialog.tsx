@@ -4,7 +4,7 @@
  * A barra de ferramentas deixou de mostrar os dois seletores (regra 4 de
  * docs/UX-PRINCIPIOS.md), mas as ações continuam disponíveis pela paleta de
  * comandos. O diálogo é montado uma vez no aplicativo e abre pelo evento
- * `acadoc:open-text-color`, disparado pelos comandos de aplicação.
+ * `editmytex:open-text-color`, disparado pelos comandos de aplicação.
  */
 import { useEffect, useState } from 'react';
 import type { Editor } from '@tiptap/core';
@@ -30,7 +30,7 @@ const HIGHLIGHT_COLORS = [
   { value: '#fed7aa', label: 'Laranja' },
 ];
 
-export const TEXT_COLOR_EVENT = 'acadoc:open-text-color';
+export const TEXT_COLOR_EVENT = 'editmytex:open-text-color';
 
 export type TextColorMode = 'color' | 'highlight';
 

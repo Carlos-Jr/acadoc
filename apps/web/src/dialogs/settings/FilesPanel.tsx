@@ -1,4 +1,4 @@
-import type { ChapterKind, ChapterSummary } from '@acadoc/shared';
+import type { ChapterKind, ChapterSummary } from '@editmytex/shared';
 import { GripVertical } from 'lucide-react';
 import { Select, Toggle } from '../../ui';
 import { KIND_LABELS, KIND_ORDER, type ChapterGroup } from './chapters';

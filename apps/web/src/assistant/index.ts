@@ -1,5 +1,5 @@
 // Assistente de escrita. O editor monta AssistantBubbleButton no menu de seleção e
-// dispara window CustomEvent 'acadoc:assistant' para os demais modos (legenda, equação, continuar).
+// dispara window CustomEvent 'editmytex:assistant' para os demais modos (legenda, equação, continuar).
 import { mountAssistantEventHost } from './eventHost';
 
 mountAssistantEventHost();

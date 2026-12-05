@@ -12,7 +12,7 @@ interface StyleReviewState {
   toggle: () => void;
 }
 
-export const STYLE_REVIEW_STORAGE_KEY = 'acadoc-revisao-estilo';
+export const STYLE_REVIEW_STORAGE_KEY = 'editmytex-revisao-estilo';
 
 const memory = new Map<string, string>();
 

@@ -5,7 +5,7 @@
  * utilitários de interface: as opções do seletor (com "Texto simples" para o
  * bloco sem realce) e a validação de um id vindo do documento.
  */
-import { CODE_LANGUAGES, type CodeLanguageId } from '@acadoc/shared';
+import { CODE_LANGUAGES, type CodeLanguageId } from '@editmytex/shared';
 
 /** Valor do seletor para o bloco sem realce (atributo `language` nulo). */
 export const PLAIN_TEXT_LANGUAGE = '';

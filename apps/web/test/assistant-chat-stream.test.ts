@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AssistantChatMessage } from '@acadoc/shared';
+import type { AssistantChatMessage } from '@editmytex/shared';
 import {
   parseChatEventPayload,
   parseChatFrame,

@@ -36,7 +36,7 @@ padrao = re.compile(r"\d{2,}")
 Bloco sem linguagem: a classe neutra mantém o mesmo fundo e a quebra de linha
 dos demais blocos.
 
-```{.acadoc-plain}
+```{.editmytex-plain}
 saída do programa: "concluído" — tempo total de 12,4 s
 resultado = processar(entrada_com_um_nome_bem_longo, parametro_adicional, opcao_de_configuracao, limite_superior, 2026)
 ```

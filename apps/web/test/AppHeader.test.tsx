@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { defaultSettings, type Project, type User } from '@acadoc/shared';
+import { defaultSettings, type Project, type User } from '@editmytex/shared';
 import { AppHeader } from '../src/app/AppHeader';
 import { PresenceAvatars } from '../src/presence';
 import { useLastPdfStore, rememberPdf } from '../src/pdf/lastPdfStore';
@@ -236,7 +236,7 @@ describe('AppHeader: PDF e exportações', () => {
     const userEventSetup = userEvent.setup();
     mockProject(buildProject('owner'));
     const listener = vi.fn();
-    window.addEventListener('acadoc:open-share', listener);
+    window.addEventListener('editmytex:open-share', listener);
     renderHeader();
 
     await userEventSetup.click(await screen.findByRole('button', { name: 'Mais ações' }));
@@ -245,7 +245,7 @@ describe('AppHeader: PDF e exportações', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     const event = listener.mock.calls[0]?.[0] as CustomEvent<{ projectId: string }>;
     expect(event.detail.projectId).toBe('p1');
-    window.removeEventListener('acadoc:open-share', listener);
+    window.removeEventListener('editmytex:open-share', listener);
   });
 
   it('oculta Compartilhar do revisor e mostra o modo revisão', async () => {
@@ -262,21 +262,21 @@ describe('AppHeader: PDF e exportações', () => {
     const userEventSetup = userEvent.setup();
     mockProject(buildProject());
     const listener = vi.fn();
-    window.addEventListener('acadoc:open-history', listener);
+    window.addEventListener('editmytex:open-history', listener);
     renderHeader();
 
     await userEventSetup.click(await screen.findByRole('button', { name: 'Mais ações' }));
     await userEventSetup.click(screen.getByRole('menuitem', { name: 'Histórico' }));
 
     expect(listener).toHaveBeenCalledTimes(1);
-    window.removeEventListener('acadoc:open-history', listener);
+    window.removeEventListener('editmytex:open-history', listener);
   });
 
   it('abre a verificação do documento pelo menu "⋯"', async () => {
     const userEventSetup = userEvent.setup();
     mockProject(buildProject());
     const listener = vi.fn();
-    window.addEventListener('acadoc:open-review', listener);
+    window.addEventListener('editmytex:open-review', listener);
     renderHeader();
 
     await userEventSetup.click(await screen.findByRole('button', { name: 'Mais ações' }));
@@ -285,7 +285,7 @@ describe('AppHeader: PDF e exportações', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     const event = listener.mock.calls[0]?.[0] as CustomEvent<{ projectId: string }>;
     expect(event.detail.projectId).toBe('p1');
-    window.removeEventListener('acadoc:open-review', listener);
+    window.removeEventListener('editmytex:open-review', listener);
   });
 
   it('mantém o cabeçalho com no máximo seis botões, como pede a regra 4', async () => {

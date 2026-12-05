@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { Editor } from '@tiptap/core';
-import { docToMarkdown } from '@acadoc/shared';
+import { docToMarkdown } from '@editmytex/shared';
 import { EditorHarness } from './editorHarness';
 
 const figureDoc = {

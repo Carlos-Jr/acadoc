@@ -6,7 +6,7 @@
  * traz apenas `hasApiKey` e `apiKeyHint`.
  */
 import type { FastifyInstance } from 'fastify';
-import type { UpdateAdminSettingsRequest } from '@acadoc/shared';
+import type { UpdateAdminSettingsRequest } from '@editmytex/shared';
 
 import type { Guards } from '../auth/guard.js';
 import { parseInput } from '../http/validation.js';

@@ -8,7 +8,7 @@ import {
   type CompileMode,
   type DocumentSettings,
   type ImageAsset,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import type { PdfEngine } from '../config.js';
 import { bibToCslJson } from './bibliography.js';
 import { buildDocumentMarkdown, countContentKinds } from './chapters.js';
@@ -104,8 +104,8 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     const templatePath = path.join(config.templatesDir, templateFile(project.settings, mode));
     if (!(await exists(templatePath))) {
       const message = draft
-        ? 'O modelo do rascunho não foi encontrado. Verifique a instalação do Acadoc.'
-        : 'O modelo do documento não foi encontrado. Verifique a instalação do Acadoc.';
+        ? 'O modelo do rascunho não foi encontrado. Verifique a instalação do editMytex.'
+        : 'O modelo do documento não foi encontrado. Verifique a instalação do editMytex.';
       return await fail(message);
     }
 
@@ -123,7 +123,7 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     const language = project.settings.language ?? 'pt-BR';
     const cslLocale = language === 'en' ? 'en-US' : 'pt-BR';
     const twoColumn = !draft && isArticle && project.settings.articleLayout === 'ieee';
-    const processEnv = { ...process.env, ACADOC_TWO_COLUMN: twoColumn ? '1' : '0' };
+    const processEnv = { ...process.env, EDITMYTEX_TWO_COLUMN: twoColumn ? '1' : '0' };
     const topLevelDivision = draft || isArticle ? 'section' : 'chapter';
 
     const document = buildDocumentMarkdown(chapters, prepared.images, {

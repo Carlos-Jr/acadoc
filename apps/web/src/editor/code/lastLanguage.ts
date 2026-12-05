@@ -7,7 +7,7 @@
  */
 import { normalizeCodeLanguage } from '../../lib/codeLanguages';
 
-const STORAGE_PREFIX = 'acadoc:code-language:';
+const STORAGE_PREFIX = 'editmytex:code-language:';
 const memory = new Map<string, string | null>();
 
 function storageKey(projectId: string | null): string {

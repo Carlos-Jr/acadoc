@@ -29,7 +29,7 @@ test.describe('Atualização para a versão nova', () => {
     // Depois de recarregar, o servidor (simulado) ainda anuncia outra versão:
     // o app não recarrega de novo; só mostra o aviso.
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(page.getByRole('status').filter({ hasText: 'Há uma nova versão do Acadoc.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Há uma nova versão do editMytex.' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeVisible();
   });
 
@@ -46,7 +46,7 @@ test.describe('Atualização para a versão nova', () => {
 
     await announceNewVersion(page, 'versao-nova-2');
     await page.keyboard.type(' Escrito antes da atualização.');
-    const banner = page.getByRole('status').filter({ hasText: /Nova versão do Acadoc/ });
+    const banner = page.getByRole('status').filter({ hasText: /Nova versão do editMytex/ });
     await expect(banner).toBeVisible();
     await expect(banner).toContainText(/Atualizando em \d+ s/);
     if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/aviso-versao.png` });

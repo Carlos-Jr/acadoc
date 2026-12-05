@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ChapterSummary } from '@acadoc/shared';
+import type { ChapterSummary } from '@editmytex/shared';
 import type { Command, CommandContext } from '../src/commands/types';
 import { EMPTY_COMMAND_CONTEXT } from '../src/commands/registry';
 import { createAppCommands, downloadProjectExport } from '../src/app/commands/appCommands';
@@ -69,31 +69,31 @@ describe('comandos de aplicação', () => {
   });
 
   it('dispara os eventos existentes em vez de reimplementar as ações', () => {
-    const stopGenerate = captureEvent('acadoc:generate-pdf');
+    const stopGenerate = captureEvent('editmytex:generate-pdf');
     command(commands, 'doc.generate-pdf').run(context());
     expect(stopGenerate()).toBeTruthy();
 
-    const stopDraft = captureEvent('acadoc:generate-pdf');
+    const stopDraft = captureEvent('editmytex:generate-pdf');
     command(commands, 'doc.generate-pdf-draft').run(context());
     expect((stopDraft()?.detail as { mode?: string } | undefined)?.mode).toBe('draft');
 
-    const stopSettings = captureEvent('acadoc:open-settings');
+    const stopSettings = captureEvent('editmytex:open-settings');
     command(commands, 'doc.settings.informacoes').run(context());
     expect(stopSettings()?.detail).toEqual({ tab: 'informacoes' });
 
-    const stopFooter = captureEvent('acadoc:open-settings');
+    const stopFooter = captureEvent('editmytex:open-settings');
     command(commands, 'doc.settings.rodape').run(context());
     expect(stopFooter()?.detail).toEqual({ tab: 'rodape' });
 
-    const stopHistory = captureEvent('acadoc:open-history');
+    const stopHistory = captureEvent('editmytex:open-history');
     command(commands, 'doc.history').run(context());
     expect(stopHistory()).toBeTruthy();
 
-    const stopPoint = captureEvent('acadoc:save-point');
+    const stopPoint = captureEvent('editmytex:save-point');
     command(commands, 'doc.save-point').run(context());
     expect(stopPoint()).toBeTruthy();
 
-    const stopShare = captureEvent('acadoc:open-share');
+    const stopShare = captureEvent('editmytex:open-share');
     command(commands, 'project.share').run(context());
     expect(stopShare()).toBeTruthy();
   });
@@ -224,20 +224,20 @@ describe('comandos "Ir para"', () => {
     const referencia = commands.find((item) => item.id === 'goto.reference.b1');
     expect(referencia?.title).toContain('Silva');
     const listener = vi.fn();
-    window.addEventListener('acadoc:open-reader', listener);
+    window.addEventListener('editmytex:open-reader', listener);
     referencia?.run(context());
-    window.removeEventListener('acadoc:open-reader', listener);
+    window.removeEventListener('editmytex:open-reader', listener);
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it('navega até o capítulo e até o elemento pela label', () => {
     const navigate = vi.fn();
-    window.addEventListener('acadoc:navigate', navigate);
+    window.addEventListener('editmytex:navigate', navigate);
 
     command(commands, 'goto.chapter.c2').run(context());
     command(commands, 'goto.section.sec-problema').run(context());
 
-    window.removeEventListener('acadoc:navigate', navigate);
+    window.removeEventListener('editmytex:navigate', navigate);
     expect(navigate).toHaveBeenCalledTimes(2);
     const second = navigate.mock.calls[1]?.[0] as CustomEvent<{ chapterId: string; target: string }>;
     expect(second.detail).toEqual({ chapterId: 'c1', target: 'sec-problema' });

@@ -7,7 +7,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Check, ClipboardCopy, GitCompare, History, RotateCcw, X } from 'lucide-react';
-import type { ChapterContent } from '@acadoc/shared';
+import type { ChapterContent } from '@editmytex/shared';
 import { Button } from '../../ui';
 import { chapterPlainText, type StoredConflict } from '../conflict';
 

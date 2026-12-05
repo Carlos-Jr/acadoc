@@ -21,13 +21,13 @@ export const CrossRef = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: 'span[data-acadoc-cross-ref]' }];
+    return [{ tag: 'span[data-editmytex-cross-ref]' }];
   },
 
   renderHTML({ HTMLAttributes }) {
     return [
       'span',
-      mergeAttributes(HTMLAttributes, { 'data-acadoc-cross-ref': 'true' }),
+      mergeAttributes(HTMLAttributes, { 'data-editmytex-cross-ref': 'true' }),
     ];
   },
 

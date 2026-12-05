@@ -7,7 +7,7 @@ import type {
   DocumentSettings,
   ProjectSnapshot,
   SnapshotChapter,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { listAcronyms } from '../db/acronyms.js';
 import { listBibEntries } from '../db/bib.js';

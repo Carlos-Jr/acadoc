@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import type { Editor } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { Chapter, ChapterContent, ProjectRole } from '@acadoc/shared';
+import type { Chapter, ChapterContent, ProjectRole } from '@editmytex/shared';
 import { chaptersApi } from '../api/client';
 import { queryKeys } from '../api/keys';
 import { createEditorExtensions } from './extensions';
@@ -202,7 +202,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
       editable: !isReadOnly,
       editorProps: {
         attributes: {
-          class: 'acadoc-editor',
+          class: 'editmytex-editor',
           'aria-label': 'Conteúdo do capítulo',
           spellcheck: 'true',
           lang: language,
@@ -302,7 +302,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
       }
     }, [chapter.id, chapter.title, conflict, editor, rebase, setLiveChapter]);
 
-    // `acadoc:restored` — o projeto foi restaurado pelo histórico: recarrega o
+    // `editmytex:restored` — o projeto foi restaurado pelo histórico: recarrega o
     // capítulo aberto sem salvar por cima da versão restaurada.
     useEffect(() => {
       if (!editor) return;
@@ -313,8 +313,8 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
           // Sem a versão nova, mantém o texto atual; o histórico avisa do erro.
         });
       };
-      window.addEventListener('acadoc:restored', onRestored);
-      return () => window.removeEventListener('acadoc:restored', onRestored);
+      window.addEventListener('editmytex:restored', onRestored);
+      return () => window.removeEventListener('editmytex:restored', onRestored);
     }, [editor, projectId, reload]);
 
     const handleUseLocalVersion = useCallback(async () => {

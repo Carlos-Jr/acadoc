@@ -9,7 +9,7 @@ import {
   type FooterSettings,
   type Project,
   type TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import type { ContentKinds } from './chapters.js';
 
 export type MetadataValue = string | number | boolean | MetadataValue[] | MetadataMap;

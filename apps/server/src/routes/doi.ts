@@ -11,7 +11,7 @@ import {
   parseBibtex,
   type BibEntryInput,
   type BibEntryType,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import type { Config } from '../config.js';
 import type { Guards } from '../auth/guard.js';
@@ -22,7 +22,7 @@ import { currentUser, loadProjectForUser } from './helpers.js';
 const CROSSREF_WORKS_URL = 'https://api.crossref.org/works/';
 const DOI_RESOLVER_URL = 'https://doi.org/';
 const LOOKUP_TIMEOUT_MS = 20_000;
-const USER_AGENT = 'Acadoc/0.1 (editor de documentos academicos)';
+const USER_AGENT = 'editMytex/0.1 (editor de documentos academicos)';
 
 type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 type CrossrefMessage = Record<string, unknown>;

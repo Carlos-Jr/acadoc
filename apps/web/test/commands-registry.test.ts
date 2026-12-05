@@ -114,10 +114,10 @@ describe('histórico de comandos recentes', () => {
   });
 
   it('ignora armazenamento inválido ou indisponível', () => {
-    window.localStorage.setItem('acadoc:comandos:recentes:teste', '{não é json');
+    window.localStorage.setItem('editmytex:comandos:recentes:teste', '{não é json');
     expect(readRecentCommands('teste')).toEqual([]);
 
-    window.localStorage.setItem('acadoc:comandos:recentes:teste', JSON.stringify([1, 2, null]));
+    window.localStorage.setItem('editmytex:comandos:recentes:teste', JSON.stringify([1, 2, null]));
     expect(readRecentCommands('teste')).toEqual([]);
 
     const original = Storage.prototype.getItem;

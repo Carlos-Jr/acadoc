@@ -1,6 +1,6 @@
 # Introduction
 
-This verification document gathers the features the Acadoc uses to build a
+This verification document gathers the features the editMytex uses to build a
 PDF: a citation [@vaswani2017], a footnote[^nota], a figure, a table with a
 caption, a numbered equation, an acronym and Unicode characters.
 

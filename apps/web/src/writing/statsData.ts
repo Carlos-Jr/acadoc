@@ -1,4 +1,4 @@
-import type { WritingDay } from '@acadoc/shared';
+import type { WritingDay } from '@editmytex/shared';
 
 /** Cálculos puros do painel de estatísticas e do gráfico de barras. */
 

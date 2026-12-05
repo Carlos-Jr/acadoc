@@ -5,7 +5,7 @@
  * por último, anexos. A ordem interna de cada grupo é a definida pelo usuário
  * (arrastando os itens).
  */
-import type { ChapterKind, ChapterSummary } from '@acadoc/shared';
+import type { ChapterKind, ChapterSummary } from '@editmytex/shared';
 
 /** Ordem dos grupos no documento. */
 export const KIND_ORDER: ChapterKind[] = ['chapter', 'appendix', 'annex'];

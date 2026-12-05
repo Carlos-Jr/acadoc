@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { BibEntry, BibEntryInput, BibEntryType, CitationStyle } from '@acadoc/shared';
+import type { BibEntry, BibEntryInput, BibEntryType, CitationStyle } from '@editmytex/shared';
 import { Button, Dialog, Select, TextArea, TextField } from '../ui';
 import { BIB_TYPE_OPTIONS, bibFieldsFor } from '../lib/bib';
 import { citationKey, slugify } from '../lib/labels';

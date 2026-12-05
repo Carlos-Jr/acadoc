@@ -8,7 +8,7 @@ import {
   toBibtex,
   type Chapter,
   type Project,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { bibToCslJson } from './bibliography.js';
 import { buildDocumentMarkdown, documentNumbering } from './chapters.js';
 import { metadataToYaml, type BuildMetadata } from './metadata.js';
@@ -97,7 +97,7 @@ export async function exportDocx(input: CompileInput): Promise<ExportResult> {
   const outcome = await runProcess(config.pandocBin, args, {
     cwd: workDir,
     timeoutMs: config.timeoutMs,
-    env: { ...process.env, ACADOC_TWO_COLUMN: '0' },
+    env: { ...process.env, EDITMYTEX_TWO_COLUMN: '0' },
   });
 
   if (!outcome.ok) {
@@ -195,7 +195,7 @@ export async function exportMarkdown(input: CompileInput): Promise<ExportResult>
   const outcome = await runProcess(config.pandocBin, args, {
     cwd: workDir,
     timeoutMs: config.timeoutMs,
-    env: { ...process.env, ACADOC_TWO_COLUMN: '0' },
+    env: { ...process.env, EDITMYTEX_TWO_COLUMN: '0' },
   });
 
   if (!outcome.ok) {

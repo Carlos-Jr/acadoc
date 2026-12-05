@@ -2,7 +2,7 @@ import type {
   AssistantMode,
   AssistantRequest,
   AssistantSuggestion,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { streamChatCompletion, type ChatMessage, type FetchLike } from './client.js';
 import type { AssistantConfig } from './config.js';

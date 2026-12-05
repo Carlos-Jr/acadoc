@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { User } from '@acadoc/shared';
+import type { User } from '@editmytex/shared';
 
 import type { Config } from '../config.js';
 import { forbiddenError, unauthorizedError } from '../http/errors.js';

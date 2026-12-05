@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CommitTrigger, ProjectCommit, ProjectRole } from '@acadoc/shared';
+import type { CommitTrigger, ProjectCommit, ProjectRole } from '@editmytex/shared';
 import { HistoryProvider, HistoryStatus } from '../src/history';
 import { jsonResponse, makeCommit, makeProject, PROJECT_ID } from './history-fixtures';
 
@@ -54,7 +54,7 @@ function setup(activeChapterId: string | null = 'c1', role?: ProjectRole) {
 
 function emitSaved(chapterId = 'c1'): void {
   act(() => {
-    window.dispatchEvent(new CustomEvent('acadoc:chapter-saved', { detail: { chapterId } }));
+    window.dispatchEvent(new CustomEvent('editmytex:chapter-saved', { detail: { chapterId } }));
   });
 }
 
@@ -169,7 +169,7 @@ describe('pontos automáticos do histórico', () => {
       await vi.advanceTimersByTimeAsync(90_000);
     });
     act(() => {
-      window.dispatchEvent(new CustomEvent('acadoc:user-typing'));
+      window.dispatchEvent(new CustomEvent('editmytex:user-typing'));
     });
 
     await act(async () => {
@@ -258,7 +258,7 @@ describe('pontos automáticos do histórico', () => {
     await flushMicrotasks();
 
     act(() => {
-      window.dispatchEvent(new CustomEvent('acadoc:before-compile'));
+      window.dispatchEvent(new CustomEvent('editmytex:before-compile'));
     });
     await flushMicrotasks();
 
@@ -287,8 +287,8 @@ describe('pontos automáticos do histórico', () => {
 
     emitSaved();
     act(() => {
-      window.dispatchEvent(new CustomEvent('acadoc:before-compile'));
-      window.dispatchEvent(new CustomEvent('acadoc:before-compile'));
+      window.dispatchEvent(new CustomEvent('editmytex:before-compile'));
+      window.dispatchEvent(new CustomEvent('editmytex:before-compile'));
     });
     await flushMicrotasks();
 
@@ -315,7 +315,7 @@ describe('pontos automáticos do histórico', () => {
 
     emitSaved();
     act(() => {
-      window.dispatchEvent(new CustomEvent('acadoc:before-compile'));
+      window.dispatchEvent(new CustomEvent('editmytex:before-compile'));
       window.dispatchEvent(new Event('pagehide'));
     });
     await flushMicrotasks();

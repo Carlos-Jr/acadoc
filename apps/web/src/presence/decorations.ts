@@ -7,7 +7,7 @@
  * plugin é registrado pelo `ChapterEditor` e atualizado a cada heartbeat.
  */
 import type { Editor } from '@tiptap/core';
-import type { PresenceUser } from '@acadoc/shared';
+import type { PresenceUser } from '@editmytex/shared';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
@@ -65,7 +65,7 @@ interface PresencePluginState {
   marks: PresenceBlockMark[];
 }
 
-export const presenceDecorationsKey = new PluginKey<PresencePluginState>('acadocPresence');
+export const presenceDecorationsKey = new PluginKey<PresencePluginState>('editmytexPresence');
 
 /**
  * Avatar circular com as iniciais, no topo da barra. O nome completo fica no

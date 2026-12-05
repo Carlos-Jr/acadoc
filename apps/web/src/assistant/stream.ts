@@ -5,7 +5,7 @@
  * com `fetch` + `ReadableStream`, com `AbortController` para o botão "Parar".
  * Mensagens de erro do servidor são repassadas como vieram (já em português).
  */
-import type { AssistantRequest, AssistantSuggestion } from '@acadoc/shared';
+import type { AssistantRequest, AssistantSuggestion } from '@editmytex/shared';
 
 export type AssistantStreamOutcome =
   | { status: 'done'; suggestion: AssistantSuggestion }

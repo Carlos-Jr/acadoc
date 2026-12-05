@@ -6,7 +6,7 @@ import type {
   CompileMode,
   ImageAsset,
   Project,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import type { PdfEngine } from '../config.js';
 
 export interface CompilerConfig {

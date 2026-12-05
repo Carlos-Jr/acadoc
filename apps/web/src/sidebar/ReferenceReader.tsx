@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type PointerEvent } from 'react';
-import type { BibEntry } from '@acadoc/shared';
+import type { BibEntry } from '@editmytex/shared';
 import { ArrowUpRight, Quote, X } from 'lucide-react';
 import { bibAttachmentUrl } from '../api/bibliography';
 import { citationLabel } from '../lib/citation';

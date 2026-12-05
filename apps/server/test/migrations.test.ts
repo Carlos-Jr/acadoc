@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { BibEntry, Project } from '@acadoc/shared';
+import type { BibEntry, Project } from '@editmytex/shared';
 
 import { setBibAttachment } from '../src/db/bib.js';
 import {
@@ -232,7 +232,7 @@ describe('migrações e compatibilidade dos dados', () => {
   });
 
   it('atualiza um banco da versão 1 preservando os dados', async () => {
-    const dataDir = await mkdtemp(path.join(tmpdir(), 'acadoc-migracao-'));
+    const dataDir = await mkdtemp(path.join(tmpdir(), 'editmytex-migracao-'));
     const legacy = openDatabase(path.join(dataDir, 'legado.db'));
     try {
       legacy.exec(V1_SCHEMA);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { UserPlus, X } from 'lucide-react';
-import type { ProjectMember } from '@acadoc/shared';
+import type { ProjectMember } from '@editmytex/shared';
 import { errorMessage } from '../api/client';
 import {
   useAddMember,

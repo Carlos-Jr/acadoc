@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { ImageAsset } from '@acadoc/shared';
+import type { ImageAsset } from '@editmytex/shared';
 import {
   AlertCircle,
   Images,
@@ -334,7 +334,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                     draggable
                     onDragStart={(event) => {
                       event.dataTransfer.effectAllowed = 'copy';
-                      event.dataTransfer.setData('application/x-acadoc-image', image.id);
+                      event.dataTransfer.setData('application/x-editmytex-image', image.id);
                     }}
                     onClick={() => insert(image)}
                   >
@@ -372,7 +372,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                     draggable
                     onDragStart={(event) => {
                       event.dataTransfer.effectAllowed = 'copy';
-                      event.dataTransfer.setData('application/x-acadoc-image', image.id);
+                      event.dataTransfer.setData('application/x-editmytex-image', image.id);
                     }}
                     onClick={() => insert(image)}
                   >

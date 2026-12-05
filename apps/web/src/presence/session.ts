@@ -5,7 +5,7 @@
  * mesmo identificador (o bloqueio em andamento continua valendo). O valor é
  * aleatório e não identifica a pessoa — quem identifica é o cookie de sessão.
  */
-const STORAGE_KEY = 'acadoc:presenca-sessao';
+const STORAGE_KEY = 'editmytex:presenca-sessao';
 
 let cached: string | null = null;
 

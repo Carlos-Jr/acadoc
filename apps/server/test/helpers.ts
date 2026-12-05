@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
-import type { Project, TemplateId, User, UserRole } from '@acadoc/shared';
+import type { Project, TemplateId, User, UserRole } from '@editmytex/shared';
 
 import { buildApp } from '../src/app.js';
 import { ensureAdmin } from '../src/auth/admin.js';
@@ -31,7 +31,7 @@ export async function createTestContext(
   env: Record<string, string> = {},
   options: TestContextOptions = {},
 ): Promise<TestContext> {
-  const dataDir = await mkdtemp(path.join(tmpdir(), 'acadoc-test-'));
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'editmytex-test-'));
   const config = loadConfig({
     NODE_ENV: 'test',
     DATA_DIR: dataDir,
@@ -41,7 +41,7 @@ export async function createTestContext(
     ...env,
   } as NodeJS.ProcessEnv);
 
-  const db = openDatabase(path.join(dataDir, 'acadoc.db'));
+  const db = openDatabase(path.join(dataDir, 'editmytex.db'));
   migrate(db);
   await ensureAdmin(db, config);
 
@@ -174,7 +174,7 @@ export function buildMultipart(
   file: MultipartFile,
   fields: Record<string, string> = {},
 ): { payload: Buffer; headers: Record<string, string> } {
-  const boundary = `----acadoc${randomUUID()}`;
+  const boundary = `----editmytex${randomUUID()}`;
   const parts: Buffer[] = [];
 
   for (const [name, value] of Object.entries(fields)) {

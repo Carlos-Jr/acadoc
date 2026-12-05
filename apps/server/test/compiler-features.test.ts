@@ -22,7 +22,7 @@ import {
   type PretextualElements,
   type Project,
   type TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compileProject } from '../src/compiler/index.js';
 import { exportDocx, exportZip } from '../src/compiler/export.js';
@@ -50,14 +50,14 @@ let sourceImagePath = '';
 let chapterCounter = 0;
 
 beforeAll(async () => {
-  tempRoot = await mkdtemp(path.join(tmpdir(), 'acadoc-features-'));
+  tempRoot = await mkdtemp(path.join(tmpdir(), 'editmytex-features-'));
   sourceImagePath = path.join(tempRoot, 'origem.png');
   await writeFile(sourceImagePath, tinyPng);
 });
 
 afterAll(async () => {
   if (!tempRoot) return;
-  if (process.env.ACADOC_KEEP_TEST_BUILD) return;
+  if (process.env.EDITMYTEX_KEEP_TEST_BUILD) return;
   await rm(tempRoot, { recursive: true, force: true });
 });
 
@@ -892,14 +892,14 @@ describe('compilação — rodapé configurável', () => {
       const tex = await readFile(path.join(workDir, 'build.tex'), 'utf8');
 
       // Estilo de página próprio, aplicado às páginas textuais e à abertura de capítulo.
-      expect(tex).toContain('\\makepagestyle{acadocfooter}');
-      expect(tex).toContain('\\makeevenfoot{acadocfooter}');
-      expect(tex).toContain('\\makeoddfoot{acadocfooter}');
-      expect(tex).toContain('\\pagestyle{acadocfooter}');
-      expect(tex).toContain('\\aliaspagestyle{chapter}{acadocfooter}');
+      expect(tex).toContain('\\makepagestyle{editmytexfooter}');
+      expect(tex).toContain('\\makeevenfoot{editmytexfooter}');
+      expect(tex).toContain('\\makeoddfoot{editmytexfooter}');
+      expect(tex).toContain('\\pagestyle{editmytexfooter}');
+      expect(tex).toContain('\\aliaspagestyle{chapter}{editmytexfooter}');
       // Número no rodapé: o cabeçalho fica sem ele.
-      expect(tex).toMatch(/\\makeoddhead\{acadocfooter\}\{\}\{\}\{\}/);
-      expect(tex).toMatch(/\\makeevenhead\{acadocfooter\}\{\}\{\}\{\}/);
+      expect(tex).toMatch(/\\makeoddhead\{editmytexfooter\}\{\}\{\}\{\}/);
+      expect(tex).toMatch(/\\makeevenhead\{editmytexfooter\}\{\}\{\}\{\}/);
       // Título longo em fonte pequena e escape correto de &, % e _.
       expect(tex).toContain('\\footnotesize');
       expect(tex).toContain('Ação \\& Cia:');
@@ -960,7 +960,7 @@ describe('compilação — rodapé configurável', () => {
 
       const { pdfPath, workDir } = await compile(project, chapters, [], [], 'rodape-artigo');
       const tex = await readFile(path.join(workDir, 'build.tex'), 'utf8');
-      expect(tex).toContain('\\makepagestyle{acadocfooter}');
+      expect(tex).toContain('\\makepagestyle{editmytexfooter}');
       expect(tex).toContain('\\def\\sectionmark');
 
       const pages = pdfPages(await extractText(pdfPath));
@@ -994,7 +994,7 @@ describe('compilação — rodapé configurável', () => {
       const { workDir } = await compile(project, chapters, [], [], 'rodape-desligado');
       const tex = await readFile(path.join(workDir, 'build.tex'), 'utf8');
 
-      expect(tex).not.toContain('acadocfooter');
+      expect(tex).not.toContain('editmytexfooter');
       expect(tex).not.toContain('footerEnabled');
     },
     genericTimeout,

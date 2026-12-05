@@ -15,7 +15,7 @@ export const EDITOR_COUNTDOWN_S = 10;
 export const VERSION_POLL_MS = 5 * 60 * 1000;
 const CHECK_SAVED_MS = 400;
 /** Uma tentativa por versão: evita recarregar sem parar se algo der errado. */
-const TRIED_KEY = 'acadoc:update-tried';
+const TRIED_KEY = 'editmytex:update-tried';
 
 function alreadyTried(version: string): boolean {
   try {
@@ -127,17 +127,17 @@ export function UpdateGate({ reload = () => window.location.reload() }: { reload
   if (phase === 'reloading') {
     return (
       <div className="update-overlay">
-        <LoadingScreen label="Atualizando o Acadoc…" />
+        <LoadingScreen label="Atualizando o editMytex…" />
       </div>
     );
   }
 
   const message =
     phase === 'countdown'
-      ? `Nova versão do Acadoc. Atualizando em ${seconds} s…`
+      ? `Nova versão do editMytex. Atualizando em ${seconds} s…`
       : phase === 'waiting'
-        ? 'Nova versão do Acadoc. Salvando antes de atualizar…'
-        : 'Há uma nova versão do Acadoc.';
+        ? 'Nova versão do editMytex. Salvando antes de atualizar…'
+        : 'Há uma nova versão do editMytex.';
 
   return (
     <div className="update-banner" role="status" aria-live="polite">

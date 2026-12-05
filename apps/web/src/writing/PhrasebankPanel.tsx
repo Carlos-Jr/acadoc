@@ -1,5 +1,5 @@
 import { Fragment, useId, useMemo, useState } from 'react';
-import type { DocumentLanguage } from '@acadoc/shared';
+import type { DocumentLanguage } from '@editmytex/shared';
 import { Library, Search, X } from 'lucide-react';
 import { useCommandContext } from '../commands/registry';
 import { InfoTip } from '../ui';

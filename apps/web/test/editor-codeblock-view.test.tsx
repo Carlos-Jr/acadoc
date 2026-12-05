@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Editor } from '@tiptap/core';
-import { CODE_LANGUAGES, type DocNode } from '@acadoc/shared';
+import { CODE_LANGUAGES, type DocNode } from '@editmytex/shared';
 import { EditorHarness } from './editorHarness';
 import { insertCodeBlock } from '../src/editor/insert';
 import { useProjectData } from '../src/editor/projectStore';

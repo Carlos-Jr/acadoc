@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core';
-import { DOCUMENT_TERMS } from '@acadoc/shared';
+import { DOCUMENT_TERMS } from '@editmytex/shared';
 import { FloatingMenu } from './FloatingMenu';
 import { CitationList } from './CitationList';
 import { CrossRefList } from './CrossRefList';

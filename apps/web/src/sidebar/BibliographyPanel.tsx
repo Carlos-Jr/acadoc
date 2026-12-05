@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import type { BibEntry, CitationStyle } from '@acadoc/shared';
+import type { BibEntry, CitationStyle } from '@editmytex/shared';
 import {
   Download,
   FileUp,

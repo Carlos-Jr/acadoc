@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AssistantRequest } from '@acadoc/shared';
+import type { AssistantRequest } from '@editmytex/shared';
 import { streamAssistant } from '../src/assistant/stream';
 
 const REQUEST: AssistantRequest = {

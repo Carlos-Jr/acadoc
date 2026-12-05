@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
-import type { WritingDay, WritingStats } from '@acadoc/shared';
+import type { WritingDay, WritingStats } from '@editmytex/shared';
 
 import type { Guards } from '../auth/guard.js';
 import { projectWordCount } from '../db/chapters.js';

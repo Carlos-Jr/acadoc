@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { BibEntry } from '@acadoc/shared';
+import type { BibEntry } from '@editmytex/shared';
 import { BibliographyPanel } from '../src/sidebar/BibliographyPanel';
 import {
   CITATION_DRAG_TYPE,

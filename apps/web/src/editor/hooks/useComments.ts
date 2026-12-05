@@ -1,4 +1,4 @@
-import type { Comment } from '@acadoc/shared';
+import type { Comment } from '@editmytex/shared';
 
 /**
  * Comentários de revisão do capítulo aberto.

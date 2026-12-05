@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Comment, Project } from '@acadoc/shared';
+import type { Comment, Project } from '@editmytex/shared';
 
 import {
   createProject,

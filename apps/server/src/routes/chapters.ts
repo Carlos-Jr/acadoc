@@ -1,7 +1,7 @@
-import { contentHash } from '@acadoc/shared';
+import { contentHash } from '@editmytex/shared';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
-import type { ChapterContent } from '@acadoc/shared';
+import type { ChapterContent } from '@editmytex/shared';
 
 import type { Guards } from '../auth/guard.js';
 import type { Config } from '../config.js';

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ChapterSummary } from '@acadoc/shared';
+import type { ChapterSummary } from '@editmytex/shared';
 import { DocumentsPanel } from '../src/sidebar/DocumentsPanel';
 import { OPEN_HISTORY_EVENT } from '../src/sidebar/events';
 import { ToastProvider } from '../src/ui';

@@ -9,7 +9,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cookie from '@fastify/cookie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultSettings, type ChapterContent } from '@acadoc/shared';
+import { defaultSettings, type ChapterContent } from '@editmytex/shared';
 
 import { ensureAdmin } from '../src/auth/admin.js';
 import { createGuards } from '../src/auth/guard.js';
@@ -65,7 +65,7 @@ async function createContext(
   exporters?: ExportRoutesDeps['exporters'],
   env: Record<string, string> = {},
 ): Promise<Context> {
-  const dataDir = await mkdtemp(path.join(tmpdir(), 'acadoc-export-'));
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'editmytex-export-'));
   const config = loadConfig({
     NODE_ENV: 'test',
     DATA_DIR: dataDir,
@@ -75,7 +75,7 @@ async function createContext(
     ...env,
   } as NodeJS.ProcessEnv);
 
-  const db = openDatabase(path.join(dataDir, 'acadoc.db'));
+  const db = openDatabase(path.join(dataDir, 'editmytex.db'));
   migrate(db);
   await ensureAdmin(db, config);
 

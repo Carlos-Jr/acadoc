@@ -13,7 +13,7 @@ import type {
   ChapterLock,
   PresenceState,
   PresenceUser,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 /** Tempo sem heartbeat depois do qual a sessão (e o bloqueio) expira. */
 export const PRESENCE_TTL_MS = 30_000;

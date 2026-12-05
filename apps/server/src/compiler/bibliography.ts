@@ -7,7 +7,7 @@
  * diretamente permite controlar o tipo e o campo de destino de cada entrada e
  * manter a mesma referência nos três estilos.
  */
-import { decodeLatexText, type BibEntry, type CitationStyle } from '@acadoc/shared';
+import { decodeLatexText, type BibEntry, type CitationStyle } from '@editmytex/shared';
 
 interface CslName {
   family?: string;

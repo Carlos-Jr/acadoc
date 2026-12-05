@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BibEntry, BibEntryType } from '@acadoc/shared';
+import type { BibEntry, BibEntryType } from '@editmytex/shared';
 import { bibToCslJson, type CslItem } from '../src/compiler/bibliography.js';
 
 function entry(key: string, type: BibEntryType, fields: Record<string, string>): BibEntry {

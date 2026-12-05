@@ -87,7 +87,7 @@ test.describe('Ajustes de UX', () => {
     await expect(editorContent(page).getByText('Depois.')).toBeVisible();
   });
 
-  test('favicon do Acadoc', async ({ page, request }) => {
+  test('favicon do editMytex', async ({ page, request }) => {
     await page.goto('/');
     const href = await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href');
     expect(href).toBe('/favicon.svg');

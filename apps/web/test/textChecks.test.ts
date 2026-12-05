@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Chapter, DocNode } from '@acadoc/shared';
+import type { Chapter, DocNode } from '@editmytex/shared';
 import {
   MISSING_SPACE_CODE,
   SENTENCE_START_CODE,

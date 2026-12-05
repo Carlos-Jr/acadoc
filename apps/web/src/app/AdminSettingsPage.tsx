@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AdminSettings, AssistantAdminSettings } from '@acadoc/shared';
+import type { AdminSettings, AssistantAdminSettings } from '@editmytex/shared';
 import { CheckCircle2, Info, KeyRound, XCircle } from 'lucide-react';
 import { errorMessage } from '../api/client';
 import { Button, TextField, Toggle, useToast } from '../ui';
@@ -27,14 +27,14 @@ import '../styles/assistant.css';
 export const DEFAULT_ASSISTANT_BASE_URL = 'https://api.deepseek.com';
 export const DEFAULT_ASSISTANT_MODEL = 'deepseek-flash';
 
-/** Versão e data da última atualização do Acadoc em execução. */
+/** Versão e data da última atualização do editMytex em execução. */
 export function SystemInfoPanel({ build = APP_BUILD }: { build?: AppBuildInfo }) {
   const isDev = build.builtAt === null;
   return (
-    <section className="admin-panel admin-panel--info" aria-label="Sobre o Acadoc">
+    <section className="admin-panel admin-panel--info" aria-label="Sobre o editMytex">
       <div className="admin-panel__heading">
         <h2>
-          <Info size={18} aria-hidden="true" /> Sobre o Acadoc
+          <Info size={18} aria-hidden="true" /> Sobre o editMytex
         </h2>
       </div>
       <dl className="admin-info">
@@ -214,7 +214,7 @@ export function AdminSettingsPage() {
         <div className="page-heading">
           <div>
             <h1>Configurações do sistema</h1>
-            <p>Defina como o Acadoc usa o Assistente de escrita.</p>
+            <p>Defina como o editMytex usa o Assistente de escrita.</p>
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { WritingDay } from '@acadoc/shared';
+import type { WritingDay } from '@editmytex/shared';
 import {
   buildRecentDays,
   chartBars,

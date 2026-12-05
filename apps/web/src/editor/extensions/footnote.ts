@@ -21,13 +21,13 @@ export const Footnote = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: 'span[data-acadoc-footnote]' }];
+    return [{ tag: 'span[data-editmytex-footnote]' }];
   },
 
   renderHTML({ HTMLAttributes }) {
     return [
       'span',
-      mergeAttributes(HTMLAttributes, { 'data-acadoc-footnote': 'true' }),
+      mergeAttributes(HTMLAttributes, { 'data-editmytex-footnote': 'true' }),
     ];
   },
 

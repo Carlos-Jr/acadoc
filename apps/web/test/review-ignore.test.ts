@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Chapter, DocNode } from '@acadoc/shared';
+import type { Chapter, DocNode } from '@editmytex/shared';
 import {
   EMPTY_IGNORE_STATE,
   disableCheck,

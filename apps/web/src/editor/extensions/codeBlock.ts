@@ -37,7 +37,7 @@ function parseLanguage(element: HTMLElement): string | null {
  * documento. O NodeView mostra o cabeçalho discreto, a calha de números de
  * linha e o realce do lowlight.
  *
- * O Acadoc não expõe Markdown: as regras de entrada (```` ``` ```` seguido de
+ * O editMytex não expõe Markdown: as regras de entrada (```` ``` ```` seguido de
  * espaço ou Enter) ficam desligadas, então digitar Markdown não cria bloco de
  * código. Os atalhos de saída do bloco continuam valendo.
  */

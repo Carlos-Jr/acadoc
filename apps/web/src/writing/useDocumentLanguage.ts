@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { DocumentLanguage } from '@acadoc/shared';
+import type { DocumentLanguage } from '@editmytex/shared';
 import { projectsApi } from '../api/client';
 
 /**

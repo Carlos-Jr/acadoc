@@ -7,7 +7,7 @@
  */
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
-import type { ChapterContent, ChapterSummary, DocNode } from '@acadoc/shared';
+import type { ChapterContent, ChapterSummary, DocNode } from '@editmytex/shared';
 import { chaptersApi } from '../api/client';
 import { queryKeys } from '../api/keys';
 import { countDocumentWords } from './wordCount';

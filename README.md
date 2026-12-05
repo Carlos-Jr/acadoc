@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-    <img src="docs/assets/logo-light.svg" alt="Acadoc" width="300">
+    <img src="docs/assets/logo-light.svg" alt="editMytex" width="330">
   </picture>
 </p>
 
@@ -20,12 +20,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/editor.png" alt="The Acadoc editor with a chapter, a cross-referenced figure and the document sidebar" width="900">
+  <img src="docs/screenshots/editor.png" alt="The editMytex editor with a chapter, a cross-referenced figure and the document sidebar" width="900">
 </p>
 
 ---
 
-Acadoc brings together everything needed to write theses, dissertations and papers: the text
+editMytex brings together everything needed to write theses, dissertations and papers: the text
 editor, the bibliography, figures, equations and PDF generation. Text lives in chapters.
 Citations and cross-references update themselves. The PDF comes out of **Pandoc + LaTeX
 (abnTeX2)** with a cover, title page, table of contents, lists and references.
@@ -147,7 +147,7 @@ the text, and every action is one `Ctrl+K` away.
 - No self-registration: the administrator creates, edits and removes users. Each user can
   change their own password.
 - Assistant settings: key, model, URL and hourly limit.
-- Version, commit and last update date in "About Acadoc". The editor shows a notice when a new
+- Version, commit and last update date in "About editMytex". The editor shows a notice when a new
   version is available.
 
 ## Screenshots

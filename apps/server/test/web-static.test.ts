@@ -10,12 +10,12 @@ import { createTestContext } from './helpers.js';
 describe('arquivos do frontend', () => {
   let dir: string;
   let app: FastifyInstance;
-  const js = 'console.log("acadoc");\n'.repeat(200);
+  const js = 'console.log("editmytex");\n'.repeat(200);
 
   beforeAll(async () => {
-    dir = await mkdtemp(path.join(tmpdir(), 'acadoc-web-'));
+    dir = await mkdtemp(path.join(tmpdir(), 'editmytex-web-'));
     await mkdir(path.join(dir, 'assets'));
-    await writeFile(path.join(dir, 'index.html'), '<!doctype html><title>Acadoc</title>');
+    await writeFile(path.join(dir, 'index.html'), '<!doctype html><title>editMytex</title>');
     await writeFile(path.join(dir, 'assets', 'index-abc123.js'), js);
     await writeFile(path.join(dir, 'assets', 'index-abc123.js.gz'), gzipSync(js));
     app = Fastify();
@@ -52,7 +52,7 @@ describe('arquivos do frontend', () => {
 
 describe('versão do app', () => {
   it('lê a versão do version.json do build', async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), 'acadoc-ver-'));
+    const dir = await mkdtemp(path.join(tmpdir(), 'editmytex-ver-'));
     try {
       expect(readWebVersion(dir)).toBeNull();
       await writeFile(path.join(dir, 'version.json'), JSON.stringify({ version: 'v123' }));

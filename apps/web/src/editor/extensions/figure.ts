@@ -41,13 +41,13 @@ export const Figure = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: 'figure[data-acadoc-figure]' }];
+    return [{ tag: 'figure[data-editmytex-figure]' }];
   },
 
   renderHTML({ HTMLAttributes }) {
     return [
       'figure',
-      mergeAttributes(HTMLAttributes, { 'data-acadoc-figure': 'true' }),
+      mergeAttributes(HTMLAttributes, { 'data-editmytex-figure': 'true' }),
     ];
   },
 

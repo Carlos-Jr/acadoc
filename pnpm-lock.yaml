@@ -23,7 +23,7 @@ importers:
 
   apps/server:
     dependencies:
-      '@acadoc/shared':
+      '@editmytex/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@fastify/cookie':
@@ -60,7 +60,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@acadoc/shared':
+      '@editmytex/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@floating-ui/dom':

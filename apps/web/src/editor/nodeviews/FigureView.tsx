@@ -11,7 +11,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { DOCUMENT_TERMS } from '@acadoc/shared';
+import { DOCUMENT_TERMS } from '@editmytex/shared';
 import { errorMessage, imagePreviewUrl } from '../../api/client';
 import { useUploadImage } from '../../api/hooks';
 import { FigureDialog, type FigureValue } from '../../dialogs/FigureDialog';
@@ -155,7 +155,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
 
   const suggestCaption = () => {
     window.dispatchEvent(
-      new CustomEvent('acadoc:assistant', {
+      new CustomEvent('editmytex:assistant', {
         detail: {
           mode: 'caption',
           editor,

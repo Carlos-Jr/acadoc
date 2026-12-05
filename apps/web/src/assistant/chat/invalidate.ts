@@ -6,7 +6,7 @@
  * laterais mostrarem a entrada nova sem recarregar a página.
  */
 import type { QueryClient } from '@tanstack/react-query';
-import type { AssistantServerToolName } from '@acadoc/shared';
+import type { AssistantServerToolName } from '@editmytex/shared';
 
 import { queryKeys } from '../../api/keys';
 

@@ -4,7 +4,7 @@ import type {
   CommitChapterChange,
   CommitTrigger,
   ProjectCommit,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { currentDate, type HistoryOptions } from './options.js';
 import { pruneHistory } from './retention.js';

@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BibEntryInput } from '@acadoc/shared';
+import type { BibEntryInput } from '@editmytex/shared';
 
 import { buildApp } from '../src/app.js';
 import { ensureAdmin } from '../src/auth/admin.js';
@@ -39,7 +39,7 @@ async function fixture(name: string): Promise<unknown> {
 }
 
 async function createContext(): Promise<Context> {
-  const dataDir = await mkdtemp(path.join(tmpdir(), 'acadoc-doi-'));
+  const dataDir = await mkdtemp(path.join(tmpdir(), 'editmytex-doi-'));
   const config = loadConfig({
     NODE_ENV: 'test',
     DATA_DIR: dataDir,
@@ -48,7 +48,7 @@ async function createContext(): Promise<Context> {
     PORT: '0',
   } as NodeJS.ProcessEnv);
 
-  const db = openDatabase(path.join(dataDir, 'acadoc.db'));
+  const db = openDatabase(path.join(dataDir, 'editmytex.db'));
   migrate(db);
   await ensureAdmin(db, config);
 

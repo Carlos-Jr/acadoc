@@ -12,7 +12,7 @@ import {
   TableRowsSplit,
   Trash2,
 } from 'lucide-react';
-import { DOCUMENT_TERMS } from '@acadoc/shared';
+import { DOCUMENT_TERMS } from '@editmytex/shared';
 import { TableCaptionDialog, type TableCaptionValue } from '../../dialogs/TableCaptionDialog';
 import { IconButton, Menu, MenuItem, Popover } from '../../ui';
 import { AutoResizeTextArea } from '../components/AutoResizeTextArea';

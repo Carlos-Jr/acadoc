@@ -7,7 +7,7 @@ import type {
   CodeTheme,
   DocumentLanguage,
   ImageAsset,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { DEFAULT_CODE_THEME } from '../lib/codeThemes';
 import {
   EMPTY_PROJECT_INDEX,

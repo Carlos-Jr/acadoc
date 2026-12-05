@@ -8,7 +8,7 @@
  * Descartar.
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import type { Acronym, BibEntry } from '@acadoc/shared';
+import type { Acronym, BibEntry } from '@editmytex/shared';
 import type { Editor } from '@tiptap/core';
 import {
   AlertCircle,

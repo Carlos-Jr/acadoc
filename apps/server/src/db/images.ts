@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { ImageAsset } from '@acadoc/shared';
+import type { ImageAsset } from '@editmytex/shared';
 
 interface ImageRow {
   id: string;

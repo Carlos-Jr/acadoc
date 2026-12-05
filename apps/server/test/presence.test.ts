@@ -5,7 +5,7 @@ import type {
   PresenceState,
   Project,
   User,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { PresenceRegistry } from '../src/presence/index.js';
 import {

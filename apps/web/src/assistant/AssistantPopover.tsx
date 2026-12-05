@@ -17,7 +17,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { Editor } from '@tiptap/core';
-import type { DocumentLanguage } from '@acadoc/shared';
+import type { DocumentLanguage } from '@editmytex/shared';
 import { Check, CornerDownLeft, Info, RotateCcw, Sparkles, Square, X } from 'lucide-react';
 import { imagePreviewUrl } from '../api/client';
 import { Button, IconButton } from '../ui';

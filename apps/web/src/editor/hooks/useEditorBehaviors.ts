@@ -9,7 +9,7 @@ import {
   shouldConvertLatexClipboard,
   type DocNode,
   type ImageAsset,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { labelFromFilename } from '../../lib/labels';
 import { insertCitation, insertCrossRef } from '../insert';
 import { parseTabularData, tabularDataToTable } from '../paste';
@@ -141,7 +141,7 @@ function cleanPaste(view: EditorView, text: string): boolean {
  * Colar e arrastar dentro do editor:
  * - imagem do computador (ou da área de transferência) → upload e figura no ponto solto;
  * - imagem já existente do projeto (arrastada da barra lateral) → figura;
- * - item da bibliografia (`application/x-acadoc-cite`) → citação;
+ * - item da bibliografia (`application/x-editmytex-cite`) → citação;
  * - dados com tabulações/CSV → tabela com cabeçalho e pedido de legenda;
  * - trecho LaTeX (Overleaf, artigo, tese) → títulos, listas, tabelas, equações,
  *   figuras sem imagem, citações e referências cruzadas do editor, em uma única
@@ -225,14 +225,14 @@ export function useEditorBehaviors({
           return true;
         }
 
-        const citeKey = data.getData('application/x-acadoc-cite');
+        const citeKey = data.getData('application/x-editmytex-cite');
         if (citeKey) {
           event.preventDefault();
           insertCitation(editor, { keys: [citeKey], mode: 'parenthetical', locator: null });
           return true;
         }
 
-        const reference = data.getData('application/x-acadoc-ref');
+        const reference = data.getData('application/x-editmytex-ref');
         if (reference) {
           event.preventDefault();
           insertCrossRef(editor, reference);
@@ -294,7 +294,7 @@ export function useEditorBehaviors({
           return true;
         }
 
-        const citeKey = event.dataTransfer?.getData('application/x-acadoc-cite');
+        const citeKey = event.dataTransfer?.getData('application/x-editmytex-cite');
         if (citeKey) {
           event.preventDefault();
           editor.chain().focus().setTextSelection(target).run();
@@ -303,7 +303,7 @@ export function useEditorBehaviors({
         }
 
         // Título arrastado do painel Estrutura → referência cruzada à seção.
-        const reference = event.dataTransfer?.getData('application/x-acadoc-ref');
+        const reference = event.dataTransfer?.getData('application/x-editmytex-ref');
         if (reference) {
           event.preventDefault();
           editor.chain().focus().setTextSelection(target).run();
@@ -311,7 +311,7 @@ export function useEditorBehaviors({
           return true;
         }
 
-        const imageId = event.dataTransfer?.getData('application/x-acadoc-image');
+        const imageId = event.dataTransfer?.getData('application/x-editmytex-image');
         if (!imageId) return false;
         const image = useProjectData.getState().images.find((item) => item.id === imageId);
         if (!image) return false;

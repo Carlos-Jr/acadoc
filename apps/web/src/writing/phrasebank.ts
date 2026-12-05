@@ -1,4 +1,4 @@
-import type { DocumentLanguage } from '@acadoc/shared';
+import type { DocumentLanguage } from '@editmytex/shared';
 
 /**
  * Banco curado de frases acadêmicas, agrupadas pela função que exercem no texto.

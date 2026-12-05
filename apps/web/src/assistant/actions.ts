@@ -1,4 +1,4 @@
-import type { DocumentLanguage } from '@acadoc/shared';
+import type { DocumentLanguage } from '@editmytex/shared';
 
 export interface QuickAction {
   id: string;

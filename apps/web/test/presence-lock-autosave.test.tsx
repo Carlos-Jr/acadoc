@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { fireEvent, act, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { defaultSettings, type Chapter, type Project } from '@acadoc/shared';
+import { defaultSettings, type Chapter, type Project } from '@editmytex/shared';
 import type { Editor } from '@tiptap/core';
 import { ChapterEditor } from '../src/editor/ChapterEditor';
 import { AUTOSAVE_DEBOUNCE_MS } from '../src/editor/useChapterAutosave';
@@ -177,7 +177,7 @@ describe('bloqueio de escrita por capítulo no editor', () => {
     expect(onLockLost).toHaveBeenCalledTimes(1);
 
     // O texto local não se perde: fica guardado no navegador.
-    const stored = window.localStorage.getItem('acadoc:bloqueado:projeto-1:cap-1');
+    const stored = window.localStorage.getItem('editmytex:bloqueado:projeto-1:cap-1');
     expect(stored).toContain('Minha alteração.');
     await waitFor(() => expect(editor!.isEditable).toBe(false));
 
@@ -248,7 +248,7 @@ describe('bloqueio de escrita por capítulo no editor', () => {
       screen.getByRole('button', { name: 'Dispensar aviso de bloqueio' }),
     );
     expect(screen.queryByRole('alert', { name: 'Edição bloqueada' })).not.toBeInTheDocument();
-    expect(window.localStorage.getItem('acadoc:bloqueado:projeto-1:cap-1')).toBeNull();
+    expect(window.localStorage.getItem('editmytex:bloqueado:projeto-1:cap-1')).toBeNull();
   });
 
   it('mostra quem está editando no topo do texto', async () => {

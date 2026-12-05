@@ -27,7 +27,7 @@ import {
   type ImageAsset,
   type Project,
   type TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildDocumentMarkdown } from '../src/compiler/chapters.js';
 import { compileProject } from '../src/compiler/index.js';
@@ -59,7 +59,7 @@ let chapterCounter = 0;
 
 beforeAll(async () => {
   tempRoot = await mkdtemp(
-    path.join(tmpdir(), 'acadoc-paginacao-'),
+    path.join(tmpdir(), 'editmytex-paginacao-'),
   );
   sourceImagePath = path.join(tempRoot, 'origem.png');
   await writeFile(sourceImagePath, tinyPng);
@@ -67,7 +67,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!tempRoot) return;
-  if (process.env.ACADOC_KEEP_TEST_BUILD) return;
+  if (process.env.EDITMYTEX_KEEP_TEST_BUILD) return;
   await rm(tempRoot, { recursive: true, force: true });
 });
 
@@ -247,9 +247,9 @@ describe('compilação — paginação ABNT', () => {
       const pages = await readPdf(pdfPath);
 
       // Com o número no rodapé, o cabeçalho fica vazio (nunca nos dois lugares).
-      expect(tex).toMatch(/\\makeoddhead\{acadocfooter\}\{\}\{\}\{\}/);
-      expect(tex).toMatch(/\\makeevenhead\{acadocfooter\}\{\}\{\}\{\}/);
-      expect(tex).toContain('\\aliaspagestyle{chapter}{acadocfooter}');
+      expect(tex).toMatch(/\\makeoddhead\{editmytexfooter\}\{\}\{\}\{\}/);
+      expect(tex).toMatch(/\\makeevenhead\{editmytexfooter\}\{\}\{\}\{\}/);
+      expect(tex).toContain('\\aliaspagestyle{chapter}{editmytexfooter}');
 
       const folhaRosto = pageIndex(pages, 'Dissertação apresentada ao');
       const firstTextual = pageIndex(pages, '1 Introdução');

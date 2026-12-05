@@ -289,7 +289,7 @@ describe('docToMarkdown — listas e blocos', () => {
     // A classe neutra não é sintaxe do skylighting: o Pandoc não colore nada,
     // mas mantém o bloco destacado (fundo, fonte menor, quebra e numeração).
     expect(docToMarkdown(content, context())).toBe(
-      '```{.acadoc-plain}\nDISPLAY "OI".\n```',
+      '```{.editmytex-plain}\nDISPLAY "OI".\n```',
     );
   });
 
@@ -301,7 +301,7 @@ describe('docToMarkdown — listas e blocos', () => {
     });
 
     expect(docToMarkdown(content, context())).toBe(
-      '```{.acadoc-plain .numberLines}\nsaída do programa\nfim\n```',
+      '```{.editmytex-plain .numberLines}\nsaída do programa\nfim\n```',
     );
   });
 

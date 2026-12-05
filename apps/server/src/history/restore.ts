@@ -8,7 +8,7 @@ import type {
   DocumentSettings,
   Project,
   ProjectCommit,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { projectDataDir, projectImagesDir, type Config } from '../config.js';
 import {

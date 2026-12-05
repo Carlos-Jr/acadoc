@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ProjectSummary } from '@acadoc/shared';
+import type { ProjectSummary } from '@editmytex/shared';
 import {
   canEditProject,
   countProjectsByTab,

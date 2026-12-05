@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { User } from '@acadoc/shared';
+import type { User } from '@editmytex/shared';
 
 interface SessionUserRow {
   id: string;

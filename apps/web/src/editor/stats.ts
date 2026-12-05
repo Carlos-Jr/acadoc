@@ -8,7 +8,7 @@
  * - citações, referências cruzadas, equações e dicas (`hint`) não contam:
  *   são conteúdo gerado pelo editor e não texto do autor.
  */
-import type { DocNode } from '@acadoc/shared';
+import type { DocNode } from '@editmytex/shared';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 
 export type AnyDoc = ProseMirrorNode | DocNode;

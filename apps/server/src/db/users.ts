@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { User, UserRole } from '@acadoc/shared';
+import type { User, UserRole } from '@editmytex/shared';
 
 interface UserRow {
   id: string;

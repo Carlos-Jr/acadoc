@@ -97,7 +97,7 @@ describe('erro de caractere sem representação', () => {
     expect(report.message).toContain('aparece em 3 trechos');
   });
 
-  it('guarda o erro do LaTeX sem a marca interna do Acadoc', () => {
+  it('guarda o erro do LaTeX sem a marca interna do editMytex', () => {
     const latex = report.details?.latexError ?? '';
     expect(latex.startsWith('! LaTeX Error: Unicode character ⁻ (U+207B)')).toBe(true);
     expect(latex).toContain('l.8 aproximadamente 1,0 min⁻');

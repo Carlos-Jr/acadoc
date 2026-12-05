@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ProjectMember } from '@acadoc/shared';
+import type { ProjectMember } from '@editmytex/shared';
 import { queryKeys } from '../src/api/keys';
 import { ShareDialog } from '../src/dialogs/ShareDialog';
 import { ToastProvider } from '../src/ui';

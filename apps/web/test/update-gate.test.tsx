@@ -56,7 +56,7 @@ describe('UpdateGate', () => {
     expect(reload).not.toHaveBeenCalled();
     announce('v2');
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Atualizando o Acadoc…')).toBeInTheDocument();
+    expect(screen.getByText('Atualizando o editMytex…')).toBeInTheDocument();
   });
 
   it('com editor aberto, conta, espera salvar e só então recarrega', () => {
@@ -91,11 +91,11 @@ describe('UpdateGate', () => {
   });
 
   it('não entra em ciclo: a mesma versão não recarrega duas vezes sozinha', () => {
-    window.sessionStorage.setItem('acadoc:update-tried', 'v2');
+    window.sessionStorage.setItem('editmytex:update-tried', 'v2');
     const reload = vi.fn();
     render(<UpdateGate reload={reload} />);
     announce('v2');
     expect(reload).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent('Há uma nova versão do Acadoc.');
+    expect(screen.getByRole('status')).toHaveTextContent('Há uma nova versão do editMytex.');
   });
 });

@@ -4,7 +4,7 @@
  * A chave da API nunca é devolvida pelo servidor: a resposta traz apenas
  * `hasApiKey` e `apiKeyHint` (ex.: "sk-…a1b2").
  */
-import type { AdminSettings, UpdateAdminSettingsRequest } from '@acadoc/shared';
+import type { AdminSettings, UpdateAdminSettingsRequest } from '@editmytex/shared';
 
 const API_BASE = '/api';
 

@@ -8,7 +8,7 @@
 -- a chave \@twocolumnfalse, pois o pacote longtable não funciona no modo de
 -- duas colunas.
 
-local two_column = os.getenv('ACADOC_TWO_COLUMN') == '1'
+local two_column = os.getenv('EDITMYTEX_TWO_COLUMN') == '1'
 
 local LATEX_ESCAPES = {
   ['\\'] = '\\textbackslash{}',

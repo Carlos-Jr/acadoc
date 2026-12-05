@@ -1,4 +1,4 @@
-import type { WritingStats } from '@acadoc/shared';
+import type { WritingStats } from '@editmytex/shared';
 
 /**
  * Cliente das rotas de estatísticas (`GET /stats` e `PUT /stats/goal`).

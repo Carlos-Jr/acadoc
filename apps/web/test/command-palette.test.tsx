@@ -149,7 +149,7 @@ describe('paleta de comandos', () => {
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('acadoc:open-palette', { detail: { query: 'figura' } }),
+        new CustomEvent('editmytex:open-palette', { detail: { query: 'figura' } }),
       );
     });
 
@@ -257,7 +257,7 @@ describe('paleta de comandos', () => {
         description: 'Reabre a paleta de comandos',
         group: 'Exibir',
         run: () => {
-          window.dispatchEvent(new CustomEvent('acadoc:open-palette'));
+          window.dispatchEvent(new CustomEvent('editmytex:open-palette'));
         },
       },
     ]);

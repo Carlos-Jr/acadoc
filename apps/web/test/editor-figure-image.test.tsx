@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Editor } from '@tiptap/core';
-import type { ImageAsset } from '@acadoc/shared';
+import type { ImageAsset } from '@editmytex/shared';
 import { EditorHarness } from './editorHarness';
 import { useProjectData } from '../src/editor/projectStore';
 

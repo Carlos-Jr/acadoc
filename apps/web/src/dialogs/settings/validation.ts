@@ -7,13 +7,13 @@
  * aqui são puras para poderem ser testadas e reaproveitadas por outros
  * diálogos (aviso da geração do PDF, verificação do documento).
  */
-import { DOCUMENT_TERMS } from '@acadoc/shared';
+import { DOCUMENT_TERMS } from '@editmytex/shared';
 import type {
   AcademicInfo,
   DocumentLanguage,
   DocumentSettings,
   TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 /** Abas do diálogo de configurações (mesma nomenclatura de `DocumentIssue.settingsTab`). */
 export type SettingsTabId =

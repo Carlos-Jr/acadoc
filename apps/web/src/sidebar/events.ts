@@ -7,22 +7,22 @@
  */
 
 /** Insere um nó no cursor. detail: `{ type, attrs }`. */
-export const INSERT_EVENT = 'acadoc:insert';
+export const INSERT_EVENT = 'editmytex:insert';
 
 /** Rola o editor até um elemento. detail: `{ pos }` e/ou `{ label }`. */
-export const SCROLL_TO_EVENT = 'acadoc:scroll-to';
+export const SCROLL_TO_EVENT = 'editmytex:scroll-to';
 
 /** Abre a linha do tempo do projeto. detail: `{ chapterId }`. */
-export const OPEN_HISTORY_EVENT = 'acadoc:open-history';
+export const OPEN_HISTORY_EVENT = 'editmytex:open-history';
 
 /** Abre o diálogo de compartilhamento. detail: `{ projectId }`. */
-export const OPEN_SHARE_EVENT = 'acadoc:open-share';
+export const OPEN_SHARE_EVENT = 'editmytex:open-share';
 
 /** Abre o leitor de referência. detail: `{ bibId }`. */
-export const OPEN_READER_EVENT = 'acadoc:open-reader';
+export const OPEN_READER_EVENT = 'editmytex:open-reader';
 
 /** Liga/desliga o modo foco. detail: `{ on }`. */
-export const FOCUS_MODE_EVENT = 'acadoc:focus-mode';
+export const FOCUS_MODE_EVENT = 'editmytex:focus-mode';
 
 export type InsertDetail =
   | { type: 'acronym'; attrs: { key: string } }
@@ -74,6 +74,6 @@ export function setFocusModeEvent(on: boolean): void {
 }
 
 /** Tipos MIME de arrastar e soltar reconhecidos pelo editor. */
-export const CITATION_DRAG_TYPE = 'application/x-acadoc-cite';
-export const REFERENCE_DRAG_TYPE = 'application/x-acadoc-ref';
-export const IMAGE_DRAG_TYPE = 'application/x-acadoc-image';
+export const CITATION_DRAG_TYPE = 'application/x-editmytex-cite';
+export const REFERENCE_DRAG_TYPE = 'application/x-editmytex-ref';
+export const IMAGE_DRAG_TYPE = 'application/x-editmytex-image';

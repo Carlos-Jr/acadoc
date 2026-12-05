@@ -7,7 +7,7 @@
  * contexto decide qual ocorrência é a certa e um trecho encurtado ainda é
  * destacado.
  */
-import type { TextAnchor } from '@acadoc/shared';
+import type { TextAnchor } from '@editmytex/shared';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { buildTextMap, toDocumentRange, type TextRange } from '../textMap';
 

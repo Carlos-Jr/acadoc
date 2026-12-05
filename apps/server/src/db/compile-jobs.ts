@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
-import type { CompileErrorDetails, CompileJob, CompileMode, CompileStatus } from '@acadoc/shared';
+import type { CompileErrorDetails, CompileJob, CompileMode, CompileStatus } from '@editmytex/shared';
 
 /** Modo dos jobs gravados antes da coluna `mode` existir. */
 export const DEFAULT_COMPILE_MODE: CompileMode = 'full';

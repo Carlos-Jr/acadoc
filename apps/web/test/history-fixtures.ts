@@ -7,8 +7,8 @@ import type {
   ProjectRole,
   ProjectSnapshot,
   SnapshotChapter,
-} from '@acadoc/shared';
-import { defaultSettings } from '@acadoc/shared';
+} from '@editmytex/shared';
+import { defaultSettings } from '@editmytex/shared';
 import type { DiffSegment } from '../src/history/diff';
 
 export const PROJECT_ID = 'p1';

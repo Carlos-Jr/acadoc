@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Acronym } from '@acadoc/shared';
+import type { Acronym } from '@editmytex/shared';
 
 interface AcronymRow {
   id: string;

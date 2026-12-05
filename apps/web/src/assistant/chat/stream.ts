@@ -14,7 +14,7 @@ import type {
   AssistantServerToolName,
   AssistantToolCall,
   AssistantToolName,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { limitChatMessages } from './limits.js';
 import { isAssistantToolName } from './tools.js';

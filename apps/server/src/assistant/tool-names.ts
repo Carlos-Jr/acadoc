@@ -9,7 +9,7 @@ import type {
   AssistantClientToolName,
   AssistantServerToolName,
   AssistantToolName,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 export const ASSISTANT_SERVER_TOOL_NAMES = [
   'buscar_referencias',

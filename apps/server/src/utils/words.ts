@@ -1,4 +1,4 @@
-import type { DocNode } from '@acadoc/shared';
+import type { DocNode } from '@editmytex/shared';
 
 /**
  * Nós inline: o texto deles é concatenado sem quebra, pois um mesmo parágrafo

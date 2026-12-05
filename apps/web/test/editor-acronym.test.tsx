@@ -1,6 +1,6 @@
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Acronym } from '@acadoc/shared';
+import type { Acronym } from '@editmytex/shared';
 import type { Editor } from '@tiptap/core';
 import { EditorHarness } from './editorHarness';
 import { useProjectData } from '../src/editor/projectStore';

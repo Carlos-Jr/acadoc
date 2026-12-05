@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { ProjectMember, ProjectRole, User } from '@acadoc/shared';
+import type { ProjectMember, ProjectRole, User } from '@editmytex/shared';
 
 interface MemberRow {
   user_id: string;

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Acronym } from '@acadoc/shared';
+import type { Acronym } from '@editmytex/shared';
 import { ALargeSmall, MoreHorizontal, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { errorMessage } from '../api/client';
 import { PanelLoading } from './PanelLoading';

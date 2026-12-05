@@ -2,7 +2,7 @@
  * Conversão de trechos LaTeX (por exemplo, copiados do Overleaf) para o JSON
  * do editor.
  *
- * O usuário nunca vê LaTeX no Acadoc: títulos, listas, tabelas, equações,
+ * O usuário nunca vê LaTeX no editMytex: títulos, listas, tabelas, equações,
  * citações e referências cruzadas viram os nós normais do editor. Todo comando
  * LaTeX é consumido — o que sobra é sempre texto limpo.
  *
@@ -11,7 +11,7 @@
  *
  * Decisões de conversão:
  * - Nenhum título colado vira nível 1: o nível 1 é o título do capítulo do
- *   Acadoc. Os níveis são deslocados para que o mais alto do trecho vire nível
+ *   editMytex. Os níveis são deslocados para que o mais alto do trecho vire nível
  *   2 (trecho só com `\section` → 2; com `\chapter` → 2, `\section` → 3…),
  *   limitados em 4. O asterisco das versões não numeradas não muda o nível.
  * - `figure` com `\includegraphics`: vira um nó `figure` sem imagem (ela não
@@ -2209,7 +2209,7 @@ function parseBlocks(source: string, ctx: ParseContext): DocNode[] {
 // Níveis de título
 // ---------------------------------------------------------------------------
 
-/** O nível 1 é o título do capítulo do Acadoc; o trecho colado começa no 2. */
+/** O nível 1 é o título do capítulo do editMytex; o trecho colado começa no 2. */
 const PASTED_HEADING_MIN = 2;
 const PASTED_HEADING_MAX = 4;
 

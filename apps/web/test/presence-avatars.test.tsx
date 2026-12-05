@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ChapterLock, ChapterSummary, PresenceUser } from '@acadoc/shared';
+import type { ChapterLock, ChapterSummary, PresenceUser } from '@editmytex/shared';
 import { PresenceAvatars } from '../src/presence';
 import { DocumentsPanel } from '../src/sidebar/DocumentsPanel';
 import { ToastProvider } from '../src/ui';

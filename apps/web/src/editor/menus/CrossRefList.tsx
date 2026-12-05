@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Images, LayoutList, Search, Sigma, Table2 } from 'lucide-react';
-import type { DocumentTerms } from '@acadoc/shared';
+import type { DocumentTerms } from '@editmytex/shared';
 import {
   formattedReference,
   kindLabel,

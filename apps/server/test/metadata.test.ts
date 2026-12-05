@@ -1,4 +1,4 @@
-import { defaultSettings, type DocumentSettings, type Project, type TemplateId } from '@acadoc/shared';
+import { defaultSettings, type DocumentSettings, type Project, type TemplateId } from '@editmytex/shared';
 import { describe, expect, it } from 'vitest';
 
 import { buildMetadata, metadataToYaml } from '../src/compiler/metadata.js';

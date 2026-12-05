@@ -24,13 +24,13 @@ export const MathBlock = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: 'div[data-acadoc-math-block]' }];
+    return [{ tag: 'div[data-editmytex-math-block]' }];
   },
 
   renderHTML({ HTMLAttributes }) {
     return [
       'div',
-      mergeAttributes(HTMLAttributes, { 'data-acadoc-math-block': 'true' }),
+      mergeAttributes(HTMLAttributes, { 'data-editmytex-math-block': 'true' }),
     ];
   },
 

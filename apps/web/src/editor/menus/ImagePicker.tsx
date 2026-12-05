@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ImageAsset } from '@acadoc/shared';
+import type { ImageAsset } from '@editmytex/shared';
 import { ImageOff, Search, Upload } from 'lucide-react';
 import { imagePreviewUrl } from '../../api/client';
 import { normalizeTerm } from './slashCommands';

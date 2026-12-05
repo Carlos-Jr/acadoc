@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AssistantChatMessage } from '@acadoc/shared';
+import type { AssistantChatMessage } from '@editmytex/shared';
 import {
   CHAT_MAX_CHARS,
   CHAT_MAX_MESSAGES,

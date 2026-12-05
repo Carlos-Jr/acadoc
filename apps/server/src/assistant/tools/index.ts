@@ -7,7 +7,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
-import type { AssistantServerToolName } from '@acadoc/shared';
+import type { AssistantServerToolName } from '@editmytex/shared';
 
 import { BIB_ENTRY_TYPES } from '../../http/schemas.js';
 import type { ChatTool, FetchLike } from '../client.js';

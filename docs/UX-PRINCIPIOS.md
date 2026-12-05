@@ -1,6 +1,6 @@
-# Princípios de UX do Acadoc
+# Princípios de UX do editMytex
 
-**Tudo acessível, pouco visível.** O Acadoc tem muitas funcionalidades, mas a tela pertence ao
+**Tudo acessível, pouco visível.** O editMytex tem muitas funcionalidades, mas a tela pertence ao
 texto. Nenhuma funcionalidade deve disputar a atenção de quem escreve.
 
 ## Regras

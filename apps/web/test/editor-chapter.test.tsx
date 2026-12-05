@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { defaultSettings, type Chapter, type Project } from '@acadoc/shared';
+import { defaultSettings, type Chapter, type Project } from '@editmytex/shared';
 import { ChapterEditor } from '../src/editor/ChapterEditor';
 import { ToastProvider } from '../src/ui';
 import { queryKeys } from '../src/api/keys';
@@ -106,7 +106,7 @@ describe('ChapterEditor', () => {
     expect(
       screen.queryByRole('toolbar', { name: 'Formatação do texto' }),
     ).not.toBeInTheDocument();
-    const content = document.querySelector('.acadoc-editor');
+    const content = document.querySelector('.editmytex-editor');
     expect(content?.getAttribute('contenteditable')).toBe('false');
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { User, UserRole } from '@acadoc/shared';
+import type { User, UserRole } from '@editmytex/shared';
 import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { errorMessage } from '../api/client';
 import { useCreateUser, useDeleteUser, useUpdateUser, useUsers } from '../api/hooks';
@@ -151,7 +151,7 @@ export function AdminUsersPage() {
         <div className="page-heading">
           <div>
             <h1>Gestão de usuários</h1>
-            <p>Crie contas e defina quem pode administrar o Acadoc.</p>
+            <p>Crie contas e defina quem pode administrar o editMytex.</p>
           </div>
           <Button variant="primary" iconLeft={<Plus size={18} />} onClick={openCreate}>
             Adicionar usuário

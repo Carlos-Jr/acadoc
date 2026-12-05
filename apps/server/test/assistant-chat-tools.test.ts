@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { BibEntry, ChapterSummary, Project, User } from '@acadoc/shared';
+import type { BibEntry, ChapterSummary, Project, User } from '@editmytex/shared';
 
 import { createServerToolExecutor, type ServerToolContext } from '../src/assistant/tools/index.js';
 import {
@@ -659,7 +659,7 @@ describe('ver_erro_compilacao e documento anexado', () => {
 
   it('devolve local, caractere, erro do LaTeX e o final do registro da última falha', async () => {
     const fixture = await setup();
-    const dir = await mkdtemp(path.join(tmpdir(), 'acadoc-erro-'));
+    const dir = await mkdtemp(path.join(tmpdir(), 'editmytex-erro-'));
     const logPath = path.join(dir, 'build.log');
     await writeFile(logPath, `$ pandoc ${dir}/chapters.md\n! LaTeX Error: Unicode character ⁻ (U+207B)\n`, 'utf8');
 

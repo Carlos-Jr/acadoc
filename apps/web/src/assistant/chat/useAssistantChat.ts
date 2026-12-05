@@ -14,7 +14,7 @@ import type {
   AssistantChatMessage,
   AssistantToolCall,
   BibEntry,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import type { Editor } from '@tiptap/core';
 
 import { bibApi } from '../../api/client';

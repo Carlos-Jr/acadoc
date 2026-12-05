@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { BibEntry, BibImportResult } from '@acadoc/shared';
+import type { BibEntry, BibImportResult } from '@editmytex/shared';
 
 import {
   createProject,

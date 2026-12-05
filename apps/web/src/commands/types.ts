@@ -1,10 +1,10 @@
 /**
- * Lista única de comandos do Acadoc (veja docs/UX-PRINCIPIOS.md).
+ * Lista única de comandos do editMytex (veja docs/UX-PRINCIPIOS.md).
  * Paleta de comandos (Ctrl+K), menu "/" do texto, atalhos e botões leem estas definições.
  */
 import type { Editor } from '@tiptap/core';
 import type { LucideIcon } from 'lucide-react';
-import type { DocumentLanguage, ProjectRole } from '@acadoc/shared';
+import type { DocumentLanguage, ProjectRole } from '@editmytex/shared';
 
 export type CommandGroup =
   | 'Inserir'      // elementos no ponto do cursor (também aparecem no menu "/")

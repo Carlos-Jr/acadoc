@@ -5,7 +5,7 @@
  * ou reaplicar a versão local. O painel de conflito lê daqui, inclusive depois
  * de recarregar a página.
  */
-import type { ChapterContent, DocNode } from '@acadoc/shared';
+import type { ChapterContent, DocNode } from '@editmytex/shared';
 
 export interface StoredConflict {
   projectId: string;
@@ -15,7 +15,7 @@ export interface StoredConflict {
   savedAt: string;
 }
 
-const PREFIX = 'acadoc:conflito';
+const PREFIX = 'editmytex:conflito';
 
 export function conflictStorageKey(projectId: string, chapterId: string): string {
   return `${PREFIX}:${projectId}:${chapterId}`;

@@ -1,5 +1,5 @@
 /**
- * Modelo de dados do Acadoc.
+ * Modelo de dados do editMytex.
  *
  * O conteúdo de cada capítulo é armazenado como um documento ProseMirror/TipTap
  * (JSON). O usuário nunca vê Markdown nem LaTeX: o Markdown (dialeto Pandoc) é
@@ -21,7 +21,7 @@ export interface User {
 }
 
 // ---------------------------------------------------------------------------
-// Conteúdo do editor (subconjunto do JSON do TipTap usado pelo Acadoc)
+// Conteúdo do editor (subconjunto do JSON do TipTap usado pelo editMytex)
 // ---------------------------------------------------------------------------
 
 export interface DocMark {
@@ -221,7 +221,7 @@ export type CitationStyle = 'abnt' | 'abnt-numeric' | 'apa' | 'ieee';
 /** Layout do artigo (só vale para template 'artigo') */
 export type ArticleLayout = 'abnt' | 'sbc' | 'ieee';
 
-/** Idioma do texto do documento (a interface do Acadoc é sempre em português) */
+/** Idioma do texto do documento (a interface do editMytex é sempre em português) */
 export type DocumentLanguage = 'pt-BR' | 'en';
 
 export interface DocumentSettings {
@@ -244,7 +244,7 @@ export interface DocumentSettings {
 /**
  * Temas de realce dos blocos de código, todos para fundo claro.
  * - 'monochrome' (padrão): preto e branco, sem cores (estilo `monochrome` do Pandoc).
- * - 'gray': tons de cinza (tema próprio do Acadoc, arquivo .theme do Pandoc em templates/).
+ * - 'gray': tons de cinza (tema próprio do editMytex, arquivo .theme do Pandoc em templates/).
  * - 'pygments' | 'tango' | 'kate' | 'haddock': coloridos, estilos de mesmo nome do Pandoc.
  */
 export type CodeTheme = 'monochrome' | 'gray' | 'pygments' | 'tango' | 'kate' | 'haddock';

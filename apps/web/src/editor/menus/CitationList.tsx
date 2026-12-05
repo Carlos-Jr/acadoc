@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { BibEntry, CitationStyle } from '@acadoc/shared';
+import type { BibEntry, CitationStyle } from '@editmytex/shared';
 import { Search } from 'lucide-react';
 import { citationDisplay, entrySummary, type CitationMode } from '../../lib/citation';
 import { normalizeTerm } from './slashCommands';

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepara (ou atualiza) o repositório de produção que implanta o Acadoc a cada push.
+# Prepara (ou atualiza) o repositório de produção que implanta o editMytex a cada push.
 #
 # Uso, a partir da raiz do repositório:
 #   docker/deploy/instalar.sh [host-ssh]     (padrão: acadoc-prod, definido em ~/.ssh/config)

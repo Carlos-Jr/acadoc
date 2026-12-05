@@ -13,8 +13,8 @@ import type {
   ImageAsset,
   IssueSeverity,
   Project,
-} from '@acadoc/shared';
-import { checkDocument } from '@acadoc/shared';
+} from '@editmytex/shared';
+import { checkDocument } from '@editmytex/shared';
 import { ApiError, bibApi, chaptersApi, imagesApi, projectsApi } from '../api/client';
 import { checkTextStyleForChapters, textIssueLocation } from './textChecks';
 
@@ -92,7 +92,7 @@ export function evaluateDocument(data: ReviewData): DocumentIssue[] {
 export function navigateToIssue(issue: DocumentIssue): boolean {
   if (!issue.chapterId) return false;
   window.dispatchEvent(
-    new CustomEvent('acadoc:navigate', {
+    new CustomEvent('editmytex:navigate', {
       detail: { chapterId: issue.chapterId, target: issue.target },
     }),
   );
@@ -101,7 +101,7 @@ export function navigateToIssue(issue: DocumentIssue): boolean {
   if (location) {
     const scroll = () => {
       window.dispatchEvent(
-        new CustomEvent('acadoc:scroll-to', {
+        new CustomEvent('editmytex:scroll-to', {
           detail: { ...location },
         }),
       );
@@ -114,7 +114,7 @@ export function navigateToIssue(issue: DocumentIssue): boolean {
 
 /** Dispara o evento que abre as configurações na aba certa. */
 export function openIssueSettings(tab: NonNullable<DocumentIssue['settingsTab']>): void {
-  window.dispatchEvent(new CustomEvent('acadoc:open-settings', { detail: { tab } }));
+  window.dispatchEvent(new CustomEvent('editmytex:open-settings', { detail: { tab } }));
 }
 
 export const SEVERITY_LABEL: Record<IssueSeverity, string> = {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { BibAttachment, BibEntry, BibEntryType } from '@acadoc/shared';
+import type { BibAttachment, BibEntry, BibEntryType } from '@editmytex/shared';
 
 interface BibEntryRow {
   id: string;

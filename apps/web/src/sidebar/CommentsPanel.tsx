@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Comment } from '@acadoc/shared';
+import type { Comment } from '@editmytex/shared';
 import { Check, MessageSquare, Reply, RotateCcw, Trash2 } from 'lucide-react';
 import { errorMessage } from '../api/client';
 import { useComments, useDeleteComment, useReplyComment, useUpdateComment } from '../api/comments';

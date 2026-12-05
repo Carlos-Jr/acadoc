@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, render } from '@testing-library/react';
 import type { Editor } from '@tiptap/core';
-import { chapterOutline, type ChapterContent, type DocNode } from '@acadoc/shared';
+import { chapterOutline, type ChapterContent, type DocNode } from '@editmytex/shared';
 import { EditorHarness } from './editorHarness';
 import { ensureChapterHeading } from '../src/editor/insert';
 import { caretFromDom, selectionFromDom } from '../src/editor/extensions/selectionSync';

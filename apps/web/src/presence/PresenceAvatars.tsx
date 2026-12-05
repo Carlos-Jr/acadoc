@@ -3,7 +3,7 @@
  * uma e "+N" para o restante. A dica mostra o nome e o capítulo em que a pessoa
  * está.
  */
-import type { PresenceUser } from '@acadoc/shared';
+import type { PresenceUser } from '@editmytex/shared';
 import { presenceInitials } from './avatar';
 
 export interface PresenceAvatarsProps {

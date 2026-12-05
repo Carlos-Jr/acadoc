@@ -11,7 +11,7 @@ set -eu
 
 PANDOC="${PANDOC_BIN:-pandoc}"
 TEMPLATES="${TEMPLATES_DIR:-/app/templates}"
-WORK="${SMOKE_WORKDIR:-/tmp/acadoc-smoke}"
+WORK="${SMOKE_WORKDIR:-/tmp/editmytex-smoke}"
 BASE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 MOTOR="${PDF_ENGINE:-pdflatex}"
@@ -69,7 +69,7 @@ compilar() {
   echo "→ $nome ($template, $MOTOR)"
 
   # Estilo do realce dos blocos de código: um nome do Pandoc (tango, kate…)
-  # ou `gray`, que usa o tema próprio do Acadoc em templates/.
+  # ou `gray`, que usa o tema próprio do editMytex em templates/.
   destaque=''
   if [ "$temaCodigo" = "gray" ]; then
     destaque="--highlight-style=$TEMPLATES/code-gray.theme"
@@ -82,7 +82,7 @@ compilar() {
     extra="--metadata-file=$BASE/$metadadosExtra"
   fi
 
-  if ! ACADOC_TWO_COLUMN="$duasColunas" "$PANDOC" "$corpo" \
+  if ! EDITMYTEX_TWO_COLUMN="$duasColunas" "$PANDOC" "$corpo" \
       --from markdown \
       --standalone \
       --citeproc \

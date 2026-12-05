@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import type { User } from '@acadoc/shared';
+import type { User } from '@editmytex/shared';
 import { AuthProvider } from '../src/app/AuthContext';
 import { LoginPage } from '../src/app/LoginPage';
 import { RequireAuth } from '../src/app/guards';

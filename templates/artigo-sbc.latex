@@ -1,4 +1,4 @@
-% Template LaTeX do Acadoc — artigo no leiaute da SBC (implementado no próprio template)
+% Template LaTeX do editMytex — artigo no leiaute da SBC (implementado no próprio template)
 \documentclass[12pt,a4paper,oneside]{article}
 
 \usepackage[top=3cm,right=2cm,bottom=3cm,left=3cm]{geometry}

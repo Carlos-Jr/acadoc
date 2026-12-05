@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Acronym } from '@acadoc/shared';
+import type { Acronym } from '@editmytex/shared';
 import { Hash, Search } from 'lucide-react';
 import { normalizeTerm } from './slashCommands';
 import { useActiveOptionIntoView } from './useActiveOptionIntoView';

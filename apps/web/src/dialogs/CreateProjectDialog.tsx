@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { DocumentLanguage, TemplateId } from '@acadoc/shared';
-import { LANGUAGE_LABELS, TEMPLATE_LABELS } from '@acadoc/shared';
+import type { DocumentLanguage, TemplateId } from '@editmytex/shared';
+import { LANGUAGE_LABELS, TEMPLATE_LABELS } from '@editmytex/shared';
 import { useNavigate } from 'react-router';
 import { errorMessage } from '../api/client';
 import { useCreateProject } from '../api/hooks';
@@ -115,7 +115,7 @@ export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps)
 
         <Select
           label="Idioma do documento"
-          hint="Define o idioma dos títulos, do resumo principal e dos rótulos gerados no PDF. A interface do Acadoc continua em português."
+          hint="Define o idioma dos títulos, do resumo principal e dos rótulos gerados no PDF. A interface do editMytex continua em português."
           value={language}
           options={(Object.keys(LANGUAGE_LABELS) as DocumentLanguage[]).map((id) => ({
             value: id,

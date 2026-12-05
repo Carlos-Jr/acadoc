@@ -8,7 +8,7 @@
  * receber o documento inteiro.
  */
 import type { Editor } from '@tiptap/core';
-import type { AssistantChatContext } from '@acadoc/shared';
+import type { AssistantChatContext } from '@editmytex/shared';
 
 import { textAfter, textBefore } from '../request';
 import {

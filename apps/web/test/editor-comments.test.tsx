@@ -212,7 +212,7 @@ describe('ações do menu de seleção', () => {
 
   it('normaliza endereços e recusa o que não é navegável', () => {
     expect(normalizeLinkHref('exemplo.com')).toBe('https://exemplo.com');
-    expect(normalizeLinkHref('https://acadoc.app/guia')).toBe('https://acadoc.app/guia');
+    expect(normalizeLinkHref('https://editmytex.app/guia')).toBe('https://editmytex.app/guia');
     expect(normalizeLinkHref('pessoa@exemplo.com')).toBe('mailto:pessoa@exemplo.com');
     expect(normalizeLinkHref('  ')).toBeNull();
     expect(normalizeLinkHref('javascript:alert(1)')).toBeNull();

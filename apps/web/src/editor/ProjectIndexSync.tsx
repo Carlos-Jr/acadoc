@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQueries } from '@tanstack/react-query';
-import { EMPTY_DOC, type ChapterSummary } from '@acadoc/shared';
+import { EMPTY_DOC, type ChapterSummary } from '@editmytex/shared';
 import { chaptersApi } from '../api/client';
 import { queryKeys } from '../api/keys';
 import { computeProjectIndex } from './numbering';

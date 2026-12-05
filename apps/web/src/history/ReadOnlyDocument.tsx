@@ -16,7 +16,7 @@ import {
   type DocMark,
   type DocNode,
   type DocumentTerms,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { imagePreviewUrl } from '../api/client';
 import { Katex } from '../editor/katex';
 

@@ -3,7 +3,7 @@ import type {
   AssistantChatContext,
   AssistantChatMessage,
   AssistantToolCall,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import type { ChatProposal } from '../src/assistant/chat/clientTools';
 import { ROUND_LIMIT_MESSAGE, runChatLoop } from '../src/assistant/chat/loop';
 import { streamAssistantChat } from '../src/assistant/chat/stream';

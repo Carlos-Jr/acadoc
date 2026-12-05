@@ -93,7 +93,7 @@ export function normalizeFooter(value: unknown): FooterSettings {
 /**
  * Temas dos blocos de código, todos para fundo claro. Os nomes, exceto `gray`,
  * são os estilos de realce do próprio Pandoc (`--highlight-style`);
- * `gray` é o tema de tons de cinza do Acadoc (`templates/code-gray.theme`).
+ * `gray` é o tema de tons de cinza do editMytex (`templates/code-gray.theme`).
  */
 export const CODE_THEMES = [
   'monochrome',

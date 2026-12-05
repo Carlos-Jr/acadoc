@@ -19,7 +19,7 @@ import {
   type ImageAsset,
   type Project,
   type TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compileProject } from '../src/compiler/index.js';
 import type { CompilerConfig } from '../src/compiler/types.js';
@@ -44,14 +44,14 @@ let sourceImagePath = '';
 let chapterCounter = 0;
 
 beforeAll(async () => {
-  tempRoot = await mkdtemp(path.join(tmpdir(), 'acadoc-compiler-'));
+  tempRoot = await mkdtemp(path.join(tmpdir(), 'editmytex-compiler-'));
   sourceImagePath = path.join(tempRoot, 'origem.png');
   await writeFile(sourceImagePath, tinyPng);
 });
 
 afterAll(async () => {
   if (!tempRoot) return;
-  if (process.env.ACADOC_KEEP_TEST_BUILD) return;
+  if (process.env.EDITMYTEX_KEEP_TEST_BUILD) return;
   await rm(tempRoot, { recursive: true, force: true });
 });
 

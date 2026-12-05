@@ -10,7 +10,7 @@ import type {
   AssistantChatMessage,
   BibEntry,
   DocNode,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { EditorHarness } from './editorHarness';
 import { AssistantChatPanel } from '../src/assistant/chat/AssistantChatPanel';
 import { prepareChatDraft, useAssistantChatStore } from '../src/assistant/chat/store';

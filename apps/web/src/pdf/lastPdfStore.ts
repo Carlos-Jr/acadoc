@@ -7,7 +7,7 @@
  * recarregar a página mantém o atalho, fechar a aba o descarta.
  */
 import { create } from 'zustand';
-import type { CompileMode } from '@acadoc/shared';
+import type { CompileMode } from '@editmytex/shared';
 
 export interface LastPdf {
   jobId: string;
@@ -16,7 +16,7 @@ export interface LastPdf {
   mode: CompileMode;
 }
 
-const STORAGE_KEY = 'acadoc.pdf.v1';
+const STORAGE_KEY = 'editmytex.pdf.v1';
 
 type LastPdfByProject = Record<string, LastPdf>;
 

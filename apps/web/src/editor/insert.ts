@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import { NodeSelection } from '@tiptap/pm/state';
-import type { ChapterContent, DocNode, ImageAsset } from '@acadoc/shared';
+import type { ChapterContent, DocNode, ImageAsset } from '@editmytex/shared';
 import type { CitationMode } from '../lib/citation';
 import { labelFromFilename } from '../lib/labels';
 import type { CrossRefFormat } from './numbering';

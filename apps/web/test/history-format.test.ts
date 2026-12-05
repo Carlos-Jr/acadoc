@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ChapterContent } from '@acadoc/shared';
+import type { ChapterContent } from '@editmytex/shared';
 import { compareChapters, diffWords, docToPlainText } from '../src/history/diff';
 import {
   commitSummary,

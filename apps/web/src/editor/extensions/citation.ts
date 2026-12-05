@@ -25,13 +25,13 @@ export const Citation = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: 'span[data-acadoc-citation]' }];
+    return [{ tag: 'span[data-editmytex-citation]' }];
   },
 
   renderHTML({ HTMLAttributes }) {
     return [
       'span',
-      mergeAttributes(HTMLAttributes, { 'data-acadoc-citation': 'true' }),
+      mergeAttributes(HTMLAttributes, { 'data-editmytex-citation': 'true' }),
     ];
   },
 

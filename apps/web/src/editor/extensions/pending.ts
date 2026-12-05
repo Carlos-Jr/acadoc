@@ -11,14 +11,14 @@ export const Pending = Mark.create({
   inclusive: false,
 
   parseHTML() {
-    return [{ tag: 'span[data-acadoc-pending]' }];
+    return [{ tag: 'span[data-editmytex-pending]' }];
   },
 
   renderHTML({ HTMLAttributes }) {
     return [
       'span',
       mergeAttributes(HTMLAttributes, {
-        'data-acadoc-pending': 'true',
+        'data-editmytex-pending': 'true',
         class: 'pending-mark',
       }),
       0,

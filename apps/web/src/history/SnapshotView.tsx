@@ -21,7 +21,7 @@ import {
   type ChapterKind,
   type ProjectCommit,
   type SnapshotChapter,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { errorMessage } from '../api/client';
 import { useChapters } from '../api/hooks';
 import { Button, ConfirmDialog, Toggle, useToast } from '../ui';

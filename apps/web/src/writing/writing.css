@@ -94,7 +94,7 @@
 
 /* --- Subscrição e dica da revisão de estilo ------------------------------ */
 
-.acadoc-style {
+.editmytex-style {
   position: relative;
   text-decoration: underline dotted;
   text-decoration-thickness: 1.5px;
@@ -102,15 +102,15 @@
   cursor: help;
 }
 
-.acadoc-style--info {
+.editmytex-style--info {
   text-decoration-color: #4f7cdb;
 }
 
-.acadoc-style--warning {
+.editmytex-style--warning {
   text-decoration-color: #c98a1b;
 }
 
-.acadoc-style:hover::after {
+.editmytex-style:hover::after {
   content: attr(data-style-tip);
   position: absolute;
   left: 0;

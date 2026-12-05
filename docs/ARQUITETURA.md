@@ -1,4 +1,4 @@
-# Acadoc — Arquitetura
+# editMytex — Arquitetura
 
 Editor web de documentos acadêmicos. O usuário escreve em um editor visual (sem
 Markdown ou LaTeX aparentes); o PDF final é produzido por Pandoc + LaTeX
@@ -76,7 +76,7 @@ Código puro, testável sem servidor ou navegador.
 | `mathBlock` com label | bloco LaTeX bruto: `` ```{=latex} `` com `\begin{equation}\label{eq-label} … \end{equation}` |
 | `mathBlock` sem label | também `\begin{equation} … \end{equation}` (toda equação em destaque é numerada, ABNT; o rótulo só a torna citável). Linhas em branco dentro da fórmula são removidas. Na exportação Markdown continua `$$latex$$` |
 | `acronym` | primeira ocorrência "Forma longa (SIGLA)", depois só "SIGLA"; se o autor já escreveu a forma longa em volta (sigla logo após "(" ou forma longa no mesmo parágrafo, regra `acronymDefinedInContext`), sai só "SIGLA" — o editor usa a mesma regra na prévia |
-| `codeBlock` | bloco cercado do Pandoc com a classe da linguagem (`.python`, `.sql`…) e `.numberLines` quando o bloco numera as linhas: ` ```{.python .numberLines} `. A cerca é mais longa que qualquer sequência de crases do conteúdo, e o código entra literal (sem escapes); linguagem fora de `CODE_LANGUAGES` (ou bloco sem linguagem) recebe a classe neutra `.acadoc-plain`, que o Pandoc não colore mas mantém no ambiente `Shaded`/`Highlighting` (mesmo fundo, fonte e quebra de linha dos demais blocos) |
+| `codeBlock` | bloco cercado do Pandoc com a classe da linguagem (`.python`, `.sql`…) e `.numberLines` quando o bloco numera as linhas: ` ```{.python .numberLines} `. A cerca é mais longa que qualquer sequência de crases do conteúdo, e o código entra literal (sem escapes); linguagem fora de `CODE_LANGUAGES` (ou bloco sem linguagem) recebe a classe neutra `.editmytex-plain`, que o Pandoc não colore mas mantém no ambiente `Shaded`/`Highlighting` (mesmo fundo, fonte e quebra de linha dos demais blocos) |
 | `citation` parentética | `[@k1; @k2, p. 10]` |
 | `citation` narrativa | `@k1` |
 | `crossRef` | `` `\ref{label}`{=latex} `` precedido do nome do tipo ("Figura", "Tabela", "Equação") |
@@ -91,7 +91,7 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
 |---|---|
 | `config.ts` | Variáveis de ambiente (`PORT`, `DATA_DIR`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `PDF_ENGINE`, `PANDOC_BIN`, `TECTONIC_BIN`) |
 | `db/` | Conexão `node:sqlite`, migrações versionadas, repositórios por entidade |
-| `auth/` | Hash de senha (`crypto.scrypt`), sessões no banco, cookie httpOnly `acadoc_session`, guarda `requireUser`/`requireAdmin` |
+| `auth/` | Hash de senha (`crypto.scrypt`), sessões no banco, cookie httpOnly `editmytex_session`, guarda `requireUser`/`requireAdmin` |
 | `routes/` | Uma rota por recurso: `auth`, `users`, `projects`, `chapters`, `images`, `bib`, `compile`, `export`, `presence` |
 | `presence/` | Presença e bloqueio de escrita por capítulo (em memória, sem persistência) |
 | `storage/` | Arquivos de imagem e PDFs em `DATA_DIR` |
@@ -140,7 +140,7 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
   omiti-lo, mas continua sujeito ao 423 quando alguém detém o bloqueio. Alterações só de
   título, notas, meta, tipo ou inclusão no PDF nunca bloqueiam.
 - Restaurar um ponto do histórico é uma ação explícita: ela **ignora** o bloqueio de
-  escrita dos capítulos restaurados. Quem estava editando recebe `acadoc:restored`,
+  escrita dos capítulos restaurados. Quem estava editando recebe `editmytex:restored`,
   recarrega o conteúdo e mantém o bloqueio; o próximo PATCH automático com hash antigo
   responde 409 e o editor recarrega — nada é sobrescrito em silêncio.
 - A limpeza periódica do estado (sessões expiradas e bloqueios ociosos) roda a cada 5 s com
@@ -192,7 +192,7 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
 - Citações via `--citeproc` com o CSL do estilo escolhido (`templates/csl`).
 - Blocos de código: `--highlight-style` conforme `DocumentSettings.codeTheme` — `monochrome`
   (padrão, preto e branco), `pygments`, `tango`, `kate` e `haddock` são estilos do Pandoc e `gray`
-  é o tema próprio do Acadoc (`templates/code-gray.theme`, tons de cinza puros: palavras-chave em
+  é o tema próprio do editMytex (`templates/code-gray.theme`, tons de cinza puros: palavras-chave em
   negrito preto, comentários em cinza itálico, strings em cinza escuro, números em cinza). Se o
   arquivo do tema não existir na instalação, a compilação usa `monochrome` em vez de falhar.
   Os três templates incluem `$highlighting-macros$` e o fundo `shadecolor` cinza bem claro
@@ -200,7 +200,7 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
   `breaklines`/`breakanywhere` com fonte `\small`, para as linhas longas não estourarem a margem
   (inclusive na coluna única do IEEE de duas colunas). Os números de linha (`numbers=left`, vindos
   de `.numberLines`) saem pequenos e em monoespaçada à esquerda; blocos sem linguagem recebem a
-  classe neutra `.acadoc-plain` e saem no mesmo `Shaded`/`Highlighting`, com o mesmo fundo, fonte
+  classe neutra `.editmytex-plain` e saem no mesmo `Shaded`/`Highlighting`, com o mesmo fundo, fonte
   e quebra (nada de `verbatim` sem fundo). O `Highlighting` mantém acentos,
   aspas e barras invertidas, e os caracteres Unicode comuns em código (espaço fixo, hífen
   tipográfico, aspas angulares, acento solto) têm mapeamento para o pdflatex.
@@ -208,7 +208,7 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
   para quem não mexer): número da página, título do documento e nome do capítulo, cada um com
   interruptor e posição (esquerda, centro ou direita). O `metadata.yaml` leva os itens já
   distribuídos por posição (`footerLeft`, `footerCenter`, `footerRight`, com `page`, `mark` e `text`);
-  o template cria o estilo de página `acadocfooter` com `\makepagestyle`/`\makeevenfoot`/`\makeoddfoot`
+  o template cria o estilo de página `editmytexfooter` com `\makepagestyle`/`\makeevenfoot`/`\makeoddfoot`
   do memoir e o aplica somente antes do corpo do texto, inclusive à abertura de capítulo
   (`\aliaspagestyle{chapter}`). Fonte pequena (`\footnotesize`) e itens que dividem a mesma posição
   separados por " · ". Quando o número vai para o rodapé (`footerPageInFooter`), o cabeçalho do estilo
@@ -247,7 +247,7 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
   (texto simples do JSON TipTap, até 20 000 caracteres) e `ver_erro_compilacao` (última geração do
   PDF com os detalhes do erro e o final do registro). Argumentos inválidos voltam ao modelo como
   resultado `ok: false`, nunca como erro HTTP.
-- O prompt do chat traz sempre as regras de formatação do Acadoc (fórmula em linha como `$…$`,
+- O prompt do chat traz sempre as regras de formatação do editMytex (fórmula em linha como `$…$`,
   expoentes de unidades em fórmula, nada de LaTeX ou Markdown cru no texto). Na proposta, cada
   `$…$` novo vira nó `mathInline` ao aplicar (`extractInlineMath` em `assistant/tokens.ts`).
 - "Enviar junto" no painel: o usuário escolhe o que vai com cada pedido em `context.attach` —
@@ -285,7 +285,7 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
 
 | Pasta | Responsabilidade |
 |---|---|
-| `src/api/` | Cliente HTTP tipado (a partir de `@acadoc/shared`) e hooks React Query |
+| `src/api/` | Cliente HTTP tipado (a partir de `@editmytex/shared`) e hooks React Query |
 | `src/app/` | Rotas (`/login`, `/`, `/projeto/:id`, `/admin/usuarios`), layout, guarda de autenticação |
 | `src/editor/` | TipTap: extensões personalizadas (`figure`, `mathBlock`, `mathInline`, `citation`, `crossRef`, tabela com legenda), barra de ferramentas, salvamento automático |
 | `src/sidebar/` | Painéis Documentos, Estrutura, Recursos (Imagens · Referências · Siglas), Comentários, Assistente, Verificar documento e Escrita (Notas · Frases · Estatísticas) |
@@ -299,7 +299,7 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
 
 - Referência visual: `docs/referencia-ui.png`. Estilo minimalista, fundo claro, cor de
   destaque roxa (`#5b4bdb`), cantos arredondados, ícones de traço fino (lucide).
-- Cabeçalho compacto (~52 px de altura): logotipo "Acadoc" pequeno, avatares de quem mais
+- Cabeçalho compacto (~52 px de altura): logotipo "editMytex" pequeno, avatares de quem mais
   está no projeto (até 3 + "+N", com nome e capítulo na dica), indicador
   "Salvo"/"Salvando…" · último ponto do histórico, botão "Configurações do documento" e o
   botão dividido "Gerar PDF". O menu do botão dividido traz, nesta ordem: Gerar PDF ·
@@ -381,7 +381,7 @@ O servidor de produção tem um repositório Git (`/docker/acadoc.git`) cujo gan
 O commit implantado fica em `/docker/acadoc/.deploy-commit`. O gancho também grava
 `build-info.json` com o commit (a imagem não recebe o `.git`); o build do frontend o embute junto com
 o número da versão (`apps/web/package.json`) e a data/hora do build, exibidos em Administração →
-Configurações → "Sobre o Acadoc" e no `version.json`.
+Configurações → "Sobre o editMytex" e no `version.json`.
 
 Uso: `git push producao main` (a saída da implantação aparece no terminal). Configuração inicial
 numa máquina nova: acesso SSH ao servidor por chave com o apelido `acadoc-prod` em `~/.ssh/config` e

@@ -3,7 +3,7 @@ import type {
   AssistantRequest,
   DocumentLanguage,
   TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import type { ChatMessage } from './client.js';
 import type { SuggestionProblem } from './json.js';
@@ -44,7 +44,7 @@ function commonRules(context: AssistantDocumentContext): string[] {
 
   if (context.language === 'en') {
     return [
-      `You are the Acadoc writing assistant for academic texts. The document is ${model.en} (${context.template}), written in ${language.en} (${context.language}).`,
+      `You are the editMytex writing assistant for academic texts. The document is ${model.en} (${context.template}), written in ${language.en} (${context.language}).`,
       `Current chapter: "${context.chapterTitle}".`,
       '',
       'Mandatory rules:',
@@ -58,7 +58,7 @@ function commonRules(context: AssistantDocumentContext): string[] {
   }
 
   return [
-    `Você é o Assistente de escrita do Acadoc para textos acadêmicos. O documento é ${model.pt} (${context.template}), escrito em ${language.pt} (${context.language}).`,
+    `Você é o Assistente de escrita do editMytex para textos acadêmicos. O documento é ${model.pt} (${context.template}), escrito em ${language.pt} (${context.language}).`,
     `Capítulo atual: "${context.chapterTitle}".`,
     '',
     'Regras obrigatórias:',

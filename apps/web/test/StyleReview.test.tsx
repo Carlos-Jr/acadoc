@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { StyleFinding } from '@acadoc/shared';
+import type { StyleFinding } from '@editmytex/shared';
 import {
   StyleReview,
   buildStyleReviewState,

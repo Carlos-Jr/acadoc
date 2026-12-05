@@ -3,13 +3,13 @@
  *
  * As âncoras são localizadas por citação de texto (quote + prefix + suffix),
  * então continuam no lugar certo depois de pequenas edições. Clicar em um
- * destaque emite `acadoc:focus-comment` para o painel de revisão.
+ * destaque emite `editmytex:focus-comment` para o painel de revisão.
  *
  * O plugin também desenha um destaque temporário para o trecho pedido por
- * `acadoc:scroll-to`, mesmo quando o comentário não está na lista aberta.
+ * `editmytex:scroll-to`, mesmo quando o comentário não está na lista aberta.
  */
 import { Extension } from '@tiptap/core';
-import type { Comment } from '@acadoc/shared';
+import type { Comment } from '@editmytex/shared';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { commentRanges } from '../comments/anchors';
@@ -29,14 +29,14 @@ interface CommentHighlightsMeta {
   flash?: FlashRange | null;
 }
 
-export const commentHighlightsKey = new PluginKey<CommentHighlightsState>('acadocComments');
+export const commentHighlightsKey = new PluginKey<CommentHighlightsState>('editmytexComments');
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     commentHighlights: {
       /** Atualiza os comentários destacados no documento. */
       setCommentHighlights: (comments: Comment[]) => ReturnType;
-      /** Destaca temporariamente um trecho (usado por `acadoc:scroll-to`). */
+      /** Destaca temporariamente um trecho (usado por `editmytex:scroll-to`). */
       flashCommentRange: (from: number, to: number) => ReturnType;
       /** Remove o destaque temporário. */
       clearCommentFlash: () => ReturnType;

@@ -6,7 +6,7 @@ import { smartQuote } from '../typography';
  * Substituições tipográficas ao digitar:
  * `--` → —, `...` → … e aspas retas → aspas curvas.
  *
- * Não há opção para desativar: o texto acadêmico do Acadoc sempre usa a
+ * Não há opção para desativar: o texto acadêmico do editMytex sempre usa a
  * tipografia correta. Colar texto não é afetado (a colagem limpa só insere
  * parágrafos simples).
  *

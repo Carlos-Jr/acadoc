@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ChapterContent, ChapterSummary } from '@acadoc/shared';
+import type { ChapterContent, ChapterSummary } from '@editmytex/shared';
 import { OutlinePanel } from '../src/sidebar/OutlinePanel';
 import { REFERENCE_DRAG_TYPE, SCROLL_TO_EVENT } from '../src/sidebar/events';
 import { ToastProvider } from '../src/ui';
@@ -115,13 +115,13 @@ describe('painel Estrutura', () => {
     const onScroll = (event: Event) => scrolled.push((event as CustomEvent).detail);
     const onNavigate = (event: Event) => navigated.push((event as CustomEvent).detail);
     window.addEventListener(SCROLL_TO_EVENT, onScroll);
-    window.addEventListener('acadoc:navigate', onNavigate);
+    window.addEventListener('editmytex:navigate', onNavigate);
 
     await user.click(screen.getByRole('button', { name: 'Ir para Seção 2.1 – Amostra' }));
     await user.click(screen.getByRole('button', { name: 'Ir para Seção 1.1 – Objetivos' }));
 
     window.removeEventListener(SCROLL_TO_EVENT, onScroll);
-    window.removeEventListener('acadoc:navigate', onNavigate);
+    window.removeEventListener('editmytex:navigate', onNavigate);
     expect(scrolled).toEqual([{ label: 'sec-amostra' }]);
     expect(navigated).toEqual([{ chapterId: 'c1', target: 'sec-objetivos' }]);
   });

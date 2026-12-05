@@ -7,7 +7,7 @@ import {
   type ChapterSummary,
   type DocumentSettings,
   type Project,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { SettingsDialog } from '../src/dialogs/SettingsDialog';
 import { ToastProvider } from '../src/ui';
 

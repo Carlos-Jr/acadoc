@@ -56,7 +56,7 @@ function appVersion(command: string): string {
 
 function versionFile(version: string, info: BuildInfo): Plugin {
   return {
-    name: 'acadoc-version-file',
+    name: 'editmytex-version-file',
     apply: 'build',
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'version.json', source: `${JSON.stringify({ version, ...info })}\n` });

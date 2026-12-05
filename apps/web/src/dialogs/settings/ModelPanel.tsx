@@ -1,5 +1,5 @@
-import type { DocumentLanguage, TemplateId } from '@acadoc/shared';
-import { LANGUAGE_LABELS, TEMPLATE_LABELS } from '@acadoc/shared';
+import type { DocumentLanguage, TemplateId } from '@editmytex/shared';
+import { LANGUAGE_LABELS, TEMPLATE_LABELS } from '@editmytex/shared';
 import { Select } from '../../ui';
 
 const TEMPLATE_DESCRIPTIONS: Record<TemplateId, string> = {
@@ -48,7 +48,7 @@ export function ModelPanel({
 
       <Select
         label="Idioma do documento"
-        hint="Muda o texto gerado no PDF: títulos de seções (Sumário, Referências), rótulos de figuras e tabelas e o idioma do resumo principal. A interface do Acadoc continua em português."
+        hint="Muda o texto gerado no PDF: títulos de seções (Sumário, Referências), rótulos de figuras e tabelas e o idioma do resumo principal. A interface do editMytex continua em português."
         value={language}
         options={(Object.keys(LANGUAGE_LABELS) as DocumentLanguage[]).map((id) => ({
           value: id,

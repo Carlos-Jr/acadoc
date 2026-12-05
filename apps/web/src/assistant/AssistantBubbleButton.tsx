@@ -4,7 +4,7 @@
  * Aparece somente quando o servidor informa que o Assistente está habilitado
  * e o usuário não é revisor do projeto. Os demais modos (sugestão de legenda e
  * continuação pelo comando "/assistente") chegam pelo evento global
- * `acadoc:assistant`, tratado em `eventHost.tsx`.
+ * `editmytex:assistant`, tratado em `eventHost.tsx`.
  */
 import { useCallback, useState } from 'react';
 import type { Editor } from '@tiptap/core';
@@ -27,7 +27,7 @@ export interface AssistantBubbleButtonProps {
 
 /** Dispara o evento que abre o Assistente em outro modo (legenda ou continuação). */
 export function dispatchAssistantEvent(detail: AssistantEventDetail): void {
-  window.dispatchEvent(new CustomEvent('acadoc:assistant', { detail }));
+  window.dispatchEvent(new CustomEvent('editmytex:assistant', { detail }));
 }
 
 export interface SelectionSession {

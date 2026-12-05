@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { copyFile, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { safeImageFilename, type ImageAsset } from '@acadoc/shared';
+import { safeImageFilename, type ImageAsset } from '@editmytex/shared';
 import type { CompileInput } from './types.js';
 
 const execFileAsync = promisify(execFile);

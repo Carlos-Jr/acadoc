@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { ChapterContent, ChapterSummary } from '@acadoc/shared';
+import type { ChapterContent, ChapterSummary } from '@editmytex/shared';
 import { Check, Copy } from 'lucide-react';
 import { useToast } from '../ui';
 import type { ChapterCounts } from '../editor/numbering';
@@ -35,7 +35,7 @@ function goTo(chapterId: string, activeChapterId: string | null, label: string |
     requestScrollTo(label ? { label } : { pos });
     return;
   }
-  window.dispatchEvent(new CustomEvent('acadoc:navigate', { detail: { chapterId, target: label } }));
+  window.dispatchEvent(new CustomEvent('editmytex:navigate', { detail: { chapterId, target: label } }));
 }
 
 /**

@@ -5,7 +5,7 @@ import type {
   ChapterContent,
   ChapterKind,
   ChapterSummary,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { withTransaction } from './index.js';
 import { countDocumentWords } from '../utils/words.js';

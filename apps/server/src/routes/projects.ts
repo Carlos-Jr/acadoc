@@ -9,7 +9,7 @@ import {
   type BibAttachment,
   type DocumentLanguage,
   type TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { projectDataDir, projectImagesDir, type Config } from '../config.js';
 import type { Guards } from '../auth/guard.js';

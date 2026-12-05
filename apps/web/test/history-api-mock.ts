@@ -7,7 +7,7 @@ import type {
   ProjectCommit,
   ProjectSnapshot,
   SnapshotChapter,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { jsonResponse, makeCommit, makeProject, PROJECT_ID } from './history-fixtures';
 
 export interface RecordedRequest {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ChapterKind, ChapterLock, ChapterSummary, PresenceUser } from '@acadoc/shared';
+import type { ChapterKind, ChapterLock, ChapterSummary, PresenceUser } from '@editmytex/shared';
 import {
   Check,
   EyeOff,

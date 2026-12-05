@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { BibEntry, BibEntryInput, BibEntryType, CitationStyle } from '@acadoc/shared';
+import type { BibEntry, BibEntryInput, BibEntryType, CitationStyle } from '@editmytex/shared';
 import { Link2, Plus, TriangleAlert } from 'lucide-react';
 import { errorMessage } from '../api/client';
 import { bibliographyApi } from '../api/bibliography';
@@ -226,7 +226,7 @@ export function DoiDialog({
       open={open}
       onClose={onClose}
       title="Adicionar por DOI"
-      info="Cole um DOI por linha. O Acadoc consulta o Crossref e mostra os dados antes de salvar."
+      info="Cole um DOI por linha. O editMytex consulta o Crossref e mostra os dados antes de salvar."
       size="lg"
       footer={
         <>

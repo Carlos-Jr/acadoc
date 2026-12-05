@@ -13,7 +13,7 @@ import {
   type NumberedItem,
   type BibEntryInput,
   type CitationStyle,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 export interface DocumentMarkdownOptions {
   /** Siglas do projeto, usadas para expandir a primeira ocorrência. */

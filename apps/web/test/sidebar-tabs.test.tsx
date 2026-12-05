@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { defaultSettings } from '@acadoc/shared';
+import { defaultSettings } from '@editmytex/shared';
 import { HistoryProvider } from '../src/history';
 import { resetAssistantStatus } from '../src/assistant/status';
 import { Sidebar } from '../src/sidebar/Sidebar';

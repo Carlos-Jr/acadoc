@@ -5,8 +5,8 @@
  * aproximada para o usuário conferir os dados antes de salvar (Diálogo de DOI e
  * formulário manual). O texto é sempre em português.
  */
-import { decodeLatexText, type BibEntryInput } from '@acadoc/shared';
-import type { BibEntryType, CitationStyle } from '@acadoc/shared';
+import { decodeLatexText, type BibEntryInput } from '@editmytex/shared';
+import type { BibEntryType, CitationStyle } from '@editmytex/shared';
 
 interface Author {
   family: string;

@@ -6,7 +6,7 @@
  * registro completo da compilação, e entrega tudo ao Assistente.
  */
 import { useState } from 'react';
-import type { CompileErrorLocation, CompileJob } from '@acadoc/shared';
+import type { CompileErrorLocation, CompileJob } from '@editmytex/shared';
 import { Check, Copy, MapPin, ScrollText, Sparkles, Terminal } from 'lucide-react';
 
 import { compileApi, errorMessage } from '../api/client';
@@ -36,7 +36,7 @@ export function locationLabel(location: CompileErrorLocation): string {
 export function showLocationInText(location: CompileErrorLocation): boolean {
   if (!location.chapterId || typeof window === 'undefined') return false;
   window.dispatchEvent(
-    new CustomEvent('acadoc:navigate', {
+    new CustomEvent('editmytex:navigate', {
       detail: { chapterId: location.chapterId, target: null, find: location.search },
     }),
   );

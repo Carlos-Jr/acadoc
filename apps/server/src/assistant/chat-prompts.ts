@@ -5,7 +5,7 @@
  * segue o idioma do documento. O prompt recebe o título e o modelo do projeto,
  * o capítulo aberto e a seleção atual.
  */
-import type { AssistantChatContext, DocumentLanguage, TemplateId } from '@acadoc/shared';
+import type { AssistantChatContext, DocumentLanguage, TemplateId } from '@editmytex/shared';
 
 import type { DocumentAttachment } from './document-attachment.js';
 import { LANGUAGE_NAMES, MODEL_NAMES } from './prompts.js';
@@ -25,7 +25,7 @@ export interface ChatDocumentContext {
  * Vale para todo texto proposto com propor_texto.
  */
 export const FORMATTING_RULES = [
-  'Formato do texto no Acadoc (siga sempre ao propor texto):',
+  'Formato do texto no editMytex (siga sempre ao propor texto):',
   '- O texto é editado num editor visual, não em LaTeX nem em Markdown. NÃO escreva comandos LaTeX (\\textbf, \\cite, \\ref, \\section, \\\\…) nem Markdown (**negrito**, _itálico_, # título) no texto corrido: eles aparecem literalmente no documento.',
   '- Fórmula em linha: escreva o LaTeX entre cifrões, $…$, sem espaço logo depois do $ de abertura nem antes do de fechamento. Ao aplicar a proposta, cada $…$ vira uma fórmula do editor. Ex.: $x^{2}$, $\\alpha = 0{,}05$, $\\Delta T$.',
   '- Expoentes e índices em unidades e fórmulas químicas (min⁻¹, s⁻¹, m², H₂O, CO₂): use uma fórmula em linha, por exemplo $\\mathrm{min}^{-1}$, $\\mathrm{m}^{2}$, $\\mathrm{H_{2}O}$. NUNCA escreva ^-1, ^{-1} ou _2 soltos no texto, sem os cifrões.',
@@ -93,7 +93,7 @@ export function buildChatSystemPrompt(
     : '- Capítulo aberto: nenhum (o usuário pode estar nas configurações ou na lista de capítulos).';
 
   return [
-    'Você é o Assistente do Acadoc, um editor de documentos acadêmicos brasileiros. O Acadoc organiza o trabalho em capítulos, mantém a bibliografia (BibTeX) e as siglas do projeto e gera o PDF final seguindo as normas ABNT (Pandoc + LaTeX) sem que o usuário escreva Markdown ou LaTeX.',
+    'Você é o Assistente do editMytex, um editor de documentos acadêmicos brasileiros. O editMytex organiza o trabalho em capítulos, mantém a bibliografia (BibTeX) e as siglas do projeto e gera o PDF final seguindo as normas ABNT (Pandoc + LaTeX) sem que o usuário escreva Markdown ou LaTeX.',
     '',
     `Documento atual: "${document.documentTitle}" — ${model} (modelo "${document.template}"), escrito em ${language} (${document.language}).`,
     '',

@@ -2,7 +2,7 @@ import { Extension } from '@tiptap/core';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { analyzeStyle, type DocumentLanguage, type StyleFinding } from '@acadoc/shared';
+import { analyzeStyle, type DocumentLanguage, type StyleFinding } from '@editmytex/shared';
 import { useStyleReviewStore } from './styleReviewStore';
 
 /**
@@ -26,7 +26,7 @@ interface StyleReviewState {
 
 type StyleReviewRefresh = 'refresh' | { resetCache?: boolean };
 
-export const styleReviewPluginKey = new PluginKey<StyleReviewState>('acadocStyleReview');
+export const styleReviewPluginKey = new PluginKey<StyleReviewState>('editmytexStyleReview');
 
 function emptyState(): StyleReviewState {
   return { decorations: DecorationSet.empty, cache: new Map() };
@@ -84,7 +84,7 @@ export function buildStyleReviewState(
       const tip = tipFor(finding);
       decorations.push(
         Decoration.inline(from, last + 1, {
-          class: `acadoc-style acadoc-style--${finding.tone} acadoc-style--${finding.kind}`,
+          class: `editmytex-style editmytex-style--${finding.tone} editmytex-style--${finding.kind}`,
           'data-style-kind': finding.kind,
           'data-style-tone': finding.tone,
           'data-style-message': finding.message,

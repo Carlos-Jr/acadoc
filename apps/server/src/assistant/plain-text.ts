@@ -5,7 +5,7 @@
  * com os títulos de seção e uma indicação curta dos nós que não são texto
  * (citação, referência cruzada, fórmula, nota, figura e tabela).
  */
-import type { ChapterContent, DocNode } from '@acadoc/shared';
+import type { ChapterContent, DocNode } from '@editmytex/shared';
 
 /** Limite de caracteres devolvidos ao modelo por capítulo. */
 export const CHAPTER_TEXT_LIMIT = 20_000;

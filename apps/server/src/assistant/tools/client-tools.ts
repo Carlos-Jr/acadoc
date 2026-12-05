@@ -7,7 +7,7 @@
  * de irem para o navegador: um argumento inválido volta ao modelo como
  * resultado `ok: false` (ele pode corrigir), nunca como chamada quebrada.
  */
-import type { AssistantChatContext, AssistantClientToolName } from '@acadoc/shared';
+import type { AssistantChatContext, AssistantClientToolName } from '@editmytex/shared';
 import { z } from 'zod';
 
 import type { ChatTool } from '../client.js';

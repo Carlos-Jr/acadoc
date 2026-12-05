@@ -8,7 +8,7 @@
  * A sugestão é discreta: o editor mostra um botão pequeno para converter o
  * trecho no nó `acronym` (que expande a forma longa na primeira ocorrência).
  */
-import type { Acronym } from '@acadoc/shared';
+import type { Acronym } from '@editmytex/shared';
 import { normalizeTerm } from './menus/slashCommands';
 import type { AcronymSuggestion } from './menus/editorMenuStore';
 

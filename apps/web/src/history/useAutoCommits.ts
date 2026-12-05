@@ -8,7 +8,7 @@
  * recente é mantido).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CommitTrigger, ProjectCommit } from '@acadoc/shared';
+import type { CommitTrigger, ProjectCommit } from '@editmytex/shared';
 import { commitsApi } from './api';
 import { HISTORY_EVENTS } from './events';
 

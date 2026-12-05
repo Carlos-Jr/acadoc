@@ -1,14 +1,14 @@
 /**
  * Rótulos (labels) de figuras, tabelas e equações.
  *
- * A geração e a validação vêm de `@acadoc/shared`; aqui ficam apenas os
+ * A geração e a validação vêm de `@editmytex/shared`; aqui ficam apenas os
  * utilitários de interface (prefixo, tipo do rótulo e chave de citação).
  */
 import {
   isValidLabel as sharedIsValidLabel,
   slugLabel as sharedSlugLabel,
   type LabelPrefix as SharedLabelPrefix,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 /** Prefixos de rótulo; `qua` identifica quadros (ABNT separa quadro de tabela). */
 export type LabelPrefix = SharedLabelPrefix | 'qua';

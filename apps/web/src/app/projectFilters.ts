@@ -1,5 +1,5 @@
 /** Busca, ordenação e rótulos dos cartões de projeto. */
-import type { ProjectRole, ProjectSummary } from '@acadoc/shared';
+import type { ProjectRole, ProjectSummary } from '@editmytex/shared';
 
 export type ProjectSort = 'recent' | 'title';
 

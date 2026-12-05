@@ -85,7 +85,7 @@ export function codeHighlightDecorations(doc: ProseMirrorNode, nodeName = 'codeB
  * uma mudança de documento).
  */
 export function codeHighlightPlugin(nodeName = 'codeBlock'): Plugin {
-  const key = new PluginKey(`acadocCodeHighlight:${nodeName}`);
+  const key = new PluginKey(`editmytexCodeHighlight:${nodeName}`);
   let plugin: Plugin;
 
   plugin = new Plugin({

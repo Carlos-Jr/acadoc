@@ -1,4 +1,4 @@
-import type { CitationStyle, DocumentSettings } from '@acadoc/shared';
+import type { CitationStyle, DocumentSettings } from '@editmytex/shared';
 import './settings-extra.css';
 import { Info } from 'lucide-react';
 import { Button, InfoTip, Select } from '../../ui';

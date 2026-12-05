@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DocumentLanguage, ProjectRole } from '@acadoc/shared';
+import type { DocumentLanguage, ProjectRole } from '@editmytex/shared';
 import { projectsApi } from '../../api/client';
 import { queryKeys } from '../../api/keys';
 

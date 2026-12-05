@@ -4,7 +4,7 @@
  * heartbeat e descarta a própria sessão/usuário das listas.
  */
 import { create } from 'zustand';
-import type { ChapterLock, PresenceState, PresenceUser } from '@acadoc/shared';
+import type { ChapterLock, PresenceState, PresenceUser } from '@editmytex/shared';
 
 /** Capítulo aberto cujo bloqueio está com outra sessão da mesma pessoa. */
 export interface PresenceSelfLock {

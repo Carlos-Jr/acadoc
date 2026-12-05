@@ -1,9 +1,9 @@
 import path from 'node:path';
 
-import { normalizeCodeTheme, type CodeTheme } from '@acadoc/shared';
+import { normalizeCodeTheme, type CodeTheme } from '@editmytex/shared';
 
 /**
- * Arquivo do tema próprio do Acadoc: tons de cinza no formato `.theme` do
+ * Arquivo do tema próprio do editMytex: tons de cinza no formato `.theme` do
  * Pandoc (palavras-chave em negrito preto, comentários em cinza itálico,
  * strings em cinza escuro, números em cinza e fundo cinza bem claro).
  */
@@ -24,7 +24,7 @@ export function highlightStyleArgument(value: unknown, templatesDir: string): st
   return `--highlight-style=${highlightStyleValue(normalizeCodeTheme(value), templatesDir)}`;
 }
 
-/** `true` quando o tema é o arquivo próprio do Acadoc (e não um estilo do Pandoc). */
+/** `true` quando o tema é o arquivo próprio do editMytex (e não um estilo do Pandoc). */
 export function themeNeedsFile(theme: CodeTheme): boolean {
   return theme === 'gray';
 }

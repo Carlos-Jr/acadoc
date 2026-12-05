@@ -16,13 +16,13 @@ export const MathInline = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: 'span[data-acadoc-math-inline]' }];
+    return [{ tag: 'span[data-editmytex-math-inline]' }];
   },
 
   renderHTML({ HTMLAttributes }) {
     return [
       'span',
-      mergeAttributes(HTMLAttributes, { 'data-acadoc-math-inline': 'true' }),
+      mergeAttributes(HTMLAttributes, { 'data-editmytex-math-inline': 'true' }),
     ];
   },
 

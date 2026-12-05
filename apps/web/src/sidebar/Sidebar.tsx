@@ -8,7 +8,7 @@ import type {
   Comment,
   ImageAsset,
   PresenceUser,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { useProjectData } from '../editor/projectStore';
 import { HistoryPanel } from '../history';
 import { ReviewPanel } from '../review';

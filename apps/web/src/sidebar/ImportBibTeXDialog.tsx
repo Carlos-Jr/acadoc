@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { BibImportResult } from '@acadoc/shared';
+import type { BibImportResult } from '@editmytex/shared';
 import { FileUp } from 'lucide-react';
 import { Button, Dialog, TextArea, useToast } from '../ui';
 import { bibApi, errorMessage } from '../api/client';

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Chapter, Project, ProjectMember, ProjectSummary } from '@acadoc/shared';
+import type { Chapter, Project, ProjectMember, ProjectSummary } from '@editmytex/shared';
 
 import {
   PNG_1X1,

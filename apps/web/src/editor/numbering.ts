@@ -2,7 +2,7 @@
  * Numeração automática de figuras, tabelas, equações e seções.
  *
  * Toda a regra (contínua no projeto, capítulos 1, 2, 3…, apêndices "A", anexos
- * "A") vem de `@acadoc/shared`, para que o editor e a exportação em DOCX/ZIP
+ * "A") vem de `@editmytex/shared`, para que o editor e a exportação em DOCX/ZIP
  * mostrem exatamente os mesmos números. Aqui ficam apenas os utilitários que
  * dependem do documento vivo do ProseMirror.
  */
@@ -12,7 +12,7 @@ import {
   type NumberedItem,
   type Numbering,
   type NumberingEntry,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 export {
   EMPTY_NUMBERING,
@@ -33,7 +33,7 @@ export {
   referenceText,
   walkDoc,
   withSections,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 export type {
   ChapterCounts,
@@ -47,7 +47,7 @@ export type {
   ProjectIndex,
   ReferenceKind,
   SectionKind,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 /** Alvos de referência numerados: figuras, tabelas, quadros e equações. */
 export function referenceTargets(numbering: Numbering): NumberedItem[] {

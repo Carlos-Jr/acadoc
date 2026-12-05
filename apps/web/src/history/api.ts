@@ -11,7 +11,7 @@ import type {
   ProjectCommit,
   ProjectSnapshot,
   SnapshotChapter,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { ApiError } from '../api/client';
 
 const API_BASE = '/api';

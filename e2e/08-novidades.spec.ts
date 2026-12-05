@@ -9,7 +9,7 @@ import {
 
 /** Texto de cada página do PDF (pdftotext -layout), na ordem. */
 function pdfPagesText(pdf: Buffer): string[] {
-  const dir = mkdtempSync(join(tmpdir(), 'acadoc-e2e-'));
+  const dir = mkdtempSync(join(tmpdir(), 'editmytex-e2e-'));
   const file = join(dir, 'doc.pdf');
   writeFileSync(file, pdf);
   return execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' }).split('\f').slice(0, -1);

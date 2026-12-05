@@ -1,4 +1,4 @@
-import type { AuthorDetail } from '@acadoc/shared';
+import type { AuthorDetail } from '@editmytex/shared';
 import './settings-extra.css';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { Button, IconButton, InfoTip, TextField } from '../../ui';

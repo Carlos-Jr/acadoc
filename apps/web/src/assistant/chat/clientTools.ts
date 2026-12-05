@@ -12,8 +12,8 @@ import type {
   AssistantChatMessage,
   AssistantToolCall,
   DocumentIssue,
-} from '@acadoc/shared';
-import { summarizeIssues, summaryLabel } from '@acadoc/shared';
+} from '@editmytex/shared';
+import { summarizeIssues, summaryLabel } from '@editmytex/shared';
 
 import { errorMessage } from '../../api/client';
 import { evaluateDocument, loadReviewData, type ReviewData } from '../../review/checks';

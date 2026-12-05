@@ -1,8 +1,8 @@
 /* --- Recursos de escrita do editor -------------------------------------- */
 
 /* O foco do texto é indicado pelo cursor; a área editável não ganha moldura. */
-.acadoc-editor:focus,
-.acadoc-editor:focus-visible {
+.editmytex-editor:focus,
+.editmytex-editor:focus-visible {
   outline: none;
   box-shadow: none;
 }
@@ -28,8 +28,8 @@
 }
 
 /* Modo foco: texto centralizado com largura de leitura confortável. */
-body.focus-mode .acadoc-editor,
-.editor-surface--focus .acadoc-editor {
+body.focus-mode .editmytex-editor,
+.editor-surface--focus .editmytex-editor {
   max-width: 720px;
   padding-left: 0;
   padding-right: 0;
@@ -1160,11 +1160,11 @@ body.focus-mode .toolbar:focus-within,
 
 /* --- Destaque temporário (painel Estrutura) ----------------------------- */
 
-.acadoc-flash {
-  animation: acadoc-flash 1.6s ease;
+.editmytex-flash {
+  animation: editmytex-flash 1.6s ease;
 }
 
-@keyframes acadoc-flash {
+@keyframes editmytex-flash {
   0%,
   100% {
     background: transparent;
@@ -1176,20 +1176,20 @@ body.focus-mode .toolbar:focus-within,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .acadoc-flash {
+  .editmytex-flash {
     animation: none;
   }
 }
 
-.editor-surface--readonly .acadoc-editor {
+.editor-surface--readonly .editmytex-editor {
   caret-color: transparent;
 }
 
 .spin {
-  animation: acadoc-spin 0.9s linear infinite;
+  animation: editmytex-spin 0.9s linear infinite;
 }
 
-@keyframes acadoc-spin {
+@keyframes editmytex-spin {
   to {
     transform: rotate(360deg);
   }
@@ -1248,7 +1248,7 @@ body.focus-mode .toolbar:focus-within,
   color: var(--muted-soft);
 }
 
-/* --- Destaque do trecho comentado (acadoc:scroll-to) -------------------- */
+/* --- Destaque do trecho comentado (editmytex:scroll-to) -------------------- */
 
 .comment-flash-range {
   border-radius: 2px;
@@ -1367,11 +1367,11 @@ body.focus-mode .toolbar:focus-within,
   margin-top: 0;
 }
 
-.acadoc-editor p.is-empty {
+.editmytex-editor p.is-empty {
   margin-bottom: 10px;
 }
 
-.acadoc-editor p.is-empty + h2 {
+.editmytex-editor p.is-empty + h2 {
   margin-top: 16px;
 }
 
@@ -1379,7 +1379,7 @@ body.focus-mode .toolbar:focus-within,
 
 /* Trechos `verbatim`/`lstlisting` colados de LaTeX viram blocos de código com
    a mesma tipografia do restante da interface. */
-.acadoc-editor pre {
+.editmytex-editor pre {
   margin: 12px 0;
   padding: 12px 14px;
   overflow-x: auto;
@@ -1392,7 +1392,7 @@ body.focus-mode .toolbar:focus-within,
   white-space: pre;
 }
 
-.acadoc-editor pre code {
+.editmytex-editor pre code {
   font-family: inherit;
   font-size: inherit;
 }

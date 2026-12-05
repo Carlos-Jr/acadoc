@@ -8,7 +8,7 @@ import {
   type CodeTheme,
   type DocumentSettings,
   type Project,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { SettingsDialog } from '../src/dialogs/SettingsDialog';
 import { ToastProvider } from '../src/ui';
 import { prepareDraft, prepareSettingsForSave } from '../src/dialogs/settings/save';

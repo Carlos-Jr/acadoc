@@ -24,13 +24,13 @@ export const Acronym = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: 'span[data-acadoc-acronym]' }];
+    return [{ tag: 'span[data-editmytex-acronym]' }];
   },
 
   renderHTML({ HTMLAttributes }) {
     return [
       'span',
-      mergeAttributes(HTMLAttributes, { 'data-acadoc-acronym': 'true' }),
+      mergeAttributes(HTMLAttributes, { 'data-editmytex-acronym': 'true' }),
     ];
   },
 

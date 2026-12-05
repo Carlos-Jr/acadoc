@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { WritingStats } from '@acadoc/shared';
+import type { WritingStats } from '@editmytex/shared';
 import { StatsPanel } from '../src/writing/StatsPanel';
 import { localDateKey } from '../src/writing/statsData';
 import { ToastProvider } from '../src/ui';

@@ -1,6 +1,6 @@
 import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewWrapper, useEditorState } from '@tiptap/react';
-import { acronymDefinedInContext } from '@acadoc/shared';
+import { acronymDefinedInContext } from '@editmytex/shared';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { findAcronym } from '../hooks/useAcronyms';
 import { isFirstAcronymOccurrence } from '../numbering';

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ChapterContent, ChapterSummary, Project } from '@acadoc/shared';
+import type { ChapterContent, ChapterSummary, Project } from '@editmytex/shared';
 
 import { projectImagesDir } from '../src/config.js';
 import { insertBibEntry, setBibAttachment } from '../src/db/bib.js';

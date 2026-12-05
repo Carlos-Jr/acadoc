@@ -1,9 +1,11 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ensureAdmin } from '../src/auth/admin.js';
 import { verifyPassword } from '../src/auth/password.js';
-import { loadConfig, REPO_ROOT } from '../src/config.js';
+import { databaseFile, loadConfig, REPO_ROOT } from '../src/config.js';
 import { migrate, openDatabase } from '../src/db/index.js';
 import { findUserByUsername } from '../src/db/users.js';
 
@@ -81,5 +83,23 @@ describe('configuração e administrador inicial', () => {
     };
     expect(version.version).toBeGreaterThanOrEqual(1);
     db.close();
+  });
+});
+
+describe('arquivo do banco', () => {
+  it('usa editmytex.db e mantém o acadoc.db de instalações anteriores', () => {
+    const dataDir = mkdtempSync(path.join(tmpdir(), 'editmytex-db-'));
+    try {
+      const config = { ...loadConfig({ NODE_ENV: 'test' }), dataDir };
+      expect(databaseFile(config)).toBe(path.join(dataDir, 'editmytex.db'));
+
+      writeFileSync(path.join(dataDir, 'acadoc.db'), '');
+      expect(databaseFile(config)).toBe(path.join(dataDir, 'acadoc.db'));
+
+      writeFileSync(path.join(dataDir, 'editmytex.db'), '');
+      expect(databaseFile(config)).toBe(path.join(dataDir, 'editmytex.db'));
+    } finally {
+      rmSync(dataDir, { recursive: true, force: true });
+    }
   });
 });

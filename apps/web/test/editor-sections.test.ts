@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { DocNode } from '@acadoc/shared';
+import type { DocNode } from '@editmytex/shared';
 import { getSchema } from '@tiptap/core';
-import { DOCUMENT_TERMS } from '@acadoc/shared';
+import { DOCUMENT_TERMS } from '@editmytex/shared';
 import { createEditorExtensions } from '../src/editor/extensions';
 import {
   computeProjectIndex,

@@ -5,7 +5,7 @@
  * primeira carga de um documento antigo). O rótulo NÃO muda quando o título é
  * renomeado: referências cruzadas continuam apontando para a mesma seção.
  */
-import type { DocNode } from '@acadoc/shared';
+import type { DocNode } from '@editmytex/shared';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { slugify } from '../lib/labels';
 

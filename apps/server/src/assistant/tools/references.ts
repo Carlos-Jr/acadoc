@@ -10,7 +10,7 @@ import {
   citationLabel,
   type BibEntry,
   type BibEntryType,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { insertBibEntry, listBibEntries } from '../../db/bib.js';
 import { BIB_ENTRY_TYPES } from '../../http/schemas.js';
@@ -186,7 +186,7 @@ export async function searchReferences(
     const response = await fetchImpl(`${CROSSREF_SEARCH_URL}?${params.toString()}`, {
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'Acadoc/0.1 (editor de documentos academicos)',
+        'User-Agent': 'editMytex/0.1 (editor de documentos academicos)',
       },
       signal,
     });

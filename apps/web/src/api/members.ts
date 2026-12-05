@@ -3,7 +3,7 @@
  * Somente o dono gerencia a lista.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ProjectMember, ProjectRole } from '@acadoc/shared';
+import type { ProjectMember, ProjectRole } from '@editmytex/shared';
 import { request } from './client';
 import { queryKeys } from './keys';
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { defaultSettings, type Chapter, type PresenceUser, type Project } from '@acadoc/shared';
+import { defaultSettings, type Chapter, type PresenceUser, type Project } from '@editmytex/shared';
 import type { Editor } from '@tiptap/core';
 import { ChapterEditor } from '../src/editor/ChapterEditor';
 import {
@@ -122,7 +122,7 @@ describe('marcadores de presença no texto', () => {
   it('decora o bloco onde a outra pessoa está e atualiza a cada heartbeat', async () => {
     const { container } = renderEditor(() => undefined);
     const paragraph = await waitFor(() => {
-      const node = container.querySelector('.acadoc-editor p');
+      const node = container.querySelector('.editmytex-editor p');
       expect(node).not.toBeNull();
       return node as HTMLElement;
     });
@@ -162,7 +162,7 @@ describe('marcadores de presença no texto', () => {
     });
 
     await waitFor(() => {
-      const heading = container.querySelector('.acadoc-editor h1');
+      const heading = container.querySelector('.editmytex-editor h1');
       expect(heading).toHaveClass('presence-block');
       expect(heading).toHaveAttribute('data-presence-name', 'Maria Souza');
       expect(heading?.querySelector('.presence-marker__avatar')?.textContent).toBe('MS');
@@ -173,7 +173,7 @@ describe('marcadores de presença no texto', () => {
 
   it('não mostra marcador para a própria pessoa', async () => {
     const { container } = renderEditor(() => undefined);
-    await waitFor(() => expect(container.querySelector('.acadoc-editor p')).not.toBeNull());
+    await waitFor(() => expect(container.querySelector('.editmytex-editor p')).not.toBeNull());
 
     act(() => {
       usePresenceStore.getState().setSnapshot({

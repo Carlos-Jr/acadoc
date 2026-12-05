@@ -7,7 +7,7 @@
  * salvar, assim os botões aparecem/somem sem recarregar a página.
  */
 import { useEffect, useSyncExternalStore } from 'react';
-import type { DocumentLanguage, ProjectRole } from '@acadoc/shared';
+import type { DocumentLanguage, ProjectRole } from '@editmytex/shared';
 
 /** Chave usada pela página de administração para invalidar consultas do Assistente. */
 export const assistantStatusKey = ['assistant', 'status'] as const;

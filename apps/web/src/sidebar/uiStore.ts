@@ -80,7 +80,7 @@ export const READER_MAX_WIDTH = 760;
 export const DEFAULT_READER_WIDTH = 460;
 
 /** Chave das preferências no localStorage. */
-export const UI_STORAGE_KEY = 'acadoc.ui.v1';
+export const UI_STORAGE_KEY = 'editmytex.ui.v1';
 
 export interface UiPreferences {
   activePanel: PanelId | null;

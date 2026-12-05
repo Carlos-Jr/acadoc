@@ -6,7 +6,7 @@
  * para que a pré-visualização das configurações use exatamente o mesmo CSS do
  * bloco no editor. Todos os temas são para fundo claro.
  */
-import type { CodeTheme } from '@acadoc/shared';
+import type { CodeTheme } from '@editmytex/shared';
 
 export interface CodeThemeOption {
   value: CodeTheme;

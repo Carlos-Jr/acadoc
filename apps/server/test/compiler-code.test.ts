@@ -25,7 +25,7 @@ import {
   type ImageAsset,
   type Project,
   type TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -54,13 +54,13 @@ let chapterCounter = 0;
 
 beforeAll(async () => {
   tempRoot = await mkdtemp(
-    path.join(tmpdir(), 'acadoc-codigo-'),
+    path.join(tmpdir(), 'editmytex-codigo-'),
   );
 });
 
 afterAll(async () => {
   if (!tempRoot) return;
-  if (process.env.ACADOC_KEEP_TEST_BUILD) return;
+  if (process.env.EDITMYTEX_KEEP_TEST_BUILD) return;
   await rm(tempRoot, { recursive: true, force: true });
 });
 
@@ -520,7 +520,7 @@ describe('compilação — espaçamento do código no template acadêmico', () =
         // passo do espaço simples.
         expect(metrics.codeGap).toBeLessThan(metrics.textGap * 0.75);
         expect(Math.abs(metrics.codeGap - reference.codeGap)).toBeLessThanOrEqual(0.5);
-        // O bloco sem linguagem (.acadoc-plain) segue a mesma regra.
+        // O bloco sem linguagem (.editmytex-plain) segue a mesma regra.
         expect(metrics.plainGap).toBeLessThan(metrics.textGap * 0.75);
         expect(Math.abs(metrics.plainGap - reference.plainGap)).toBeLessThanOrEqual(0.5);
         // Os números continuam na mesma linha do código e no mesmo passo.

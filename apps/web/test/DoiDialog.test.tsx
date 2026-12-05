@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { BibEntry, BibEntryInput } from '@acadoc/shared';
+import type { BibEntry, BibEntryInput } from '@editmytex/shared';
 import { bibliographyApi } from '../src/api/bibliography';
 import { DoiDialog, normalizeDoi, uniqueCitationKey } from '../src/dialogs/DoiDialog';
 import { ToastProvider } from '../src/ui';

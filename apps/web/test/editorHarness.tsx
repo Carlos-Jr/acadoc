@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import type { Editor } from '@tiptap/core';
-import type { DocNode } from '@acadoc/shared';
+import type { DocNode } from '@editmytex/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createEditorExtensions } from '../src/editor/extensions';
 
@@ -21,7 +21,7 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
 });
 
-/** Editor real do Acadoc montado em jsdom, sem a página do projeto. */
+/** Editor real do editMytex montado em jsdom, sem a página do projeto. */
 export function EditorHarness({ content, onReady, editable = true }: EditorHarnessProps) {
   const editor = useEditor({
     extensions: createEditorExtensions(),
@@ -29,7 +29,7 @@ export function EditorHarness({ content, onReady, editable = true }: EditorHarne
     autofocus: false,
     editable,
     editorProps: {
-      attributes: { class: 'acadoc-editor', 'aria-label': 'Conteúdo do capítulo' },
+      attributes: { class: 'editmytex-editor', 'aria-label': 'Conteúdo do capítulo' },
     },
   });
 

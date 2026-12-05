@@ -6,7 +6,7 @@ import type {
   AssistantToolCall,
   ChapterSummary,
   Project,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import {
   createTestContext,

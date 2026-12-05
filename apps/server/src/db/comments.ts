@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Comment, CommentReply, TextAnchor } from '@acadoc/shared';
+import type { Comment, CommentReply, TextAnchor } from '@editmytex/shared';
 
 interface CommentRow {
   id: string;

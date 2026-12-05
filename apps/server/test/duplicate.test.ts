@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Acronym, BibEntry, Chapter, ChapterSummary, ImageAsset, Project } from '@acadoc/shared';
+import type { Acronym, BibEntry, Chapter, ChapterSummary, ImageAsset, Project } from '@editmytex/shared';
 
 import { setBibAttachment } from '../src/db/bib.js';
 import { projectImagesDir } from '../src/config.js';

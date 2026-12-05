@@ -2,6 +2,7 @@
  * Configuração do servidor, derivada de variáveis de ambiente.
  * Todos os valores têm padrões seguros para desenvolvimento local.
  */
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -112,9 +113,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   };
 }
 
-/** Caminho padrão do arquivo do banco dentro de DATA_DIR. */
+/**
+ * Caminho padrão do arquivo do banco dentro de DATA_DIR. Instalações criadas
+ * antes da troca do nome do projeto continuam usando o arquivo `acadoc.db`.
+ */
 export function databaseFile(config: Config): string {
-  return path.join(config.dataDir, 'acadoc.db');
+  const current = path.join(config.dataDir, 'editmytex.db');
+  const legacy = path.join(config.dataDir, 'acadoc.db');
+  if (!existsSync(current) && existsSync(legacy)) return legacy;
+  return current;
 }
 
 /** Diretório de arquivos de um projeto. */

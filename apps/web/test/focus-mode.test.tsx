@@ -8,7 +8,7 @@ import {
   type Chapter,
   type ChapterSummary,
   type Project,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { queryKeys } from '../src/api/keys';
 import { EditorPage } from '../src/app/EditorPage';
 import { FOCUS_MODE_EVENT } from '../src/sidebar/events';
@@ -145,7 +145,7 @@ describe('modo foco', () => {
     await waitFor(() => expect(page()).not.toHaveClass('editor-page--focus'));
   });
 
-  it('respeita o evento acadoc:focus-mode disparado pelo editor', async () => {
+  it('respeita o evento editmytex:focus-mode disparado pelo editor', async () => {
     setup();
 
     window.dispatchEvent(new CustomEvent(FOCUS_MODE_EVENT, { detail: { on: true } }));
@@ -179,7 +179,7 @@ describe('modo foco', () => {
 
     await user.click(screen.getByRole('button', { name: 'Manter a linha atual no centro' }));
     expect(useUiStore.getState().typewriter).toBe(true);
-    const stored = window.localStorage.getItem('acadoc.ui.v1');
+    const stored = window.localStorage.getItem('editmytex.ui.v1');
     expect(stored).toContain('"typewriter":true');
   });
 

@@ -1,6 +1,6 @@
 /** Ferramentas de capítulos do chat do Assistente. */
 import type { DatabaseSync } from 'node:sqlite';
-import type { Chapter, ChapterKind } from '@acadoc/shared';
+import type { Chapter, ChapterKind } from '@editmytex/shared';
 
 import { findChapter, listChapters } from '../../db/chapters.js';
 import { countDocumentWords } from '../../utils/words.js';

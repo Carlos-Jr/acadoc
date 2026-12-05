@@ -7,7 +7,7 @@
  * editor. Títulos, citações, equações, referências cruzadas e outros nós
  * protegidos não entram na checagem.
  */
-import type { Chapter, ChapterContent, DocNode, DocumentIssue } from '@acadoc/shared';
+import type { Chapter, ChapterContent, DocNode, DocumentIssue } from '@editmytex/shared';
 
 /** Sentinela no lugar de um nó que não deve ser lido como texto corrido. */
 const SENTINEL = '\u0000';

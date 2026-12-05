@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ChapterKind, ChapterSummary } from '@acadoc/shared';
+import type { ChapterKind, ChapterSummary } from '@editmytex/shared';
 import {
   documentOrder,
   groupByKind,

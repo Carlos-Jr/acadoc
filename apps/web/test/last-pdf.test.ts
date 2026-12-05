@@ -27,10 +27,10 @@ describe('último PDF da sessão', () => {
       mode: 'full',
     });
 
-    const stored = window.sessionStorage.getItem('acadoc.pdf.v1');
+    const stored = window.sessionStorage.getItem('editmytex.pdf.v1');
     expect(stored).toContain('j7');
     expect(stored).toContain('"mode":"full"');
-    expect(window.localStorage.getItem('acadoc.pdf.v1')).toBeNull();
+    expect(window.localStorage.getItem('editmytex.pdf.v1')).toBeNull();
   });
 
   it('oferece o atalho só para o último PDF completo', () => {

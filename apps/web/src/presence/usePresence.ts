@@ -26,7 +26,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
-import type { ChapterLock } from '@acadoc/shared';
+import type { ChapterLock } from '@editmytex/shared';
 import { presenceApi } from './api';
 import { presenceSessionKey } from './session';
 import { usePresenceStore } from './store';

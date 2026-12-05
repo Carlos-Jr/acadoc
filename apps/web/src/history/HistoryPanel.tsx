@@ -15,7 +15,7 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import type { CommitTrigger } from '@acadoc/shared';
+import type { CommitTrigger } from '@editmytex/shared';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Spinner } from '../ui/Spinner';

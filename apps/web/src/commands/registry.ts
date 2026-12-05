@@ -1,5 +1,5 @@
 /**
- * Registro único de comandos do Acadoc (docs/UX-PRINCIPIOS.md, regra 3).
+ * Registro único de comandos do editMytex (docs/UX-PRINCIPIOS.md, regra 3).
  *
  * A paleta de comandos, o menu "/" do texto, os atalhos e os botões leem a
  * mesma lista. Cada parte da interface registra a sua fonte com uma chave
@@ -222,7 +222,7 @@ export function useCommandRegistry(context?: CommandContext | null): Command[] {
   return useMemo(() => resolveCommands(effective), [effective, version]);
 }
 
-const RECENT_STORAGE_PREFIX = 'acadoc:comandos:recentes';
+const RECENT_STORAGE_PREFIX = 'editmytex:comandos:recentes';
 const RECENT_LIMIT = 10;
 
 function recentStorageKey(scopeId?: string | null): string {

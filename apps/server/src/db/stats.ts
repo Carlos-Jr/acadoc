@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { WritingDay } from '@acadoc/shared';
+import type { WritingDay } from '@editmytex/shared';
 
 /** Soma o saldo de palavras do usuário no dia (pode ser negativo). */
 export function addWritingDelta(

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import type { Editor } from '@tiptap/core';
-import type { DocNode } from '@acadoc/shared';
+import type { DocNode } from '@editmytex/shared';
 import { EditorHarness } from './editorHarness';
 import { captureChatContext } from '../src/assistant/chat/context';
 

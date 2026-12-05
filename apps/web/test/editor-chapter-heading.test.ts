@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ChapterContent, DocNode } from '@acadoc/shared';
-import { chapterOutline } from '@acadoc/shared';
+import type { ChapterContent, DocNode } from '@editmytex/shared';
+import { chapterOutline } from '@editmytex/shared';
 import { ensureChapterHeading, extractChapterTitle } from '../src/editor/insert';
 
 function heading(level: number, text?: string): DocNode {

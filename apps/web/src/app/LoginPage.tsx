@@ -75,7 +75,7 @@ export function LoginPage() {
           </Button>
         </form>
         <p className="login-card__hint">
-          Não há cadastro público. Solicite um convite ao administrador do Acadoc.
+          Não há cadastro público. Solicite um convite ao administrador do editMytex.
         </p>
       </div>
     </main>

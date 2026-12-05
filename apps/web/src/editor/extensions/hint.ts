@@ -33,11 +33,11 @@ export const Hint = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: 'div[data-acadoc-hint]' }];
+    return [{ tag: 'div[data-editmytex-hint]' }];
   },
 
   renderHTML({ HTMLAttributes }) {
-    return ['div', mergeAttributes(HTMLAttributes, { 'data-acadoc-hint': 'true' })];
+    return ['div', mergeAttributes(HTMLAttributes, { 'data-editmytex-hint': 'true' })];
   },
 
   addCommands() {

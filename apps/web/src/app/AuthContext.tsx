@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
-import type { User } from '@acadoc/shared';
+import type { User } from '@editmytex/shared';
 import { UNAUTHORIZED_EVENT } from '../api/client';
 import { useMe } from '../api/hooks';
 import { useProjectData } from '../editor/projectStore';

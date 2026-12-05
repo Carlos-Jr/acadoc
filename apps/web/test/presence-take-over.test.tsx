@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
-import type { PresenceHeartbeat, PresenceState } from '@acadoc/shared';
+import type { PresenceHeartbeat, PresenceState } from '@editmytex/shared';
 import {
   PresenceGrantedNote,
   PresenceHolderBar,

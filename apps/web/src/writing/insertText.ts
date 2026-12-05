@@ -7,8 +7,8 @@ import { getCommandContext } from '../commands/registry';
  * O painel de frases recebe o editor do capítulo aberto pelo contexto de
  * comandos (`useCommandContext`) e o repassa para cá. Sem editor explícito,
  * consultamos o mesmo contexto em código puro, aceitamos um editor publicado
- * em `window.acadocEditor` (integrações e testes) e, em último caso, avisamos
- * por `acadoc:insert-text` para quem estiver escutando.
+ * em `window.editmytexEditor` (integrações e testes) e, em último caso, avisamos
+ * por `editmytex:insert-text` para quem estiver escutando.
  *
  * A inserção é uma transação comum do ProseMirror: entra na pilha de desfazer
  * do capítulo e devolve o foco ao texto.
@@ -19,7 +19,7 @@ import { getCommandContext } from '../commands/registry';
  * parágrafo, um espaço é acrescentado depois. Espaço duplo nunca acontece.
  */
 
-export const INSERT_TEXT_EVENT = 'acadoc:insert-text';
+export const INSERT_TEXT_EVENT = 'editmytex:insert-text';
 export const GAP_MARKER = '[...]';
 
 export interface InsertTextDetail {
@@ -29,9 +29,9 @@ export interface InsertTextDetail {
   selectText?: string;
 }
 
-interface AcadocWindow extends Window {
-  acadocEditor?: Editor;
-  __acadocEditor?: Editor;
+interface editMytexWindow extends Window {
+  editmytexEditor?: Editor;
+  __editmytexEditor?: Editor;
 }
 
 interface EditorSelection {
@@ -79,8 +79,8 @@ function isUsable(editor: Editor | null | undefined): editor is Editor {
 
 function currentEditor(): Editor | null {
   if (typeof window === 'undefined') return null;
-  const target = window as AcadocWindow;
-  const editor = target.acadocEditor ?? target.__acadocEditor;
+  const target = window as editMytexWindow;
+  const editor = target.editmytexEditor ?? target.__editmytexEditor;
   return isUsable(editor) ? editor : null;
 }
 
@@ -173,7 +173,7 @@ function insertIntoEditor(editor: Editor, text: string): boolean {
  * Insere o texto no cursor do editor informado.
  *
  * `editor` vem do contexto do capítulo aberto. Sem ele, tentamos o editor
- * publicado em `window` e, por fim, o evento `acadoc:insert-text`.
+ * publicado em `window` e, por fim, o evento `editmytex:insert-text`.
  */
 export function insertAcademicText(
   text: string,

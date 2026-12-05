@@ -1,4 +1,4 @@
-import type { CitationStyle } from '@acadoc/shared';
+import type { CitationStyle } from '@editmytex/shared';
 
 /** Arquivo CSL (em templates/csl) de cada estilo de citação. Fonte única para PDF e exportação. */
 export const CSL_FILES: Record<CitationStyle, string> = {

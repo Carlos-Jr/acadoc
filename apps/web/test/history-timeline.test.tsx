@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProjectRole } from '@acadoc/shared';
+import type { ProjectRole } from '@editmytex/shared';
 import { HistoryProvider, openHistory } from '../src/history';
 import { DEFAULT_PREFERENCES, useUiStore } from '../src/sidebar/uiStore';
 import { HistoryHarness } from './history-harness';

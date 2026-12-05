@@ -118,11 +118,11 @@
 
 /* --- Marcador do bloco (decoração do ProseMirror) ----------------------- */
 
-.acadoc-editor .presence-block {
+.editmytex-editor .presence-block {
   position: relative;
 }
 
-.acadoc-editor .presence-block::before {
+.editmytex-editor .presence-block::before {
   content: '';
   position: absolute;
   left: -14px;
@@ -134,7 +134,7 @@
 }
 
 /* Avatar circular com as iniciais, no topo da barra; o nome fica no tooltip. */
-.acadoc-editor .presence-marker {
+.editmytex-editor .presence-marker {
   position: absolute;
   left: -22px;
   top: 0;
@@ -156,7 +156,7 @@
   cursor: default;
 }
 
-.acadoc-editor .presence-marker__avatar {
+.editmytex-editor .presence-marker__avatar {
   pointer-events: none;
 }
 
@@ -181,7 +181,7 @@
     font-size: 13px;
   }
 
-  .acadoc-editor .presence-marker {
+  .editmytex-editor .presence-marker {
     display: none;
   }
 }

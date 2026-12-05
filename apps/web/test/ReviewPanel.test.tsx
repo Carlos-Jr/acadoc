@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { defaultSettings } from '@acadoc/shared';
+import { defaultSettings } from '@editmytex/shared';
 import type {
   Acronym,
   Chapter,
@@ -10,7 +10,7 @@ import type {
   DocumentSettings,
   ImageAsset,
   Project,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { ReviewPanel } from '../src/review/ReviewPanel';
 import { loadReviewData, type ReviewData } from '../src/review/checks';
 import { evaluateDocument, groupIssues, splitIssues } from '../src/review/checks';
@@ -347,9 +347,9 @@ describe('ReviewPanel', () => {
     ).toBeTruthy();
   });
 
-  it('leva ao capítulo com o evento acadoc:navigate', async () => {
+  it('leva ao capítulo com o evento editmytex:navigate', async () => {
     const user = userEvent.setup();
-    const navigate = captureEvent('acadoc:navigate');
+    const navigate = captureEvent('editmytex:navigate');
     renderPanel(vi.fn().mockResolvedValue(dataWithIssues()));
 
     await screen.findByText(/não tem entrada na bibliografia/);
@@ -367,7 +367,7 @@ describe('ReviewPanel', () => {
 
   it('abre as configurações na aba que resolve o problema', async () => {
     const user = userEvent.setup();
-    const settings = captureEvent('acadoc:open-settings');
+    const settings = captureEvent('editmytex:open-settings');
     renderPanel(vi.fn().mockResolvedValue(dataWithSettingsIssue()));
 
     await screen.findByText(/está vazio/);
@@ -447,7 +447,7 @@ describe('ReviewPanel', () => {
     await user.click(screen.getAllByRole('button', { name: 'Ignorar' })[0]!);
     expect(screen.getByText('1 sugestão')).toBeInTheDocument();
     expect(screen.getByText('1 no total')).toBeInTheDocument();
-    expect(window.localStorage.getItem('acadoc:verificacao-ignorados:p1')).toContain(
+    expect(window.localStorage.getItem('editmytex:verificacao-ignorados:p1')).toContain(
       'sentence_start_lowercase',
     );
 

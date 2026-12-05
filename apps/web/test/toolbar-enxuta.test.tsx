@@ -85,12 +85,12 @@ describe('barra de ferramentas enxuta', () => {
     const user = userEvent.setup();
     await renderToolbar();
     const listener = vi.fn();
-    window.addEventListener('acadoc:open-palette', listener);
+    window.addEventListener('editmytex:open-palette', listener);
 
     await user.click(screen.getByRole('button', { name: /buscar comando/i }));
 
     expect(listener).toHaveBeenCalledTimes(1);
-    window.removeEventListener('acadoc:open-palette', listener);
+    window.removeEventListener('editmytex:open-palette', listener);
   });
 
   it('dá nome, dica e ícone próprios aos quatro atalhos de inserção', async () => {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import type { Editor } from '@tiptap/core';
-import type { Acronym, AssistantToolCall, DocNode } from '@acadoc/shared';
+import type { Acronym, AssistantToolCall, DocNode } from '@editmytex/shared';
 import { EditorHarness } from './editorHarness';
 import {
   applyChatProposal,

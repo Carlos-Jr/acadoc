@@ -7,7 +7,7 @@ import {
   type ProjectRole,
   type TemplateId,
   type User,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import {
   findProjectAccess,
@@ -64,7 +64,7 @@ export function initialChapterContent(title: string): ChapterContent {
 
 /**
  * Estrutura guiada de um capítulo novo (seções sugeridas e dicas de escrita).
- * A implementação é a de `@acadoc/shared`, fonte única para editor e servidor.
+ * A implementação é a de `@editmytex/shared`, fonte única para editor e servidor.
  */
 export function chapterOutlineContent(
   template: TemplateId,

@@ -243,7 +243,7 @@ function renderHeading(node: DocNode, ctx: MarkdownContext): string {
  * garante o mesmo fundo cinza, a fonte menor, a quebra de linha e a numeração
  * dos demais blocos — sem essa classe o Pandoc emite `verbatim`, sem fundo.
  */
-export const PLAIN_CODE_CLASS = 'acadoc-plain';
+export const PLAIN_CODE_CLASS = 'editmytex-plain';
 
 function renderCodeBlock(node: DocNode): string {
   const raw = rawText(node).replace(/\s+$/, '');

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import type { Editor } from '@tiptap/core';
-import type { BibEntry } from '@acadoc/shared';
+import type { BibEntry } from '@editmytex/shared';
 import { EditorHarness } from './editorHarness';
 import { useProjectData } from '../src/editor/projectStore';
 

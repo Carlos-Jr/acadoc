@@ -5,7 +5,7 @@
  * leitura fique próxima do texto original; trechos removidos e adicionados são
  * agrupados em blocos.
  */
-import type { ChapterContent, DocNode } from '@acadoc/shared';
+import type { ChapterContent, DocNode } from '@editmytex/shared';
 
 export type DiffType = 'equal' | 'removed' | 'added';
 

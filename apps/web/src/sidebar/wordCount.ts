@@ -1,4 +1,4 @@
-import type { ChapterContent, DocNode } from '@acadoc/shared';
+import type { ChapterContent, DocNode } from '@editmytex/shared';
 
 /** Nós inline: o texto entra na mesma linha, sem quebrar palavras. */
 const INLINE_NODES = new Set([

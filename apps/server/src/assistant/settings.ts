@@ -12,7 +12,7 @@ import type {
   AdminSettings,
   AssistantAdminSettings,
   UpdateAdminSettingsRequest,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { appSecretFile, type Config as ServerConfig } from '../config.js';
 import { getAssistantConfig, type AssistantConfig } from './config.js';

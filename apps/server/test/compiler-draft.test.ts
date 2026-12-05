@@ -19,7 +19,7 @@ import {
   type DocNode,
   type ImageAsset,
   type Project,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { compileProject, templateFile } from '../src/compiler/index.js';
@@ -47,7 +47,7 @@ let chapterCounter = 0;
 
 beforeAll(async () => {
   tempRoot = await mkdtemp(
-    path.join(tmpdir(), 'acadoc-rascunho-'),
+    path.join(tmpdir(), 'editmytex-rascunho-'),
   );
   imagePath = path.join(tempRoot, 'origem.png');
   await writeFile(imagePath, PNG_1X1);
@@ -55,7 +55,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!tempRoot) return;
-  if (process.env.ACADOC_KEEP_TEST_BUILD) return;
+  if (process.env.EDITMYTEX_KEEP_TEST_BUILD) return;
   await rm(tempRoot, { recursive: true, force: true });
 });
 
@@ -291,7 +291,7 @@ describe('compilação do rascunho', () => {
     expect(markdown).toContain('\\ref{eq-energia}');
     expect(markdown).toContain('images/arquitetura.png');
     // Bloco sem linguagem usa a classe neutra dos demais blocos.
-    expect(markdown).toContain('.acadoc-plain');
+    expect(markdown).toContain('.editmytex-plain');
 
     const log = await readFile(path.join(workDir, 'build.log'), 'utf8');
     expect(log).toContain(path.join(templatesDir, 'rascunho.latex'));

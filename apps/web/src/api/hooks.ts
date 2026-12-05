@@ -7,7 +7,7 @@ import type {
   DocumentSettings,
   UpdateChapterRequest,
   UpdateUserRequest,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { authApi, bibApi, chaptersApi, compileApi, imagesApi, projectsApi, usersApi } from './client';
 import { queryKeys } from './keys';
 import { useProjectData } from '../editor/projectStore';

@@ -5,7 +5,7 @@
  * figuras, tabelas, equações e referências, com o número que aparece no PDF —,
  * para que a paleta leve a qualquer ponto do documento sem uma consulta extra.
  */
-import type { BibEntry, ChapterSummary, NumberedItem } from '@acadoc/shared';
+import type { BibEntry, ChapterSummary, NumberedItem } from '@editmytex/shared';
 import {
   BookOpen,
   Hash,
@@ -29,7 +29,7 @@ export interface GotoData {
 
 function navigateTo(chapterId: string, target: string | null): void {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent('acadoc:navigate', { detail: { chapterId, target } }));
+  window.dispatchEvent(new CustomEvent('editmytex:navigate', { detail: { chapterId, target } }));
 }
 
 function numberText(item: NumberedItem): string {
@@ -142,7 +142,7 @@ export function createGotoCommands(data: GotoData): Command[] {
     isAvailable: (context) => Boolean(context.projectId),
     run: () => {
       if (typeof window === 'undefined') return;
-      window.dispatchEvent(new CustomEvent('acadoc:open-reader', { detail: { bibId: entry.id } }));
+      window.dispatchEvent(new CustomEvent('editmytex:open-reader', { detail: { bibId: entry.id } }));
     },
   }));
 

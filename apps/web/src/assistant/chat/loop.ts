@@ -11,7 +11,7 @@ import type {
   AssistantChatContext,
   AssistantChatMessage,
   AssistantToolCall,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import type { ChatProposal } from './clientTools';
 import {

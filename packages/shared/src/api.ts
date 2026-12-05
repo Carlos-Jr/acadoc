@@ -1,7 +1,7 @@
 /**
  * Contrato HTTP entre apps/web e apps/server.
  * Todas as rotas ficam sob /api, trocam JSON (exceto upload/download de arquivos)
- * e exigem sessão autenticada (cookie httpOnly `acadoc_session`), salvo /api/auth/login.
+ * e exigem sessão autenticada (cookie httpOnly `editmytex_session`), salvo /api/auth/login.
  *
  * Erros: status HTTP adequado + corpo `ApiError`.
  */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings } from '@acadoc/shared';
+import { defaultSettings } from '@editmytex/shared';
 import {
   prepareDraft,
   prepareSettingsForSave,

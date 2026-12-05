@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
-import { parseBibtex, toBibtex, type BibEntry, type BibEntryType } from '@acadoc/shared';
+import { parseBibtex, toBibtex, type BibEntry, type BibEntryType } from '@editmytex/shared';
 
 import type { Guards } from '../auth/guard.js';
 import {

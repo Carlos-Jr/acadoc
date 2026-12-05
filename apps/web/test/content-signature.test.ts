@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ChapterContent, DocNode } from '@acadoc/shared';
+import type { ChapterContent, DocNode } from '@editmytex/shared';
 import { contentSignature, sameContent } from '../src/editor/contentSignature';
 
 function doc(...content: DocNode[]): ChapterContent {

@@ -1,6 +1,6 @@
 /** Contexto do histórico, consumido pelo indicador, pelo painel e pela lista. */
 import { createContext, useContext } from 'react';
-import type { ProjectCommit, ProjectRole } from '@acadoc/shared';
+import type { ProjectCommit, ProjectRole } from '@editmytex/shared';
 
 export interface HistoryContextValue {
   projectId: string;

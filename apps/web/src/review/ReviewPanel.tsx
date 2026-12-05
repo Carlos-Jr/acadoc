@@ -4,12 +4,12 @@
  * Carrega o projeto pela API, roda a verificação (`evaluateDocument`) e mostra
  * os problemas em duas partes: erros e avisos primeiro, por capítulo e
  * categoria; sugestões depois, recolhidas por padrão e agregadas por tipo.
- * Cada problema leva a uma ação: ir até o capítulo (evento `acadoc:navigate`)
- * ou abrir a aba de configurações que o resolve (evento `acadoc:open-settings`).
+ * Cada problema leva a uma ação: ir até o capítulo (evento `editmytex:navigate`)
+ * ou abrir a aba de configurações que o resolve (evento `editmytex:open-settings`).
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { DocumentIssue, IssueSeverity } from '@acadoc/shared';
-import { summarizeIssues } from '@acadoc/shared';
+import type { DocumentIssue, IssueSeverity } from '@editmytex/shared';
+import { summarizeIssues } from '@editmytex/shared';
 import {
   AlertCircle,
   AlertTriangle,

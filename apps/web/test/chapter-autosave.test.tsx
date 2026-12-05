@@ -1,8 +1,8 @@
-import { contentHash } from '@acadoc/shared';
+import { contentHash } from '@editmytex/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { defaultSettings, type Chapter, type Project } from '@acadoc/shared';
+import { defaultSettings, type Chapter, type Project } from '@editmytex/shared';
 import type { Editor } from '@tiptap/core';
 import { ChapterEditor } from '../src/editor/ChapterEditor';
 import {
@@ -357,11 +357,11 @@ describe('salvamento automático do capítulo', () => {
       trigger: 'manual',
       label: 'Versão local não salva (conflito)',
     });
-    const stored = window.localStorage.getItem('acadoc:conflito:projeto-1:cap-1');
+    const stored = window.localStorage.getItem('editmytex:conflito:projeto-1:cap-1');
     expect(stored).toContain('Minha versão local.');
   });
 
-  it('recarrega o capítulo ao receber acadoc:restored sem salvar por cima', async () => {
+  it('recarrega o capítulo ao receber editmytex:restored sem salvar por cima', async () => {
     const chapter = makeChapter();
     const fresh = makeChapter({
       content: contentWithText('Versão restaurada.'),
@@ -377,7 +377,7 @@ describe('salvamento automático do capítulo', () => {
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('acadoc:restored', { detail: { projectId } }),
+        new CustomEvent('editmytex:restored', { detail: { projectId } }),
       );
     });
 

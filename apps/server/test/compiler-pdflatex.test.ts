@@ -16,7 +16,7 @@ import {
   type ChapterContent,
   type DocumentSettings,
   type Project,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { loadConfig } from '../src/config.js';
@@ -35,13 +35,13 @@ let tempRoot = '';
 
 beforeAll(async () => {
   tempRoot = await mkdtemp(
-    path.join(tmpdir(), 'acadoc-pdflatex-'),
+    path.join(tmpdir(), 'editmytex-pdflatex-'),
   );
 });
 
 afterAll(async () => {
   if (!tempRoot) return;
-  if (process.env.ACADOC_KEEP_TEST_BUILD) return;
+  if (process.env.EDITMYTEX_KEEP_TEST_BUILD) return;
   await rm(tempRoot, { recursive: true, force: true });
 });
 

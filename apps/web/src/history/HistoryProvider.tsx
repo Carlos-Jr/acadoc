@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import type { ProjectCommit, ProjectRole } from '@acadoc/shared';
+import type { ProjectCommit, ProjectRole } from '@editmytex/shared';
 import { useProject } from '../api/hooks';
 import { isPanelVisible, useUiStore } from '../sidebar/uiStore';
 import { commitsApi, historyKeys } from './api';

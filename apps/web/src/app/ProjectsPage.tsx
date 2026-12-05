@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { ProjectSummary } from '@acadoc/shared';
+import type { ProjectSummary } from '@editmytex/shared';
 import { Link } from 'react-router';
 import {
   ArrowRight,
@@ -342,7 +342,7 @@ export function ProjectsPage() {
             <ProjectsIllustration />
             <h2>Comece pelo seu primeiro projeto</h2>
             <p>
-              Escolha um modelo — artigo, TCC, dissertação ou tese — e o Acadoc prepara a estrutura
+              Escolha um modelo — artigo, TCC, dissertação ou tese — e o editMytex prepara a estrutura
               do documento para você escrever.
             </p>
             <Button

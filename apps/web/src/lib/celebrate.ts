@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
  * Quem pede menos movimento no sistema recebe só a mensagem.
  */
 
-const STORAGE_PREFIX = 'acadoc:meta-comemorada:';
+const STORAGE_PREFIX = 'editmytex:meta-comemorada:';
 
 /** A meta acabou de ser cruzada (antes abaixo, agora igual ou acima). */
 export function crossedGoal(previous: number, current: number, goal: number | null | undefined): boolean {

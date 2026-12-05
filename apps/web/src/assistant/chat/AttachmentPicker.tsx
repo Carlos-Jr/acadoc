@@ -12,7 +12,7 @@ import {
   type AssistantAttachmentScope,
   type ChapterContent,
   type ChapterSummary,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { Paperclip } from 'lucide-react';
 
 import { chaptersApi } from '../../api/client';

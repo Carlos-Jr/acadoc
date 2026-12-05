@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ImageAsset } from '@acadoc/shared';
+import type { ImageAsset } from '@editmytex/shared';
 import { Button, Dialog, TextArea, TextField } from '../ui';
 import { ensureLabelPrefix } from '../lib/labels';
 

@@ -8,7 +8,7 @@ export interface LogoProps {
 }
 
 /**
- * Logotipo do Acadoc. O tamanho compacto é o do cabeçalho do editor, que tem
+ * Logotipo do editMytex. O tamanho compacto é o do cabeçalho do editor, que tem
  * altura reduzida; a tela de login usa o tamanho maior.
  */
 export function Logo({ link = true, size = 'sm' }: LogoProps) {
@@ -18,14 +18,14 @@ export function Logo({ link = true, size = 'sm' }: LogoProps) {
         <BookOpen size={size === 'md' ? 28 : 20} strokeWidth={size === 'md' ? 1.8 : 1.9} />
       </span>
       <span className={['logo__text', size === 'md' ? 'logo__text--md' : ''].filter(Boolean).join(' ')}>
-        Acadoc
+        editMytex
       </span>
     </>
   );
 
   if (!link) return <div className="logo">{content}</div>;
   return (
-    <Link className="logo" to="/" aria-label="Acadoc — ir para a lista de projetos">
+    <Link className="logo" to="/" aria-label="editMytex — ir para a lista de projetos">
       {content}
     </Link>
   );

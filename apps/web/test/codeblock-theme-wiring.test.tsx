@@ -8,7 +8,7 @@ import {
   type ChapterSummary,
   type CodeTheme,
   type Project,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { queryKeys } from '../src/api/keys';
 import { EditorPage } from '../src/app/EditorPage';
 import { useProjectData } from '../src/editor/projectStore';

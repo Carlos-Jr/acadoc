@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChapterContent, ChapterSummary, ProjectCommit } from '@acadoc/shared';
+import type { ChapterContent, ChapterSummary, ProjectCommit } from '@editmytex/shared';
 
 import { createProject, createTestContext, delay, login, type TestContext } from './helpers.js';
 import { compileProject } from '../src/compiler/index.js';
@@ -26,7 +26,7 @@ describe('histórico na compilação', () => {
   beforeEach(async () => {
     context = await createTestContext();
     compileMock.mockReset();
-    compileMock.mockResolvedValue({ ok: true, pdfPath: '/tmp/acadoc-teste.pdf' });
+    compileMock.mockResolvedValue({ ok: true, pdfPath: '/tmp/editmytex-teste.pdf' });
   });
 
   afterEach(async () => {

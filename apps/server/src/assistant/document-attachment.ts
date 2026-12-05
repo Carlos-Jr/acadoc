@@ -6,7 +6,7 @@
  * anexado à parte, quando pedido e quando a geração mais recente falhou.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import { sectionContent, type AssistantAttachmentScope, type Chapter } from '@acadoc/shared';
+import { sectionContent, type AssistantAttachmentScope, type Chapter } from '@editmytex/shared';
 
 import { findChapter, listChapters } from '../db/chapters.js';
 import { notFoundError } from '../http/errors.js';

@@ -5,7 +5,7 @@
  * inteiro (usado no contador do trilho).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Comment, TextAnchor } from '@acadoc/shared';
+import type { Comment, TextAnchor } from '@editmytex/shared';
 import { request } from './client';
 import { queryKeys } from './keys';
 

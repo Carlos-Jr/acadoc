@@ -1,6 +1,6 @@
 /** Ferramentas de siglas do chat do Assistente. */
 import type { DatabaseSync } from 'node:sqlite';
-import type { Acronym } from '@acadoc/shared';
+import type { Acronym } from '@editmytex/shared';
 
 import { findAcronymByKey, insertAcronym, listAcronyms } from '../../db/acronyms.js';
 import { acronymInputSchema } from '../../http/schemas.js';

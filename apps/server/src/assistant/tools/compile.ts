@@ -6,7 +6,7 @@
  * do registro da compilação.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import type { CompileErrorDetails, CompileErrorLocation } from '@acadoc/shared';
+import type { CompileErrorDetails, CompileErrorLocation } from '@editmytex/shared';
 
 import { findLatestCompileJob } from '../../db/compile-jobs.js';
 import { readCompileLog } from '../../compiler/log.js';

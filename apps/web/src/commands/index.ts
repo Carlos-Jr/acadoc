@@ -1,5 +1,5 @@
 /**
- * Lista única de comandos do Acadoc (docs/UX-PRINCIPIOS.md, regra 3).
+ * Lista única de comandos do editMytex (docs/UX-PRINCIPIOS.md, regra 3).
  *
  * Importar este módulo já deixa a fonte "editor" registrada; as demais partes
  * da interface registram a sua com `registerCommands`.

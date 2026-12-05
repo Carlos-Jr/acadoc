@@ -1,9 +1,9 @@
-import type { BibEntry, CitationStyle } from '@acadoc/shared';
+import type { BibEntry, CitationStyle } from '@editmytex/shared';
 import {
   citationLabel as formatCitationLabel,
   formatCitation as formatSharedCitation,
   type CitationMode,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 export type { CitationMode };
 
@@ -29,7 +29,7 @@ export interface CitationDisplay {
 
 /**
  * Texto exibido no chip de citação, conforme o estilo do projeto, o modo e a
- * localização. Usa `formatCitation` de `@acadoc/shared` para manter o mesmo
+ * localização. Usa `formatCitation` de `@editmytex/shared` para manter o mesmo
  * formato do PDF.
  */
 export function citationDisplay(

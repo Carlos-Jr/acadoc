@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { defaultSettings, type CompileJob, type CompileMode, type Project } from '@acadoc/shared';
+import { defaultSettings, type CompileJob, type CompileMode, type Project } from '@editmytex/shared';
 import {
   announceCompile,
   COMPILE_STEPS,
@@ -84,7 +84,7 @@ afterEach(() => {
 describe('GeneratePdfDialog', () => {
   it('avisa o restante da interface antes de compilar', () => {
     const listener = vi.fn();
-    window.addEventListener('acadoc:before-compile', listener);
+    window.addEventListener('editmytex:before-compile', listener);
 
     announceCompile('p1');
 
@@ -93,13 +93,13 @@ describe('GeneratePdfDialog', () => {
     expect(event.detail.projectId).toBe('p1');
     expect(event.detail.mode).toBe('full');
     expect(compileDialogTitle('draft')).toBe('PDF rápido (rascunho)');
-    window.removeEventListener('acadoc:before-compile', listener);
+    window.removeEventListener('editmytex:before-compile', listener);
   });
 
   it('dispara o aviso e mostra as etapas amigáveis durante a geração', async () => {
     const events: string[] = [];
     const listener = () => events.push('before-compile');
-    window.addEventListener('acadoc:before-compile', listener);
+    window.addEventListener('editmytex:before-compile', listener);
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
@@ -123,12 +123,12 @@ describe('GeneratePdfDialog', () => {
     expect(events[0]).toBe('before-compile');
     expect(events).toContain('compile');
 
-    window.removeEventListener('acadoc:before-compile', listener);
+    window.removeEventListener('editmytex:before-compile', listener);
   });
 
   it('mostra download e visualização depois do sucesso', async () => {
     const listener = vi.fn();
-    window.addEventListener('acadoc:before-compile', listener);
+    window.addEventListener('editmytex:before-compile', listener);
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
@@ -157,7 +157,7 @@ describe('GeneratePdfDialog', () => {
       true,
     );
 
-    window.removeEventListener('acadoc:before-compile', listener);
+    window.removeEventListener('editmytex:before-compile', listener);
   });
 
   it('explica a falha sem mostrar o log técnico', async () => {
@@ -410,7 +410,7 @@ describe('GeneratePdfDialog com detalhes do erro', () => {
     mockFailure(false);
     const onClose = vi.fn();
     const navigate = vi.fn();
-    window.addEventListener('acadoc:navigate', navigate);
+    window.addEventListener('editmytex:navigate', navigate);
     try {
       renderDialog(buildProject(), onClose);
       fireEvent.click(await screen.findByRole('button', { name: 'Mostrar no texto' }));
@@ -419,7 +419,7 @@ describe('GeneratePdfDialog com detalhes do erro', () => {
       expect(event.detail).toEqual({ chapterId: 'cap-met', target: null, find: '⁻' });
       expect(onClose).toHaveBeenCalled();
     } finally {
-      window.removeEventListener('acadoc:navigate', navigate);
+      window.removeEventListener('editmytex:navigate', navigate);
     }
   });
 

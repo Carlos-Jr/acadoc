@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { Chapter, ChapterContent } from '@acadoc/shared';
+import type { Chapter, ChapterContent } from '@editmytex/shared';
 import { ApiError, chaptersApi, errorMessage } from '../api/client';
 import { queryKeys } from '../api/keys';
 import { commitsApi } from '../history/api';
@@ -203,7 +203,7 @@ export function useChapterAutosave({
         void client.invalidateQueries({ queryKey: queryKeys.chapters(projectId) });
         if (!pending.current) updateState('saved');
         window.dispatchEvent(
-          new CustomEvent('acadoc:chapter-saved', { detail: { chapterId: chapter.id } }),
+          new CustomEvent('editmytex:chapter-saved', { detail: { chapterId: chapter.id } }),
         );
       } catch (error) {
         if (isConflict(error)) {

@@ -1,4 +1,4 @@
-% Template LaTeX do Acadoc — artigo no leiaute IEEE (IEEEtran, conferência, duas colunas)
+% Template LaTeX do editMytex — artigo no leiaute IEEE (IEEEtran, conferência, duas colunas)
 \documentclass[conference]{IEEEtran}
 
 % ---------------------------------------------------------------------------

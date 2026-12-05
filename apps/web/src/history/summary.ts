@@ -1,7 +1,7 @@
 /**
  * Textos e agrupamentos do histórico do projeto (linha do tempo).
  */
-import type { CommitChapterChange, CommitTrigger, ProjectCommit } from '@acadoc/shared';
+import type { CommitChapterChange, CommitTrigger, ProjectCommit } from '@editmytex/shared';
 
 export const TRIGGER_LABELS: Record<CommitTrigger, string> = {
   idle: 'Pausa na escrita',

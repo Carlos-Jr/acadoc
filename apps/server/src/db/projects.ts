@@ -6,7 +6,7 @@ import type {
   ProjectRole,
   ProjectSummary,
   TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { readDocumentSettings } from './settings.js';
 

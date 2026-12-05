@@ -8,9 +8,9 @@ import { useAuth } from './AuthContext';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
 
 /** Eventos usados pelos comandos de conta (paleta e atalhos). */
-const PASSWORD_EVENT = 'acadoc:account-password';
-const LOGOUT_EVENT = 'acadoc:account-logout';
-const ADMIN_EVENT = 'acadoc:account-admin';
+const PASSWORD_EVENT = 'editmytex:account-password';
+const LOGOUT_EVENT = 'editmytex:account-logout';
+const ADMIN_EVENT = 'editmytex:account-admin';
 
 export function UserMenu() {
   const { user, isAdmin } = useAuth();

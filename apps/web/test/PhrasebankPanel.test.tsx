@@ -53,9 +53,9 @@ function useEditorContext(editor: unknown) {
 
 afterEach(() => {
   setCommandContext(null);
-  const target = window as Window & { acadocEditor?: unknown; __acadocEditor?: unknown };
-  delete target.acadocEditor;
-  delete target.__acadocEditor;
+  const target = window as Window & { editmytexEditor?: unknown; __editmytexEditor?: unknown };
+  delete target.editmytexEditor;
+  delete target.__editmytexEditor;
 });
 
 describe('PhrasebankPanel', () => {
@@ -156,9 +156,9 @@ describe('PhrasebankPanel', () => {
     ).toBeInTheDocument();
   });
 
-  it('insere diretamente quando o editor está exposto em window.acadocEditor', () => {
+  it('insere diretamente quando o editor está exposto em window.editmytexEditor', () => {
     const { editor, calls } = fakeEditor({ from: 12, to: 12 });
-    (window as Window & { acadocEditor?: unknown }).acadocEditor = editor;
+    (window as Window & { editmytexEditor?: unknown }).editmytexEditor = editor;
 
     const handled = insertAcademicText('Além disso, [...]', 'c1');
     expect(handled).toBe(true);

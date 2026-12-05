@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Editor } from '@tiptap/core';
-import type { Comment } from '@acadoc/shared';
+import type { Comment } from '@editmytex/shared';
 import { insertAcronym, insertCitation, insertFigure } from '../insert';
 import { locateAnchor } from '../comments/anchors';
 import { useProjectData } from '../projectStore';
@@ -27,15 +27,15 @@ function flash(editor: Editor, position: number): void {
     const dom = editor.view.nodeDOM(position);
     const element = dom instanceof HTMLElement ? dom : dom?.parentElement;
     if (!element) return;
-    element.classList.add('acadoc-flash');
-    window.setTimeout(() => element.classList.remove('acadoc-flash'), 1600);
+    element.classList.add('editmytex-flash');
+    window.setTimeout(() => element.classList.remove('editmytex-flash'), 1600);
   } catch {
     // Posição sem DOM (nó removido no meio da animação): nada a destacar.
   }
 }
 
 /**
- * `acadoc:scroll-to` — rola até um rótulo ou posição e destaca o elemento por
+ * `editmytex:scroll-to` — rola até um rótulo ou posição e destaca o elemento por
  * alguns instantes (usado pelo painel Estrutura).
  */
 export function useScrollToTarget(editor: Editor | null): void {
@@ -87,8 +87,8 @@ export function useScrollToTarget(editor: Editor | null): void {
         );
         if (element) {
           element.scrollIntoView({ block: 'center' });
-          element.classList.add('acadoc-flash');
-          window.setTimeout(() => element.classList.remove('acadoc-flash'), 1600);
+          element.classList.add('editmytex-flash');
+          window.setTimeout(() => element.classList.remove('editmytex-flash'), 1600);
           return;
         }
       }
@@ -104,15 +104,15 @@ export function useScrollToTarget(editor: Editor | null): void {
       flash(editor, clamped);
     };
 
-    window.addEventListener('acadoc:scroll-to', onScrollTo);
+    window.addEventListener('editmytex:scroll-to', onScrollTo);
     return () => {
       if (clearFlash !== null) window.clearTimeout(clearFlash);
-      window.removeEventListener('acadoc:scroll-to', onScrollTo);
+      window.removeEventListener('editmytex:scroll-to', onScrollTo);
     };
   }, [editor]);
 }
 
-/** `acadoc:insert` — inserções pedidas pelos painéis (sigla, citação, figura). */
+/** `editmytex:insert` — inserções pedidas pelos painéis (sigla, citação, figura). */
 export function useExternalInserts(editor: Editor | null): void {
   useEffect(() => {
     if (!editor) return;
@@ -157,8 +157,8 @@ export function useExternalInserts(editor: Editor | null): void {
       }
     };
 
-    window.addEventListener('acadoc:insert', onInsert);
-    return () => window.removeEventListener('acadoc:insert', onInsert);
+    window.addEventListener('editmytex:insert', onInsert);
+    return () => window.removeEventListener('editmytex:insert', onInsert);
   }, [editor]);
 }
 
@@ -183,10 +183,10 @@ export function useFocusMode(): [boolean, (on: boolean) => void] {
       setFocus(document.body.classList.contains('focus-mode'));
     });
     observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    window.addEventListener('acadoc:focus-mode', onEvent);
+    window.addEventListener('editmytex:focus-mode', onEvent);
     return () => {
       observer.disconnect();
-      window.removeEventListener('acadoc:focus-mode', onEvent);
+      window.removeEventListener('editmytex:focus-mode', onEvent);
     };
   }, []);
 
@@ -236,7 +236,7 @@ export function useCommentClicks(editor: Editor | null): void {
       const element = target?.closest('[data-comment-id]');
       const commentId = element?.getAttribute('data-comment-id');
       if (!commentId) return;
-      window.dispatchEvent(new CustomEvent('acadoc:focus-comment', { detail: { commentId } }));
+      window.dispatchEvent(new CustomEvent('editmytex:focus-comment', { detail: { commentId } }));
     };
     dom.addEventListener('click', onClick);
     return () => dom.removeEventListener('click', onClick);
@@ -250,7 +250,7 @@ export function usePendingClicks(editor: Editor | null): void {
     const dom = editor.view.dom;
     const onClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
-      const element = target?.closest('[data-acadoc-pending]');
+      const element = target?.closest('[data-editmytex-pending]');
       if (!element) return;
       let position = 0;
       try {
@@ -299,7 +299,7 @@ export function useUserTyping(editor: Editor | null, chapterId: string): void {
       if (now - last < 1000) return;
       last = now;
       window.dispatchEvent(
-        new CustomEvent('acadoc:user-typing', { detail: { chapterId } }),
+        new CustomEvent('editmytex:user-typing', { detail: { chapterId } }),
       );
     };
 

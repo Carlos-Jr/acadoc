@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Acronym } from '@acadoc/shared';
+import type { Acronym } from '@editmytex/shared';
 
 /** Seletores contextuais abertos a partir do texto ou da barra de ferramentas. */
 export type PickerKind = 'citation' | 'crossref' | 'acronym' | 'figure' | 'inlineEquation';

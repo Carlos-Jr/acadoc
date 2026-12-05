@@ -275,12 +275,12 @@ describe('latexToDoc — formatação', () => {
   });
 
   it('converte \\url e \\href em links', () => {
-    const node = first('Veja \\url{https://exemplo.com} e \\href{https://acadoc.dev}{o site}.');
+    const node = first('Veja \\url{https://exemplo.com} e \\href{https://editmytex.dev}{o site}.');
     expect(node.content).toEqual([
       text('Veja '),
       text('https://exemplo.com', [{ type: 'link', attrs: { href: 'https://exemplo.com' } }]),
       text(' e '),
-      text('o site', [{ type: 'link', attrs: { href: 'https://acadoc.dev' } }]),
+      text('o site', [{ type: 'link', attrs: { href: 'https://editmytex.dev' } }]),
       text('.'),
     ]);
   });

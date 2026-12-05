@@ -70,7 +70,7 @@ async function convertWithTempDir(
   convert: (inputPath: string, outputPath: string) => Promise<void>,
   outputName: string,
 ): Promise<Buffer> {
-  const dir = await mkdtemp(path.join(tmpdir(), 'acadoc-visao-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'editmytex-visao-'));
   try {
     const inputPath = path.join(dir, `entrada${extension}`);
     const outputPath = path.join(dir, outputName);

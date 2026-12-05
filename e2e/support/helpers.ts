@@ -83,7 +83,7 @@ export function api(page: Page) {
 
 /** Texto extraído de um PDF (poppler pdftotext), com espaços normalizados. */
 export function pdfText(pdf: Buffer): string {
-  const dir = mkdtempSync(join(tmpdir(), 'acadoc-e2e-'));
+  const dir = mkdtempSync(join(tmpdir(), 'editmytex-e2e-'));
   const file = join(dir, 'doc.pdf');
   writeFileSync(file, pdf);
   const raw = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' });
@@ -92,7 +92,7 @@ export function pdfText(pdf: Buffer): string {
 }
 
 export function pdfPages(pdf: Buffer): number {
-  const dir = mkdtempSync(join(tmpdir(), 'acadoc-e2e-'));
+  const dir = mkdtempSync(join(tmpdir(), 'editmytex-e2e-'));
   const file = join(dir, 'doc.pdf');
   writeFileSync(file, pdf);
   const info = execFileSync('pdfinfo', [file], { encoding: 'utf8' });

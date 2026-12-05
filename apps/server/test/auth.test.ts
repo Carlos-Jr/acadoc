@@ -21,7 +21,7 @@ describe('autenticação', () => {
     expect(response.json()).toMatchObject({
       user: { username: 'admin', role: 'admin', displayName: 'Administrador' },
     });
-    expect(cookie).toMatch(/^acadoc_session=/);
+    expect(cookie).toMatch(/^editmytex_session=/);
 
     const setCookie = response.headers['set-cookie'];
     const cookieHeader = Array.isArray(setCookie) ? setCookie[0] : setCookie;

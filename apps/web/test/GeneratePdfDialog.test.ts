@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings, type DocumentSettings, type Project } from '@acadoc/shared';
+import { defaultSettings, type DocumentSettings, type Project } from '@editmytex/shared';
 import { missingAcademicFields } from '../src/dialogs/GeneratePdfDialog';
 
 function buildProject(settings: DocumentSettings): Project {

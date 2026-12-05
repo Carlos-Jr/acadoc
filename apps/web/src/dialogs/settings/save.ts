@@ -5,8 +5,8 @@
  * Autores e `authorDetails` precisam andar juntos: a lista de detalhes é a
  * fonte da verdade (nome, afiliação e e-mail) e `authors` reflete os nomes.
  */
-import type { AcademicInfo, AuthorDetail, DocumentSettings } from '@acadoc/shared';
-import { defaultSettings, normalizeFooter } from '@acadoc/shared';
+import type { AcademicInfo, AuthorDetail, DocumentSettings } from '@editmytex/shared';
+import { defaultSettings, normalizeFooter } from '@editmytex/shared';
 import { normalizeCodeTheme } from '../../lib/codeThemes';
 
 export function cloneSettings(settings: DocumentSettings): DocumentSettings {

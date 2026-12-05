@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Editor } from '@tiptap/core';
-import { DOCUMENT_TERMS } from '@acadoc/shared';
+import { DOCUMENT_TERMS } from '@editmytex/shared';
 import { useEditorMenu } from '../menus/editorMenuStore';
 import { FloatingMenu } from '../menus/FloatingMenu';
 import { documentRect } from '../menus/anchor';

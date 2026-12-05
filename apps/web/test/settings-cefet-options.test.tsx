@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { defaultSettings, type DocumentSettings, type ImageAsset, type Project } from '@acadoc/shared';
+import { defaultSettings, type DocumentSettings, type ImageAsset, type Project } from '@editmytex/shared';
 import { SettingsDialog } from '../src/dialogs/SettingsDialog';
 import { ToastProvider } from '../src/ui';
 

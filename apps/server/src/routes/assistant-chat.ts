@@ -7,7 +7,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
-import type { AssistantChatRequest } from '@acadoc/shared';
+import type { AssistantChatRequest } from '@editmytex/shared';
 
 import type { Guards } from '../auth/guard.js';
 import { findChapter } from '../db/chapters.js';

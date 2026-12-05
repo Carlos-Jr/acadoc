@@ -15,7 +15,7 @@ import type {
   AssistantToolName,
   DocumentLanguage,
   TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import {
   ToolCallAccumulator,

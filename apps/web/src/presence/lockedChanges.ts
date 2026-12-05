@@ -3,7 +3,7 @@
  * bloqueio de escrita). Ficam no navegador até o usuário copiá-las ou
  * dispensá-las — nada é perdido ao entrar em modo de leitura.
  */
-import type { ChapterContent } from '@acadoc/shared';
+import type { ChapterContent } from '@editmytex/shared';
 
 export interface LockedChanges {
   projectId: string;
@@ -14,7 +14,7 @@ export interface LockedChanges {
   savedAt: string;
 }
 
-const PREFIX = 'acadoc:bloqueado';
+const PREFIX = 'editmytex:bloqueado';
 
 export function lockedChangesKey(projectId: string, chapterId: string): string {
   return `${PREFIX}:${projectId}:${chapterId}`;

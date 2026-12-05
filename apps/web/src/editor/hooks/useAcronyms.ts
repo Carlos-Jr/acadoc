@@ -1,4 +1,4 @@
-import type { Acronym } from '@acadoc/shared';
+import type { Acronym } from '@editmytex/shared';
 
 /**
  * Siglas do projeto usadas pelo nó `acronym` e pelo comando "/sigla".

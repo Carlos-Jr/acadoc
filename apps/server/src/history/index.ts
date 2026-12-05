@@ -4,7 +4,7 @@ import type {
   ProjectCommit,
   ProjectSnapshot,
   SnapshotChapter,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import {
   createCommit,

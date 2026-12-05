@@ -9,7 +9,7 @@ import type {
   AssistantAttachmentScope,
   AssistantChatMessage,
   AssistantToolName,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { create } from 'zustand';
 
 import type { ChatProposal } from './clientTools';

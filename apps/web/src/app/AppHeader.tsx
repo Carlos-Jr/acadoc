@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useParams } from 'react-router';
-import type { ProjectRole } from '@acadoc/shared';
+import type { ProjectRole } from '@editmytex/shared';
 import {
   AlertCircle,
   BookOpen,
@@ -277,19 +277,19 @@ export function AppHeader({
 
   const openHistory = () => {
     window.dispatchEvent(
-      new CustomEvent('acadoc:open-history', { detail: { projectId: routeProjectId } }),
+      new CustomEvent('editmytex:open-history', { detail: { projectId: routeProjectId } }),
     );
   };
 
   const openShare = () => {
     window.dispatchEvent(
-      new CustomEvent('acadoc:open-share', { detail: { projectId: routeProjectId } }),
+      new CustomEvent('editmytex:open-share', { detail: { projectId: routeProjectId } }),
     );
   };
 
   const openReview = () => {
     window.dispatchEvent(
-      new CustomEvent('acadoc:open-review', { detail: { projectId: routeProjectId } }),
+      new CustomEvent('editmytex:open-review', { detail: { projectId: routeProjectId } }),
     );
   };
 

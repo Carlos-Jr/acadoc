@@ -6,7 +6,7 @@
  * receber o capítulo inteiro.
  */
 import type { Editor } from '@tiptap/core';
-import type { AssistantRequest } from '@acadoc/shared';
+import type { AssistantRequest } from '@editmytex/shared';
 import type { SerializedSelection } from './serialize';
 
 export const CONTEXT_LIMIT = 1500;

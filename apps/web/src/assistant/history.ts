@@ -5,7 +5,7 @@
  * (navegador sem armazenamento, cota cheia) é ignorada: o histórico é um
  * conforto, nunca um impedimento para usar o Assistente.
  */
-export const INSTRUCTION_HISTORY_KEY = 'acadoc:assistant:instructions';
+export const INSTRUCTION_HISTORY_KEY = 'editmytex:assistant:instructions';
 export const INSTRUCTION_HISTORY_LIMIT = 5;
 
 function defaultStorage(): Storage | null {

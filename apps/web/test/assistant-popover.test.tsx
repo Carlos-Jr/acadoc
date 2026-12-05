@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Editor } from '@tiptap/core';
 import type { JSONContent } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
-import type { BibEntry } from '@acadoc/shared';
+import type { BibEntry } from '@editmytex/shared';
 import { AssistantBubbleButton } from '../src/assistant/AssistantBubbleButton';
 import { AssistantPopover } from '../src/assistant/AssistantPopover';
 import { Citation } from '../src/editor/extensions/citation';
@@ -562,7 +562,7 @@ describe('modos disparados por evento', () => {
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('acadoc:assistant', {
+        new CustomEvent('editmytex:assistant', {
           detail: {
             mode: 'caption',
             editor,
@@ -601,7 +601,7 @@ describe('modos disparados por evento', () => {
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('acadoc:assistant', {
+        new CustomEvent('editmytex:assistant', {
           detail: {
             mode: 'caption',
             editor,
@@ -664,7 +664,7 @@ describe('modos disparados por evento', () => {
 
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('acadoc:assistant', {
+        new CustomEvent('editmytex:assistant', {
           detail: { mode: 'continue', editor, pos },
         }),
       );

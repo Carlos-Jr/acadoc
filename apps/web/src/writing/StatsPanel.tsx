@@ -1,6 +1,6 @@
 import { useGoalCelebration } from '../lib/celebrate';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
-import type { WritingStats } from '@acadoc/shared';
+import type { WritingStats } from '@editmytex/shared';
 import { CalendarCheck, FileText, RefreshCw, Target, TrendingUp } from 'lucide-react';
 import './writing.css';
 import { Button, IconButton } from '../ui';

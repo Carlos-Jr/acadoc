@@ -6,7 +6,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import type { ProjectSummary, User } from '@acadoc/shared';
+import type { ProjectSummary, User } from '@editmytex/shared';
 import { ProjectsPage } from '../src/app/ProjectsPage';
 import { AuthProvider } from '../src/app/AuthContext';
 import { ToastProvider } from '../src/ui';

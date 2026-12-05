@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { BibEntry } from '@acadoc/shared';
+import type { BibEntry } from '@editmytex/shared';
 import { ReferenceReader } from '../src/sidebar/ReferenceReader';
 import { INSERT_EVENT } from '../src/sidebar/events';
 

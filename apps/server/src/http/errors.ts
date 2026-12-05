@@ -1,4 +1,4 @@
-import type { ApiError } from '@acadoc/shared';
+import type { ApiError } from '@editmytex/shared';
 
 /** Erro de domínio traduzido para o formato `ApiError` na borda HTTP. */
 export class HttpError extends Error {

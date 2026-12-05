@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
-import type { AdminSettings, User } from '@acadoc/shared';
+import type { AdminSettings, User } from '@editmytex/shared';
 import { AdminSettingsPage, SystemInfoPanel } from '../src/app/AdminSettingsPage';
 import { formatDateTime } from '../src/lib/format';
 import { AuthProvider } from '../src/app/AuthContext';
@@ -278,11 +278,11 @@ describe('AdminSettingsPage', () => {
   });
 });
 
-describe('Sobre o Acadoc', () => {
+describe('Sobre o editMytex', () => {
   it('mostra a versão, o commit e a data/hora da última atualização', () => {
     const builtAt = '2026-11-20T18:38:47.000Z';
     render(<SystemInfoPanel build={{ release: '0.1.0', commit: 'a90f0fc', builtAt }} />);
-    const panel = screen.getByRole('region', { name: 'Sobre o Acadoc' });
+    const panel = screen.getByRole('region', { name: 'Sobre o editMytex' });
     expect(within(panel).getByText('Versão atual')).toBeInTheDocument();
     expect(within(panel).getByText('0.1.0')).toBeInTheDocument();
     expect(within(panel).getByText('a90f0fc')).toBeInTheDocument();

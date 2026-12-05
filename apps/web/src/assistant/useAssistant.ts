@@ -2,7 +2,7 @@
  * Estado da geração do Assistente: enviar, parar, tentar novamente e refinar.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AssistantRequest, AssistantSuggestion } from '@acadoc/shared';
+import type { AssistantRequest, AssistantSuggestion } from '@editmytex/shared';
 import { streamAssistant } from './stream';
 
 export type AssistantPhase = 'idle' | 'running' | 'stopped' | 'done' | 'error';

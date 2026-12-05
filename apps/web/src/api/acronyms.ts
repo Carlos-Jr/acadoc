@@ -2,7 +2,7 @@
  * Siglas do projeto (lista de abreviaturas e siglas do PDF).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Acronym } from '@acadoc/shared';
+import type { Acronym } from '@editmytex/shared';
 import { request } from './client';
 import { queryKeys } from './keys';
 

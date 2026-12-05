@@ -45,7 +45,7 @@ async function main(): Promise<void> {
   const interrupted = failInterruptedCompileJobs(db);
   if (interrupted > 0) {
     console.info(
-      `[acadoc] ${interrupted} compilação(ões) pendente(s) marcada(s) como interrompida(s).`,
+      `[editmytex] ${interrupted} compilação(ões) pendente(s) marcada(s) como interrompida(s).`,
     );
   }
   await ensureAdmin(db, config);
@@ -53,7 +53,7 @@ async function main(): Promise<void> {
   const hasWebDist = Boolean(config.webDist && existsSync(config.webDist));
   if (config.webDist && !hasWebDist) {
     console.warn(
-      `[acadoc] Diretório do frontend não encontrado (${config.webDist}); ` +
+      `[editmytex] Diretório do frontend não encontrado (${config.webDist}); ` +
         'apenas a API será servida.',
     );
   }
@@ -81,6 +81,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error('[acadoc] Não foi possível iniciar o servidor.', error);
+  console.error('[editmytex] Não foi possível iniciar o servidor.', error);
   process.exitCode = 1;
 });

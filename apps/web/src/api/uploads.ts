@@ -5,7 +5,7 @@
  * uma requisição XMLHttpRequest reporta os bytes enviados para a barra do
  * painel de imagens.
  */
-import type { ImageAsset } from '@acadoc/shared';
+import type { ImageAsset } from '@editmytex/shared';
 import { ApiError } from './client';
 
 const encode = encodeURIComponent;

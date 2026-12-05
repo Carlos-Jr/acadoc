@@ -1,4 +1,4 @@
-import type { AssistantMode } from '@acadoc/shared';
+import type { AssistantMode } from '@editmytex/shared';
 
 import { stripLatexDelimiters } from './latex.js';
 import { MAIN_FIELDS } from './json-stream.js';

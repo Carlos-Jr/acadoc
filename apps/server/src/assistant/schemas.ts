@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AssistantChatRequest, AssistantRequest } from '@acadoc/shared';
+import type { AssistantChatRequest, AssistantRequest } from '@editmytex/shared';
 
 import { ASSISTANT_TOOL_NAMES } from './tool-names.js';
 

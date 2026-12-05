@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_CHAPTERS, DEFAULT_CHAPTERS_EN, type Chapter, type ChapterSummary, type Project } from '@acadoc/shared';
+import { DEFAULT_CHAPTERS, DEFAULT_CHAPTERS_EN, type Chapter, type ChapterSummary, type Project } from '@editmytex/shared';
 
 import {
   createProject,

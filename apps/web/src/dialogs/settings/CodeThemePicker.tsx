@@ -5,7 +5,7 @@
  * editor, dentro da classe do tema: a pré-visualização é HTML/CSS e usa
  * exatamente as cores que o bloco terá no texto.
  */
-import type { CodeTheme } from '@acadoc/shared';
+import type { CodeTheme } from '@editmytex/shared';
 import { CODE_THEME_OPTIONS, codeThemeClass, normalizeCodeTheme } from '../../lib/codeThemes';
 import './settings-extra.css';
 

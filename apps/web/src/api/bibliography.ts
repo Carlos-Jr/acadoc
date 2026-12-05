@@ -3,7 +3,7 @@
  * (leitura ao lado do editor).
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { BibEntry, BibEntryInput } from '@acadoc/shared';
+import type { BibEntry, BibEntryInput } from '@editmytex/shared';
 import { request } from './client';
 import { queryKeys } from './keys';
 

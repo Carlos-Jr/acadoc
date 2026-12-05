@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CompileJob, CompileMode, Project } from '@acadoc/shared';
+import type { CompileJob, CompileMode, Project } from '@editmytex/shared';
 import {
   AlertCircle,
   AlertTriangle,
@@ -85,7 +85,7 @@ export function compileDialogTitle(mode: CompileMode): string {
  */
 export function announceCompile(projectId: string, mode: CompileMode = 'full'): void {
   window.dispatchEvent(
-    new CustomEvent('acadoc:before-compile', { detail: { projectId, mode } }),
+    new CustomEvent('editmytex:before-compile', { detail: { projectId, mode } }),
   );
 }
 

@@ -1,6 +1,6 @@
 // Histórico do projeto (pontos de salvamento automáticos, painel e ponto aberto).
 // O layout do editor monta <HistoryProvider>, o painel no trilho esquerdo e a
-// visualização do ponto na área central; 'acadoc:open-history' abre o painel.
+// visualização do ponto na área central; 'editmytex:open-history' abre o painel.
 export { HistoryProvider } from './HistoryProvider';
 export type { HistoryProviderProps } from './HistoryProvider';
 export { HistoryPanel } from './HistoryPanel';

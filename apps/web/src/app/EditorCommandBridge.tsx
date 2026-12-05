@@ -12,7 +12,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '../api/client';
 import { projectsApi } from '../api/client';
 import { queryKeys } from '../api/keys';
-import type { BibEntry, ChapterSummary, CompileMode } from '@acadoc/shared';
+import type { BibEntry, ChapterSummary, CompileMode } from '@editmytex/shared';
 import { useEditorMenu } from '../editor/menus/editorMenuStore';
 import { useProjectData } from '../editor/projectStore';
 import { useHistory } from '../history/context';
@@ -22,13 +22,13 @@ import { useStyleReview } from '../writing';
 import { registerCommands } from '../commands/registry';
 import { createGotoCommands } from './commands/gotoCommands';
 
-const OPEN_PANEL_EVENT = 'acadoc:open-panel';
-const TOGGLE_PANEL_EVENT = 'acadoc:toggle-panel';
-const SAVE_POINT_EVENT = 'acadoc:save-point';
-const GENERATE_PDF_EVENT = 'acadoc:generate-pdf';
-const DUPLICATE_PROJECT_EVENT = 'acadoc:duplicate-project';
-const TOGGLE_STYLE_REVIEW_EVENT = 'acadoc:toggle-style-review';
-const OPEN_SHORTCUTS_EVENT = 'acadoc:open-shortcuts';
+const OPEN_PANEL_EVENT = 'editmytex:open-panel';
+const TOGGLE_PANEL_EVENT = 'editmytex:toggle-panel';
+const SAVE_POINT_EVENT = 'editmytex:save-point';
+const GENERATE_PDF_EVENT = 'editmytex:generate-pdf';
+const DUPLICATE_PROJECT_EVENT = 'editmytex:duplicate-project';
+const TOGGLE_STYLE_REVIEW_EVENT = 'editmytex:toggle-style-review';
+const OPEN_SHORTCUTS_EVENT = 'editmytex:open-shortcuts';
 
 export interface EditorCommandBridgeProps {
   projectId: string;

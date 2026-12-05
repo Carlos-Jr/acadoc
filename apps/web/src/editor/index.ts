@@ -1,9 +1,9 @@
 /**
- * Pontos de integração do editor com o restante do Acadoc.
+ * Pontos de integração do editor com o restante do editMytex.
  *
  * O layout da página monta `ChapterEditor` e `ProjectIndexSync`; os painéis
  * (Estrutura, Siglas, Bibliografia, Revisão) conversam com o editor pelos
- * eventos `acadoc:*` e pelas funções exportadas aqui.
+ * eventos `editmytex:*` e pelas funções exportadas aqui.
  */
 export { ChapterEditor, type ChapterEditorHandle } from './ChapterEditor';
 export { EditorStatusBar, type EditorStatusBarProps } from './EditorStatusBar';

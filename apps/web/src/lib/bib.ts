@@ -1,4 +1,4 @@
-import type { BibEntryType } from '@acadoc/shared';
+import type { BibEntryType } from '@editmytex/shared';
 
 export interface BibFieldDefinition {
   name: string;

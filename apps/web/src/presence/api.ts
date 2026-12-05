@@ -1,5 +1,5 @@
 /** Chamadas HTTP de presença (estado em memória no servidor). */
-import type { PresenceHeartbeat, PresenceState } from '@acadoc/shared';
+import type { PresenceHeartbeat, PresenceState } from '@editmytex/shared';
 import { request } from '../api/client';
 
 const encode = encodeURIComponent;

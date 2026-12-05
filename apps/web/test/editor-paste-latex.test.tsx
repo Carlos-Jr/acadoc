@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import type { Editor } from '@tiptap/core';
-import type { DocNode } from '@acadoc/shared';
+import type { DocNode } from '@editmytex/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createEditorExtensions } from '../src/editor/extensions';
 import {
@@ -18,7 +18,7 @@ interface HarnessProps {
 }
 
 /**
- * Editor real do Acadoc com os comportamentos de colar ligados.
+ * Editor real do editMytex com os comportamentos de colar ligados.
  *
  * O `onUpdate` repete o que o `ChapterEditor` faz a cada alteração: completar
  * os rótulos de seção dos títulos novos. Sem isso o teste não reproduz o
@@ -33,7 +33,7 @@ function PasteHarness({ content, onReady }: HarnessProps) {
     content: (content ?? { type: 'doc', content: [{ type: 'paragraph' }] }) as never,
     autofocus: false,
     editorProps: {
-      attributes: { class: 'acadoc-editor', 'aria-label': 'Conteúdo do capítulo' },
+      attributes: { class: 'editmytex-editor', 'aria-label': 'Conteúdo do capítulo' },
       handlePaste: (view, event) => behaviors.current?.handlePaste(view, event) ?? false,
     },
     onUpdate: ({ editor: current }) => {

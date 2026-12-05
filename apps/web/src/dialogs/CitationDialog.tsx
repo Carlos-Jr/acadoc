@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { BibEntry, CitationStyle } from '@acadoc/shared';
+import type { BibEntry, CitationStyle } from '@editmytex/shared';
 import { Search, Trash2 } from 'lucide-react';
 import { Button, Dialog, TextField } from '../ui';
 import {

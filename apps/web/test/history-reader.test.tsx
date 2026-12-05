@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { DOCUMENT_TERMS, type ChapterContent } from '@acadoc/shared';
+import { DOCUMENT_TERMS, type ChapterContent } from '@editmytex/shared';
 import { ReadOnlyDocument } from '../src/history/ReadOnlyDocument';
 
 const content: ChapterContent = {

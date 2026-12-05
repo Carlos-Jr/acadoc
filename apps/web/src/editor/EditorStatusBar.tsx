@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
-import type { Chapter } from '@acadoc/shared';
+import type { Chapter } from '@editmytex/shared';
 import { computeTextStats, readingMinutes, wordGoalProgress } from './stats';
 import { useGoalCelebration } from '../lib/celebrate';
 import { useToast } from '../ui';

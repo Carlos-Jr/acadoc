@@ -8,7 +8,7 @@ import type {
   PretextualElements,
   Project,
   TemplateId,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 import { errorMessage } from '../api/client';
 import {
   useReorderChapters,

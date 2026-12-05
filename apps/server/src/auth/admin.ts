@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { User } from '@acadoc/shared';
+import type { User } from '@editmytex/shared';
 
 import type { Config } from '../config.js';
 import { countUsers, insertUser, toPublicUser } from '../db/users.js';
@@ -23,7 +23,7 @@ export async function ensureAdmin(db: DatabaseSync, config: Config): Promise<Use
     }
     password = 'admin';
     console.warn(
-      '[acadoc] ADMIN_PASSWORD não definida; criando o usuário administrador com a senha padrão "admin". ' +
+      '[editmytex] ADMIN_PASSWORD não definida; criando o usuário administrador com a senha padrão "admin". ' +
         'Defina ADMIN_PASSWORD antes de usar em produção.',
     );
   }
@@ -37,6 +37,6 @@ export async function ensureAdmin(db: DatabaseSync, config: Config): Promise<Use
     passwordSalt: salt,
   });
 
-  console.info(`[acadoc] Administrador inicial criado: ${user.username}.`);
+  console.info(`[editmytex] Administrador inicial criado: ${user.username}.`);
   return toPublicUser(user);
 }

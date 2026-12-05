@@ -2,7 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
-import type { CompileMode } from '@acadoc/shared';
+import type { CompileMode } from '@editmytex/shared';
 
 import { projectBuildDir, type Config } from '../config.js';
 import type { Guards } from '../auth/guard.js';
@@ -130,7 +130,7 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
         });
       }
     } catch (error) {
-      console.error(`[acadoc] Falha inesperada na compilação do job ${jobId}.`, error);
+      console.error(`[editmytex] Falha inesperada na compilação do job ${jobId}.`, error);
       updateCompileJob(db, jobId, {
         status: 'error',
         message: GENERIC_COMPILE_ERROR,

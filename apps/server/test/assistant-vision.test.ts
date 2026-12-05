@@ -6,7 +6,7 @@ import type {
   ChapterSummary,
   ImageAsset,
   Project,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 import { TEXT_ONLY_FALLBACK_NOTE } from '../src/assistant/service.js';
 import {

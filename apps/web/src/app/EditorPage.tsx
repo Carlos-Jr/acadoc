@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { FileText } from 'lucide-react';
-import type { CompileMode } from '@acadoc/shared';
+import type { CompileMode } from '@editmytex/shared';
 import type { Editor } from '@tiptap/core';
 import { ApiError } from '../api/client';
 import {
@@ -266,13 +266,13 @@ export function EditorPage() {
     // "Verificar documento" abre o painel da barra lateral, não um diálogo.
     const onOpenReview = () => openPanel('review');
 
-    window.addEventListener('acadoc:navigate', onNavigate);
-    window.addEventListener('acadoc:open-settings', onOpenSettings);
-    window.addEventListener('acadoc:open-review', onOpenReview);
+    window.addEventListener('editmytex:navigate', onNavigate);
+    window.addEventListener('editmytex:open-settings', onOpenSettings);
+    window.addEventListener('editmytex:open-review', onOpenReview);
     return () => {
-      window.removeEventListener('acadoc:navigate', onNavigate);
-      window.removeEventListener('acadoc:open-settings', onOpenSettings);
-      window.removeEventListener('acadoc:open-review', onOpenReview);
+      window.removeEventListener('editmytex:navigate', onNavigate);
+      window.removeEventListener('editmytex:open-settings', onOpenSettings);
+      window.removeEventListener('editmytex:open-review', onOpenReview);
     };
   }, [handleSelectChapter, openSettings, openPanel]);
 

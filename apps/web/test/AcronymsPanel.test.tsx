@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { Acronym } from '@acadoc/shared';
+import type { Acronym } from '@editmytex/shared';
 import { queryKeys } from '../src/api/keys';
 import { AcronymsPanel } from '../src/sidebar/AcronymsPanel';
 import { INSERT_EVENT } from '../src/sidebar/events';

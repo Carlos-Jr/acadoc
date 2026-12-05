@@ -2,8 +2,8 @@ import type {
   DocumentSettings,
   FooterPosition,
   FooterSettings,
-} from '@acadoc/shared';
-import { FOOTER_POSITION_LABELS, FOOTER_POSITIONS } from '@acadoc/shared';
+} from '@editmytex/shared';
+import { FOOTER_POSITION_LABELS, FOOTER_POSITIONS } from '@editmytex/shared';
 import { Info } from 'lucide-react';
 import { InfoTip, Select, Toggle } from '../../ui';
 // Estilos compartilhados das abas de configurações (inclusive a faixa de pré-visualização).

@@ -1,5 +1,5 @@
 /**
- * Hospedeiro global dos eventos `acadoc:assistant`.
+ * Hospedeiro global dos eventos `editmytex:assistant`.
  *
  * O botão do menu de seleção só existe enquanto há texto selecionado. Os
  * eventos de legenda (figura) e de continuação (comando "/assistente") podem
@@ -108,7 +108,7 @@ function handleAssistantEvent(event: Event): void {
 
   closeAssistantEventHost();
   const container = document.createElement('div');
-  container.dataset.acadocAssistant = 'event';
+  container.dataset.editmytexAssistant = 'event';
   document.body.appendChild(container);
   const root = createRoot(container);
   active = { root, container };
@@ -119,7 +119,7 @@ function handleAssistantEvent(event: Event): void {
 export function mountAssistantEventHost(): void {
   if (installed || typeof window === 'undefined') return;
   installed = true;
-  window.addEventListener('acadoc:assistant', handleAssistantEvent);
+  window.addEventListener('editmytex:assistant', handleAssistantEvent);
 }
 
 export function closeAssistantEventHost(): void {
@@ -134,7 +134,7 @@ export function closeAssistantEventHost(): void {
 export function resetAssistantEventHost(): void {
   closeAssistantEventHost();
   if (installed && typeof window !== 'undefined') {
-    window.removeEventListener('acadoc:assistant', handleAssistantEvent);
+    window.removeEventListener('editmytex:assistant', handleAssistantEvent);
     installed = false;
   }
 }

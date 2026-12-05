@@ -1,4 +1,4 @@
-import type { PretextualElements } from '@acadoc/shared';
+import type { PretextualElements } from '@editmytex/shared';
 import { TextArea, TextField } from '../../ui';
 
 export interface PretextualPanelProps {

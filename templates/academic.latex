@@ -1,4 +1,4 @@
-% Template LaTeX do Acadoc (Pandoc + abntex2)
+% Template LaTeX do editMytex (Pandoc + abntex2)
 \PassOptionsToPackage{unicode}{hyperref}
 \PassOptionsToPackage{hyphens}{url}
 $if(languageEnglish)$
@@ -321,29 +321,29 @@ $endif$
 % capa, folha de rosto, resumo e sumário continuem sem rodapé.
 % ---------------------------------------------------------------------------
 $if(footerEnabled)$
-\makepagestyle{acadocfooter}
+\makepagestyle{editmytexfooter}
 % O número da página aparece em um lugar só. Quando ele vai para o rodapé, o
 % cabeçalho fica vazio; quando não vai, continua no canto superior direito,
 % como no padrão ABNT. No artigo o número fica no rodapé central da classe.
 $if(article)$
-\makeevenhead{acadocfooter}{}{}{}
-\makeoddhead{acadocfooter}{}{}{}
+\makeevenhead{editmytexfooter}{}{}{}
+\makeoddhead{editmytexfooter}{}{}{}
 $else$
 $if(footerPageInFooter)$
-\makeevenhead{acadocfooter}{}{}{}
-\makeoddhead{acadocfooter}{}{}{}
+\makeevenhead{editmytexfooter}{}{}{}
+\makeoddhead{editmytexfooter}{}{}{}
 $else$
-\makeevenhead{acadocfooter}{\footnotesize\thepage}{}{}
-\makeoddhead{acadocfooter}{}{}{\footnotesize\thepage}
+\makeevenhead{editmytexfooter}{\footnotesize\thepage}{}{}
+\makeoddhead{editmytexfooter}{}{}{\footnotesize\thepage}
 $endif$
 $endif$
-\makeevenfoot{acadocfooter}{$for(footerLeft)${\footnotesize $if(footerLeft.page)$\thepage$else$$if(footerLeft.mark)$\leftmark$else$$footerLeft.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerCenter)${\footnotesize $if(footerCenter.page)$\thepage$else$$if(footerCenter.mark)$\leftmark$else$$footerCenter.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerRight)${\footnotesize $if(footerRight.page)$\thepage$else$$if(footerRight.mark)$\leftmark$else$$footerRight.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}
-\makeoddfoot{acadocfooter}{$for(footerLeft)${\footnotesize $if(footerLeft.page)$\thepage$else$$if(footerLeft.mark)$\leftmark$else$$footerLeft.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerCenter)${\footnotesize $if(footerCenter.page)$\thepage$else$$if(footerCenter.mark)$\leftmark$else$$footerCenter.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerRight)${\footnotesize $if(footerRight.page)$\thepage$else$$if(footerRight.mark)$\leftmark$else$$footerRight.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}
+\makeevenfoot{editmytexfooter}{$for(footerLeft)${\footnotesize $if(footerLeft.page)$\thepage$else$$if(footerLeft.mark)$\leftmark$else$$footerLeft.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerCenter)${\footnotesize $if(footerCenter.page)$\thepage$else$$if(footerCenter.mark)$\leftmark$else$$footerCenter.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerRight)${\footnotesize $if(footerRight.page)$\thepage$else$$if(footerRight.mark)$\leftmark$else$$footerRight.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}
+\makeoddfoot{editmytexfooter}{$for(footerLeft)${\footnotesize $if(footerLeft.page)$\thepage$else$$if(footerLeft.mark)$\leftmark$else$$footerLeft.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerCenter)${\footnotesize $if(footerCenter.page)$\thepage$else$$if(footerCenter.mark)$\leftmark$else$$footerCenter.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}{$for(footerRight)${\footnotesize $if(footerRight.page)$\thepage$else$$if(footerRight.mark)$\leftmark$else$$footerRight.text$$endif$$endif$}$sep$\ \textperiodcentered\ $endfor$}
 % Marca do capítulo para o nome da seção: "1 Introdução" (sem "Capítulo" em
 % caixa alta), e a seção atual no artigo.
 $if(footerSectionMark)$
 \makeatletter
-\makepsmarks{acadocfooter}{%
+\makepsmarks{editmytexfooter}{%
 $if(article)$
   \def\sectionmark##1{\markboth{\ifnum\c@section>\z@ \thesection\ \fi ##1}{}}%
 $else$
@@ -576,9 +576,9 @@ $endif$
 % A partir daqui (páginas textuais) o rodapé configurado é aplicado também à
 % primeira página de cada capítulo, que usa o estilo "chapter" do memoir.
 $if(footerEnabled)$
-\pagestyle{acadocfooter}
-\aliaspagestyle{chapter}{acadocfooter}
-\aliaspagestyle{plain}{acadocfooter}
+\pagestyle{editmytexfooter}
+\aliaspagestyle{chapter}{editmytexfooter}
+\aliaspagestyle{plain}{editmytexfooter}
 $endif$
 
 $body$

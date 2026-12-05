@@ -8,7 +8,7 @@ import {
   type LoginRequest,
   type UpdateChapterRequest,
   type UpdateUserRequest,
-} from '@acadoc/shared';
+} from '@editmytex/shared';
 
 export const TEMPLATE_IDS = ['artigo', 'tcc', 'dissertacao', 'tese'] as const;
 export const DOCUMENT_LANGUAGES = ['pt-BR', 'en'] as const;

@@ -1,7 +1,7 @@
 // Ferramentas de escrita: revisão de estilo, banco de frases, notas do capítulo e estatísticas.
 import './writing.css';
 import type { AnyExtension, Extensions } from '@tiptap/core';
-import type { DocumentLanguage } from '@acadoc/shared';
+import type { DocumentLanguage } from '@editmytex/shared';
 import { StyleReview } from './styleReviewExtension';
 
 /** Extensões TipTap adicionais registradas pelo editor. */
