@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
-import type { CompileJob, CompileMode, CompileStatus } from '@acadoc/shared';
+import type { CompileErrorDetails, CompileJob, CompileMode, CompileStatus } from '@acadoc/shared';
 
 /** Modo dos jobs gravados antes da coluna `mode` existir. */
 export const DEFAULT_COMPILE_MODE: CompileMode = 'full';
@@ -19,16 +20,18 @@ interface CompileJobRow {
   finished_at: string | null;
   pdf_path: string | null;
   log_path: string | null;
+  details: string | null;
 }
 
 /** Tarefa de compilação com os caminhos internos do build. */
 export interface CompileJobRecord extends CompileJob {
   pdfPath: string | null;
   logPath: string | null;
+  details: CompileErrorDetails | null;
 }
 
 const JOB_COLUMNS =
-  'id, project_id, status, mode, message, created_at, finished_at, pdf_path, log_path';
+  'id, project_id, status, mode, message, created_at, finished_at, pdf_path, log_path, details';
 
 function toRecord(row: CompileJobRow): CompileJobRecord {
   return {
@@ -41,7 +44,19 @@ function toRecord(row: CompileJobRow): CompileJobRecord {
     finishedAt: row.finished_at,
     pdfPath: row.pdf_path,
     logPath: row.log_path,
+    details: parseDetails(row.details),
   };
+}
+
+/** Detalhes gravados como JSON; um valor ilegível vira `null`. */
+function parseDetails(raw: string | null): CompileErrorDetails | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as unknown;
+    return value && typeof value === 'object' ? (value as CompileErrorDetails) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Remove os caminhos internos antes de devolver o job pela API. */
@@ -54,6 +69,8 @@ export function toCompileJob(job: CompileJobRecord): CompileJob {
     message: job.message,
     createdAt: job.createdAt,
     finishedAt: job.finishedAt,
+    details: job.status === 'error' ? job.details ?? null : null,
+    logAvailable: job.status === 'error' && Boolean(job.logPath && existsSync(job.logPath)),
   };
 }
 
@@ -80,6 +97,7 @@ export function insertCompileJob(
     finishedAt: null,
     pdfPath: null,
     logPath: null,
+    details: null,
   };
 }
 
@@ -116,6 +134,7 @@ export interface UpdateCompileJobInput {
   finishedAt?: string | null;
   pdfPath?: string | null;
   logPath?: string | null;
+  details?: CompileErrorDetails | null;
 }
 
 /** Mensagem exibida quando o servidor é reiniciado com compilações pendentes. */
@@ -165,6 +184,10 @@ export function updateCompileJob(
     assignments.push('log_path = ?');
     values.push(patch.logPath);
   }
+  if (patch.details !== undefined) {
+    assignments.push('details = ?');
+    values.push(patch.details ? JSON.stringify(patch.details) : null);
+  }
 
   if (assignments.length > 0) {
     db.prepare(`UPDATE compile_jobs SET ${assignments.join(', ')} WHERE id = ?`).run(
@@ -176,5 +199,21 @@ export function updateCompileJob(
   const row = db
     .prepare(`SELECT ${JOB_COLUMNS} FROM compile_jobs WHERE id = ?`)
     .get(id) as CompileJobRow | undefined;
+  return row ? toRecord(row) : null;
+}
+
+/** Compilação mais recente do projeto (qualquer situação). */
+export function findLatestCompileJob(
+  db: DatabaseSync,
+  projectId: string,
+): CompileJobRecord | null {
+  const row = db
+    .prepare(
+      `SELECT ${JOB_COLUMNS} FROM compile_jobs
+        WHERE project_id = ?
+        ORDER BY created_at DESC
+        LIMIT 1`,
+    )
+    .get(projectId) as CompileJobRow | undefined;
   return row ? toRecord(row) : null;
 }

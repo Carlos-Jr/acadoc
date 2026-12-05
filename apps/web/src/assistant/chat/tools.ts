@@ -19,6 +19,7 @@ export const SERVER_TOOL_NAMES = [
   'adicionar_sigla',
   'listar_capitulos',
   'ler_capitulo',
+  'ver_erro_compilacao',
 ] as const satisfies readonly AssistantServerToolName[];
 
 export const CLIENT_TOOL_NAMES = [
@@ -48,6 +49,7 @@ export const TOOL_RUNNING_LABEL: Record<AssistantToolName, string> = {
   adicionar_sigla: 'Adicionando sigla…',
   listar_capitulos: 'Listando os capítulos…',
   ler_capitulo: 'Lendo o capítulo…',
+  ver_erro_compilacao: 'Consultando o erro da geração do PDF…',
   inserir_citacao: 'Inserindo citação…',
   marcar_sigla: 'Marcando a sigla no capítulo…',
   propor_texto: 'Preparando uma proposta de texto…',
@@ -63,6 +65,7 @@ export const TOOL_LABEL: Record<AssistantToolName, string> = {
   adicionar_sigla: 'Adicionar sigla',
   listar_capitulos: 'Listar capítulos',
   ler_capitulo: 'Ler capítulo',
+  ver_erro_compilacao: 'Erro do PDF',
   inserir_citacao: 'Inserir citação',
   marcar_sigla: 'Marcar sigla',
   propor_texto: 'Proposta de texto',

@@ -1,4 +1,12 @@
-import type { Acronym, BibEntry, Chapter, CompileMode, ImageAsset, Project } from '@acadoc/shared';
+import type {
+  Acronym,
+  BibEntry,
+  Chapter,
+  CompileErrorDetails,
+  CompileMode,
+  ImageAsset,
+  Project,
+} from '@acadoc/shared';
 import type { PdfEngine } from '../config.js';
 
 export interface CompilerConfig {
@@ -36,7 +44,13 @@ export interface CompileInput {
 
 export type CompileResult =
   | { ok: true; pdfPath: string }
-  | { ok: false; message: string; logPath: string | null };
+  | {
+      ok: false;
+      message: string;
+      logPath: string | null;
+      /** Onde e por que falhou (capítulo, trecho, caractere, erro do LaTeX). */
+      details?: CompileErrorDetails | null;
+    };
 
 /** Implementado em ./index.ts */
 export type CompileProject = (input: CompileInput) => Promise<CompileResult>;

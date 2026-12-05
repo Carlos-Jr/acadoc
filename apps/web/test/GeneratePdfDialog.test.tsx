@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { defaultSettings, type CompileJob, type CompileMode, type Project } from '@acadoc/shared';
 import {
@@ -10,6 +10,9 @@ import {
   GeneratePdfDialog,
 } from '../src/dialogs/GeneratePdfDialog';
 import { useLastPdfStore } from '../src/pdf/lastPdfStore';
+import { resetAssistantStatus } from '../src/assistant/status';
+import { clearAssistantChats, getChatSession } from '../src/assistant/chat/store';
+import { useUiStore } from '../src/sidebar/uiStore';
 
 function buildProject(): Project {
   const settings = defaultSettings('tcc', 'Meu trabalho');
@@ -70,6 +73,8 @@ const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   fetchMock.mockReset();
   useLastPdfStore.getState().reset();
+  resetAssistantStatus();
+  clearAssistantChats();
 });
 
 afterEach(() => {
@@ -315,5 +320,121 @@ describe('GeneratePdfDialog', () => {
 
     expect(await screen.findByText('Falhou.')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+});
+
+describe('GeneratePdfDialog com detalhes do erro', () => {
+  const excerpt = '…efetiva de aproximadamente 1,0 min⁻¹, inferida da curva…';
+  const failedJob: CompileJob = {
+    ...job(
+      'error',
+      `O caractere "⁻" (U+207B, sinal de menos sobrescrito) não pôde ser representado no PDF no capítulo "Metodologia". Trecho: "${excerpt}". Substitua-o por um caractere comum e tente novamente.`,
+    ),
+    logAvailable: true,
+    details: {
+      location: {
+        area: 'chapter',
+        chapter: 'Metodologia',
+        chapterId: 'cap-met',
+        section: 'Investigação de formulações',
+        excerpt,
+        search: '⁻',
+      },
+      character: { char: '⁻', codePoint: 'U+207B', name: 'sinal de menos sobrescrito', invisible: false },
+      occurrences: [
+        {
+          area: 'chapter',
+          chapter: 'Metodologia',
+          chapterId: 'cap-met',
+          section: 'Investigação de formulações',
+          excerpt,
+          search: '⁻',
+        },
+        {
+          area: 'chapter',
+          chapter: 'Metodologia',
+          chapterId: 'cap-met',
+          section: null,
+          excerpt: '…erro médio de 0,277 min⁻¹.',
+          search: '⁻',
+        },
+      ],
+      latexError: '! LaTeX Error: Unicode character ⁻ (U+207B)\nl.4233 aproximadamente 1,0 min⁻',
+    },
+  };
+
+  function mockFailure(assistantEnabled: boolean) {
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === '/api/projects/p1/compile' && init?.method === 'POST') {
+        return jsonResponse({ job: job('queued') }, 202);
+      }
+      if (url === '/api/projects/p1/compile/j1') return jsonResponse({ job: failedJob });
+      if (url === '/api/projects/p1/compile/j1/log') {
+        return new Response('$ pandoc chapters.md\nregistro inteiro do LaTeX', { status: 200 });
+      }
+      if (url.endsWith('/api/assistant/status')) return jsonResponse({ enabled: assistantEnabled });
+      return jsonResponse({});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+  }
+
+  it('mostra onde está o erro, o caractere e as outras ocorrências', async () => {
+    mockFailure(false);
+    renderDialog();
+
+    expect(await screen.findByText('Capítulo "Metodologia" › seção "Investigação de formulações"')).toBeInTheDocument();
+    // O trecho aparece no painel, não repetido na mensagem.
+    expect(screen.getByText(/não pôde ser representado no PDF no capítulo "Metodologia"\. Substitua-o/)).toBeInTheDocument();
+    expect(screen.getAllByText('⁻', { selector: 'mark' }).length).toBeGreaterThan(0);
+    expect(screen.getByText(/sinal de menos sobrescrito/, { selector: '.compile-error__character' })).toBeInTheDocument();
+    expect(screen.getByText('O mesmo caractere aparece em mais 1 lugar')).toBeInTheDocument();
+    // Assistente desligado: sem o botão de ajuda.
+    expect(screen.queryByRole('button', { name: 'Pedir ajuda ao Assistente' })).not.toBeInTheDocument();
+  });
+
+  it('abre o erro do LaTeX e o registro completo', async () => {
+    mockFailure(false);
+    renderDialog();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver erro do LaTeX' }));
+    expect(screen.getByLabelText('Erro do LaTeX')).toHaveTextContent('l.4233 aproximadamente 1,0 min⁻');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registro completo' }));
+    expect(await screen.findByLabelText('Registro completo da compilação')).toHaveTextContent(
+      'registro inteiro do LaTeX',
+    );
+  });
+
+  it('"Mostrar no texto" leva ao capítulo e procura o caractere', async () => {
+    mockFailure(false);
+    const onClose = vi.fn();
+    const navigate = vi.fn();
+    window.addEventListener('acadoc:navigate', navigate);
+    try {
+      renderDialog(buildProject(), onClose);
+      fireEvent.click(await screen.findByRole('button', { name: 'Mostrar no texto' }));
+      expect(navigate).toHaveBeenCalledTimes(1);
+      const event = navigate.mock.calls[0]?.[0] as CustomEvent;
+      expect(event.detail).toEqual({ chapterId: 'cap-met', target: null, find: '⁻' });
+      expect(onClose).toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('acadoc:navigate', navigate);
+    }
+  });
+
+  it('"Pedir ajuda ao Assistente" anexa o capítulo do erro e deixa a mensagem pronta no chat', async () => {
+    mockFailure(true);
+    const onClose = vi.fn();
+    renderDialog(buildProject(), onClose);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Pedir ajuda ao Assistente' }));
+    const session = getChatSession('p1');
+    // Vai junto só o capítulo do erro e o próprio erro do PDF.
+    expect(session.attach).toEqual({ kind: 'chapter', chapterId: 'cap-met' });
+    expect(session.attachCompileError).toBe(true);
+    expect(session.pendingDraft).toContain('A geração do PDF falhou');
+    expect(useUiStore.getState().activePanel).toBe('assistant');
+    expect(onClose).toHaveBeenCalled();
   });
 });

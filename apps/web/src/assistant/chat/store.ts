@@ -5,7 +5,11 @@
  * capítulo não perde as mensagens. Não há persistência no servidor — o
  * protocolo é sem estado e o navegador é quem guarda a conversa.
  */
-import type { AssistantChatMessage, AssistantToolName } from '@acadoc/shared';
+import type {
+  AssistantAttachmentScope,
+  AssistantChatMessage,
+  AssistantToolName,
+} from '@acadoc/shared';
 import { create } from 'zustand';
 
 import type { ChatProposal } from './clientTools';
@@ -39,12 +43,21 @@ export interface ChatSession {
   /** Mensagens como aparecem no painel. */
   items: ChatItem[];
   running: boolean;
+  /** Parte do documento que vai junto de cada pedido (nenhuma por padrão). */
+  attach: AssistantAttachmentScope | null;
+  /** Cada pedido leva também o último erro de geração do PDF. */
+  attachCompileError: boolean;
+  /** Texto a colocar na caixa de mensagem quando o painel abrir. */
+  pendingDraft: string | null;
 }
 
 export const EMPTY_CHAT_SESSION: ChatSession = {
   conversation: [],
   items: [],
   running: false,
+  attach: null,
+  attachCompileError: false,
+  pendingDraft: null,
 };
 
 interface AssistantChatStore {
@@ -86,4 +99,45 @@ let itemCounter = 0;
 export function nextChatItemId(prefix = 'item'): string {
   itemCounter += 1;
   return `${prefix}-${itemCounter}`;
+}
+
+/** Escolhe a parte do documento enviada junto dos pedidos do projeto. */
+export function setChatAttachment(
+  projectId: string,
+  attach: AssistantAttachmentScope | null,
+): void {
+  updateChatSession(projectId, (current) => ({ ...current, attach }));
+}
+
+/** Liga ou desliga o envio do último erro do PDF junto dos pedidos. */
+export function setChatAttachCompileError(projectId: string, attachCompileError: boolean): void {
+  updateChatSession(projectId, (current) =>
+    current.attachCompileError === attachCompileError ? current : { ...current, attachCompileError },
+  );
+}
+
+/**
+ * Prepara o chat para ajudar com um erro: escolhe o que vai junto (por
+ * exemplo, o capítulo do erro e o próprio erro do PDF) e deixa uma mensagem
+ * pronta na caixa de texto, para o usuário completar e enviar.
+ */
+export function prepareChatDraft(
+  projectId: string,
+  draft: string,
+  options: { attach?: AssistantAttachmentScope | null; attachCompileError?: boolean } = {},
+): void {
+  updateChatSession(projectId, (current) => ({
+    ...current,
+    pendingDraft: draft,
+    attach: options.attach !== undefined ? options.attach : current.attach,
+    attachCompileError: options.attachCompileError ?? current.attachCompileError,
+  }));
+}
+
+/** Retira a mensagem pronta (o painel a coloca na caixa de texto). */
+export function takePendingDraft(projectId: string): string | null {
+  const draft = getChatSession(projectId).pendingDraft;
+  if (draft === null) return null;
+  updateChatSession(projectId, (current) => ({ ...current, pendingDraft: null }));
+  return draft;
 }

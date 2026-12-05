@@ -283,7 +283,8 @@ export type AssistantServerToolName =
   | 'listar_siglas'        // {} -> siglas do projeto
   | 'adicionar_sigla'      // { sigla: string; significado: string } -> salva; sigla existente devolve a existente (sem duplicar)
   | 'listar_capitulos'     // {} -> id, título, tipo, incluído no PDF, nº de palavras
-  | 'ler_capitulo';        // { capituloId: string } -> texto simples do capítulo (no máx. 20 000 caracteres), com títulos de seção
+  | 'ler_capitulo'         // { capituloId: string } -> texto simples do capítulo (no máx. 20 000 caracteres), com títulos de seção
+  | 'ver_erro_compilacao'; // {} -> última geração do PDF: situação e, se falhou, mensagem, capítulo, trecho, caractere e registro do LaTeX
 
 /** Ferramentas executadas no navegador, sobre o capítulo aberto no editor. */
 export type AssistantClientToolName =
@@ -324,7 +325,24 @@ export interface AssistantChatContext {
   /** Texto simples ao redor do cursor (até ~1500 caracteres de cada lado). */
   before: string;
   after: string;
+  /** Parte do documento anexada ao pedido, escolhida pelo usuário. */
+  attach?: AssistantAttachmentScope | null;
+  /** Anexa o último erro de compilação (quando a geração mais recente falhou). */
+  attachCompileError?: boolean;
 }
+
+/**
+ * O que vai junto do pedido ao Assistente:
+ * - `document`: o texto de todos os capítulos;
+ * - `chapter`: um capítulo inteiro;
+ * - `section`: uma seção de um capítulo, com as suas subseções. `index` é a
+ *   posição entre os títulos do capítulo (`chapterSections`) e `title` confere
+ *   que é a mesma seção.
+ */
+export type AssistantAttachmentScope =
+  | { kind: 'document' }
+  | { kind: 'chapter'; chapterId: string }
+  | { kind: 'section'; chapterId: string; index: number; title: string };
 
 export interface AssistantChatRequest {
   messages: AssistantChatMessage[];
@@ -347,6 +365,9 @@ export type AssistantChatEvent =
 //        equações mantidas, marca "Rascunho" discreta no rodapé. Mesma fila e mesmas rotas de status/PDF.
 // GET    /api/projects/:id/compile/:jobId      -> 200 { job: CompileJob }
 // GET    /api/projects/:id/compile/:jobId/pdf  -> application/pdf (?download=1 força Content-Disposition attachment)
+// GET    /api/projects/:id/compile/:jobId/log  -> text/plain: registro completo da compilação (comandos e saída do Pandoc/LaTeX);
+//        404 quando o job não tem registro. Um job com erro traz `details` (capítulo, trecho, caractere, erro do LaTeX)
+//        e `logAvailable`.
 
 export interface CompileRequest { mode?: CompileMode }
 

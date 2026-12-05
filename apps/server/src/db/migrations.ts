@@ -257,6 +257,15 @@ const MIGRATIONS: Migration[] = [
       UPDATE compile_jobs SET mode = 'full' WHERE mode NOT IN ('full', 'draft');
     `,
   },
+  {
+    version: 9,
+    name: 'detalhes_do_erro_de_compilacao',
+    sql: `
+      -- JSON com o capítulo, o trecho, o caractere e o erro do LaTeX de uma
+      -- compilação que falhou (CompileErrorDetails); NULL nos demais jobs.
+      ALTER TABLE compile_jobs ADD COLUMN details TEXT;
+    `,
+  },
 ];
 
 /** Versão mais recente conhecida pelo código. */

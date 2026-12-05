@@ -129,13 +129,13 @@ export const CLIENT_TOOL_DEFINITIONS: ChatTool[] = [
     function: {
       name: 'propor_texto',
       description:
-        'Mostra ao usuário uma proposta de texto para o capítulo aberto, com as diferenças em relação ao trecho atual; o texto só é aplicado se o usuário aceitar. Use onde "substituir_selecao" para reescrever a seleção ou "inserir_no_cursor" para texto novo no cursor. Preserve os marcadores ⟦n⟧.',
+        'Mostra ao usuário uma proposta de texto para o capítulo aberto, com as diferenças em relação ao trecho atual; o texto só é aplicado se o usuário aceitar. Use onde "substituir_selecao" para reescrever a seleção ou "inserir_no_cursor" para texto novo no cursor. Preserve os marcadores ⟦n⟧. Fórmulas em linha vão entre cifrões ($\\mathrm{min}^{-1}$) e viram fórmula do editor; não escreva comandos LaTeX nem Markdown fora delas.',
       parameters: {
         type: 'object',
         properties: {
           texto: {
             type: 'string',
-            description: 'Texto proposto, no idioma do documento.',
+            description: 'Texto proposto, no idioma do documento. Fórmulas em linha entre $…$ (LaTeX).',
           },
           explicacao: {
             type: 'string',

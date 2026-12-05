@@ -237,6 +237,68 @@ describe('prompt do chat do Assistente', () => {
     expect(prompt).toContain('Ctrl+Z desfaz');
   });
 
+  it('explica como escrever fórmulas e expoentes para o editor', () => {
+    expect(prompt).toContain('Fórmula em linha: escreva o LaTeX entre cifrões, $…$');
+    expect(prompt).toContain('$\\mathrm{min}^{-1}$');
+    expect(prompt).toContain('NUNCA escreva ^-1, ^{-1} ou _2 soltos no texto');
+    expect(prompt).toContain('ver_erro_compilacao');
+    // Sem anexo, o prompt não traz o documento.
+    expect(prompt).not.toContain('<texto_anexado>\n');
+  });
+
+  const promptWith = (attachment: Parameters<typeof buildChatSystemPrompt>[0]['attachment']) =>
+    buildChatSystemPrompt(
+      {
+        language: 'pt-BR',
+        template: 'dissertacao',
+        documentTitle: 'Dissertação',
+        chapterTitle: 'Introdução',
+        attachment,
+      },
+      { chapterId: 'cap-1', selection: '', placeholders: {}, before: '', after: '' },
+    );
+
+  it('anexa a parte escolhida e o último erro quando o usuário pede', () => {
+    const withDocument = promptWith({
+      description: 'o documento inteiro',
+      document: '=== 1. capítulo "Introdução" (id: cap-1; entra no PDF) ===\nTexto com min⁻¹.',
+      omitted: ['Anexo grande'],
+      truncated: false,
+      compileErrorRequested: true,
+      compileError: { situacao: 'erro', mensagem: 'O caractere "⁻" não pôde ser representado.' },
+    });
+    expect(withDocument).toContain('O usuário anexou a este pedido o documento inteiro.');
+    expect(withDocument).toContain('<texto_anexado>\n');
+    expect(withDocument).toContain('Texto com min⁻¹.');
+    expect(withDocument).toContain('não couberam no anexo (use ler_capitulo): "Anexo grande"');
+    expect(withDocument).toContain('<ultimo_erro_de_compilacao>\n');
+    expect(withDocument).toContain('O caractere \\"⁻\\" não pôde ser representado.');
+  });
+
+  it('anexa só a seção, sem o erro do PDF quando ele não foi pedido', () => {
+    const onlySection = promptWith({
+      description: 'a seção "Membranas" do capítulo "Metodologia"',
+      document: 'Taxa de 1,0 min⁻¹.',
+      omitted: [],
+      truncated: false,
+      compileErrorRequested: false,
+      compileError: null,
+    });
+    expect(onlySection).toContain('anexou a este pedido a seção "Membranas" do capítulo "Metodologia"');
+    expect(onlySection).not.toContain('<ultimo_erro_de_compilacao>\n');
+
+    const onlyError = promptWith({
+      description: null,
+      document: '',
+      omitted: [],
+      truncated: false,
+      compileErrorRequested: true,
+      compileError: null,
+    });
+    expect(onlyError).not.toContain('<texto_anexado>\n');
+    expect(onlyError).toContain('(a última geração do PDF não falhou)');
+  });
+
   it('reserva o aceite do usuário para propor_texto', () => {
     expect(prompt).toContain('É a ÚNICA ferramenta que espera o aceite do usuário');
     expect(prompt).toContain(

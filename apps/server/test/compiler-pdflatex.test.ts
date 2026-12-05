@@ -166,6 +166,21 @@ describe('motor pdflatex', () => {
   }, timeout);
 });
 
+describe('sobrescritos e subscritos Unicode no pdflatex', () => {
+  it.each(['academic.latex', 'artigo-ieee.latex', 'artigo-sbc.latex', 'rascunho.latex'])(
+    '%s mapeia min⁻¹, H₂O e afins no ramo do pdflatex',
+    async (template) => {
+      const source = await readFile(path.join(templatesDir, template), 'utf8');
+      const pdftex = source.slice(source.indexOf('\\ifPDFTeX'), source.indexOf('\\else', source.indexOf('\\ifPDFTeX')));
+      expect(pdftex).toContain('\\DeclareUnicodeCharacter{207B}{\\textsuperscript{\\ensuremath{-}}}');
+      expect(pdftex).toContain('\\DeclareUnicodeCharacter{2082}{\\textsubscript{2}}');
+      for (const code of ['2070', '2074', '2079', '207A', '207F', '2080', '2089', '208B']) {
+        expect(pdftex).toContain(`\\DeclareUnicodeCharacter{${code}}`);
+      }
+    },
+  );
+});
+
 describe('mensagens de erro do pdflatex', () => {
   it('explica um caractere sem representação no motor', () => {
     const message = friendlyCompileError({

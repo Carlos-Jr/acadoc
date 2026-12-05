@@ -15,6 +15,7 @@ import { HttpError, notFoundError, tooManyRequestsError } from '../http/errors.j
 import { parseInput } from '../http/validation.js';
 import { assistantAvailable } from '../assistant/config.js';
 import { AssistantChatService, type ChatDocumentState } from '../assistant/chat.js';
+import { buildDocumentAttachment } from '../assistant/document-attachment.js';
 import { AssistantError } from '../assistant/errors.js';
 import { AssistantRateLimiter } from '../assistant/rate-limit.js';
 import { assistantChatRequestSchema } from '../assistant/schemas.js';
@@ -61,6 +62,16 @@ export function registerAssistantChatRoutes(
       chapterTitle = chapter.title;
     }
 
+    // A parte anexada é conferida antes de contar no limite: uma seção que
+    // não existe mais responde 404 sem gastar a cota.
+    const attachment =
+      body.context.attach || body.context.attachCompileError
+        ? await buildDocumentAttachment(db, project.id, {
+            scope: body.context.attach ?? null,
+            compileError: body.context.attachCompileError,
+          })
+        : null;
+
     const config = settings.getEffective();
     if (!assistantAvailable(config)) {
       throw new HttpError(
@@ -83,6 +94,7 @@ export function registerAssistantChatRoutes(
       template: project.settings.template,
       documentTitle: project.title,
       chapterTitle,
+      attachment,
     };
 
     const stream = openEventStream(reply, request);
@@ -95,8 +107,15 @@ export function registerAssistantChatRoutes(
       });
     } catch (error) {
       if (!(error instanceof AssistantError) || error.kind !== 'aborted') {
-        const message =
-          error instanceof AssistantError
+        // Com o documento anexado, um 400 da API quase sempre é o texto
+        // passando do limite do modelo.
+        const tooLong =
+          Boolean(body.context.attach) &&
+          error instanceof AssistantError &&
+          (error.upstreamStatus === 400 || error.upstreamStatus === 413);
+        const message = tooLong
+          ? 'O texto anexado é grande demais para o Assistente de uma vez. Escolha uma parte menor em "Enviar junto" (um capítulo ou uma seção) e tente de novo.'
+          : error instanceof AssistantError
             ? error.userMessage
             : 'Não foi possível concluir a solicitação do Assistente. Tente novamente.';
         writeEvent(reply, { error: message });

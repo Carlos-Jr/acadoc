@@ -312,6 +312,54 @@ export interface CompileJob {
   message: string | null;
   createdAt: string;
   finishedAt: string | null;
+  /** Onde e por que a compilação falhou; só em jobs com erro (e nem sempre). */
+  details?: CompileErrorDetails | null;
+  /** Há registro da compilação para consultar em `/compile/:jobId/log`. */
+  logAvailable?: boolean;
+}
+
+/** Parte do documento onde um erro de compilação foi encontrado. */
+export type CompileErrorArea = 'chapter' | 'front' | 'references';
+
+/** Onde um erro de compilação aconteceu no documento. */
+export interface CompileErrorLocation {
+  /**
+   * `chapter`: dentro de um capítulo; `front`: antes do primeiro capítulo
+   * (capa, resumo e demais informações do documento); `references`: na lista
+   * de referências.
+   */
+  area: CompileErrorArea;
+  /** Título do capítulo (no artigo e no rascunho, a seção de primeiro nível). */
+  chapter: string | null;
+  /** Id do capítulo no projeto, quando o título corresponde a um capítulo. */
+  chapterId: string | null;
+  /** Seção mais próxima dentro do capítulo, quando houver. */
+  section: string | null;
+  /** Trecho do texto em volta do erro, em texto simples. */
+  excerpt: string;
+  /** Texto para localizar no editor: o próprio caractere ou as palavras antes do erro. */
+  search: string | null;
+}
+
+/** Caractere que o motor do PDF não conseguiu representar. */
+export interface CompileErrorCharacter {
+  char: string;
+  /** Ex.: `U+207B`. */
+  codePoint: string;
+  /** Nome em português, quando conhecido. */
+  name: string | null;
+  /** Caractere que não aparece na tela (espaço de largura zero, controle…). */
+  invisible: boolean;
+}
+
+/** Detalhes de uma compilação que falhou, para a interface e o Assistente. */
+export interface CompileErrorDetails {
+  location: CompileErrorLocation | null;
+  character: CompileErrorCharacter | null;
+  /** Todas as ocorrências do caractere no documento (limitadas), quando for esse o erro. */
+  occurrences: CompileErrorLocation[];
+  /** O erro como o LaTeX/Pandoc relatou: o trecho do registro, sem os comandos. */
+  latexError: string | null;
 }
 
 // ---------------------------------------------------------------------------

@@ -13,6 +13,7 @@ import {
 } from '../src/assistant/apply';
 import { diffAssistantText } from '../src/assistant/diff';
 import { serializeSelection } from '../src/assistant/serialize';
+import { extractInlineMath, NEW_MATH_MARKER_BASE } from '../src/assistant/tokens';
 
 /** Nós de sigla e nota usados pelo contrato, registrados só neste teste. */
 const Acronym = Node.create({
@@ -537,5 +538,50 @@ describe('aplicação em figuras e continuações', () => {
 
     expect(applied).toBe(true);
     expect(editor.state.doc.textContent).toBe('O resultado foi positivo em todos os casos analisados.');
+  });
+});
+
+describe('fórmulas novas na proposta do Assistente', () => {
+  it('troca $…$ por marcadores e deixa valores em reais como texto', () => {
+    const extracted = extractInlineMath(
+      'Taxa de 1,0 $\\mathrm{min}^{-1}$ e $x^2$, custo de R$ 10,00 e R$ 20,00, sem \\$ escapado e $$bloco$$.',
+    );
+    expect(extracted.text).toBe(
+      `Taxa de 1,0 ⟦${NEW_MATH_MARKER_BASE}⟧ e ⟦${NEW_MATH_MARKER_BASE + 1}⟧, custo de R$ 10,00 e R$ 20,00, sem \\$ escapado e $$bloco$$.`,
+    );
+    expect([...extracted.math.values()]).toEqual(['\\mathrm{min}^{-1}', 'x^2']);
+  });
+
+  it('aplica a fórmula como nó de fórmula, mantendo as fórmulas originais', () => {
+    const editor = makeEditor({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Constante de 1,0 min^-1 com ' },
+            { type: 'mathInline', attrs: { latex: 'k' } },
+            { type: 'text', text: ' fixo.' },
+          ],
+        },
+      ],
+    });
+    const { from } = rangeOf(editor, 'Constante');
+    const to = rangeOf(editor, 'fixo.').to;
+    const serialized = serializeSelection(editor.state.doc, from, to);
+    expect(serialized.text).toBe('Constante de 1,0 min^-1 com ⟦1⟧ fixo.');
+
+    const outcome = applyAssistantText(
+      editor,
+      serialized,
+      'Constante de 1,0 $\\mathrm{min}^{-1}$ com ⟦1⟧ fixo.',
+    );
+    expect(outcome).toEqual({ ok: true });
+
+    const nodes: JSONContent[] = editor.getJSON().content?.[0]?.content ?? [];
+    expect(nodes.map((node) => node.type)).toEqual(['text', 'mathInline', 'text', 'mathInline', 'text']);
+    expect(nodes[1]?.attrs?.latex).toBe('\\mathrm{min}^{-1}');
+    expect(nodes[3]?.attrs?.latex).toBe('k');
+    expect(editor.state.doc.textContent).not.toContain('$');
   });
 });

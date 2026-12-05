@@ -19,6 +19,7 @@ export const ASSISTANT_SERVER_TOOL_NAMES = [
   'adicionar_sigla',
   'listar_capitulos',
   'ler_capitulo',
+  'ver_erro_compilacao',
 ] as const satisfies readonly AssistantServerToolName[];
 
 export const ASSISTANT_CLIENT_TOOL_NAMES = [

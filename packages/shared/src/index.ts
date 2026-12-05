@@ -12,3 +12,4 @@ export * from './style/index.js';
 export * from './check/checkDocument.js';
 export * from './contentSignature.js';
 export * from './latex/latexToDoc.js';
+export * from './sections.js';

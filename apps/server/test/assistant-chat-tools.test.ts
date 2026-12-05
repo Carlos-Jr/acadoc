@@ -1,3 +1,6 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BibEntry, ChapterSummary, Project, User } from '@acadoc/shared';
 
@@ -8,6 +11,8 @@ import {
   searchReferences,
 } from '../src/assistant/tools/references.js';
 import { chapterPlainText } from '../src/assistant/plain-text.js';
+import { buildDocumentAttachment } from '../src/assistant/document-attachment.js';
+import { insertCompileJob, updateCompileJob } from '../src/db/compile-jobs.js';
 import {
   createProject,
   createTestContext,
@@ -581,7 +586,7 @@ describe('executor das ferramentas', () => {
     expect(unknown.summary).toBe('Ferramenta desconhecida.');
   });
 
-  it('expõe as sete ferramentas de servidor com JSON Schema', () => {
+  it('expõe as oito ferramentas de servidor com JSON Schema', () => {
     const executor = createServerToolExecutor();
     expect(executor.definitions.map((tool) => tool.function.name).sort()).toEqual([
       'adicionar_referencia',
@@ -591,6 +596,7 @@ describe('executor das ferramentas', () => {
       'listar_capitulos',
       'listar_referencias',
       'listar_siglas',
+      'ver_erro_compilacao',
     ]);
     for (const tool of executor.definitions) {
       expect(tool.type).toBe('function');
@@ -633,5 +639,187 @@ describe('texto simples do capítulo', () => {
     const { text, truncated } = chapterPlainText(content, 100);
     expect(truncated).toBe(true);
     expect(text.length).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('ver_erro_compilacao e documento anexado', () => {
+  it('informa quando não há compilação e quando a última deu certo', async () => {
+    const fixture = await setup();
+    const executor = createServerToolExecutor();
+
+    const none = await executor.execute('ver_erro_compilacao', '{}', fixture.context);
+    expect(none.ok).toBe(true);
+    expect(none.data).toMatchObject({ situacao: 'sem_compilacao' });
+
+    const job = insertCompileJob(fixture.ctx.db, { projectId: fixture.project.id });
+    updateCompileJob(fixture.ctx.db, job.id, { status: 'success', finishedAt: new Date().toISOString() });
+    const ok = await executor.execute('ver_erro_compilacao', '{}', fixture.context);
+    expect(ok.summary).toBe('A última geração do PDF deu certo.');
+  });
+
+  it('devolve local, caractere, erro do LaTeX e o final do registro da última falha', async () => {
+    const fixture = await setup();
+    const dir = await mkdtemp(path.join(tmpdir(), 'acadoc-erro-'));
+    const logPath = path.join(dir, 'build.log');
+    await writeFile(logPath, `$ pandoc ${dir}/chapters.md\n! LaTeX Error: Unicode character ⁻ (U+207B)\n`, 'utf8');
+
+    const job = insertCompileJob(fixture.ctx.db, { projectId: fixture.project.id });
+    updateCompileJob(fixture.ctx.db, job.id, {
+      status: 'error',
+      message: 'O caractere "⁻" não pôde ser representado no PDF no capítulo "Introdução".',
+      logPath,
+      finishedAt: new Date().toISOString(),
+      details: {
+        location: {
+          area: 'chapter',
+          chapter: 'Introdução',
+          chapterId: fixture.chapters[0]!.id,
+          section: null,
+          excerpt: '…1,0 min⁻¹…',
+          search: '⁻',
+        },
+        character: { char: '⁻', codePoint: 'U+207B', name: 'sinal de menos sobrescrito', invisible: false },
+        occurrences: [],
+        latexError: '! LaTeX Error: Unicode character ⁻ (U+207B)',
+      },
+    });
+
+    const executor = createServerToolExecutor();
+    const result = await executor.execute('ver_erro_compilacao', '{}', fixture.context);
+    expect(result.ok).toBe(true);
+    expect(result.summary).toBe('Última geração do PDF falhou no capítulo "Introdução".');
+    expect(result.data).toMatchObject({
+      situacao: 'erro',
+      local: { capitulo: 'Introdução', capituloId: fixture.chapters[0]!.id, trecho: '…1,0 min⁻¹…' },
+      caractere: { caractere: '⁻', codigo: 'U+207B' },
+      erroLatex: '! LaTeX Error: Unicode character ⁻ (U+207B)',
+    });
+    expect(String(result.data.registro)).toContain('$ pandoc chapters.md');
+    expect(String(result.data.registro)).not.toContain(dir);
+
+    // O anexo do chat pode levar o documento inteiro e o mesmo erro.
+    const attachment = await buildDocumentAttachment(fixture.ctx.db, fixture.project.id, {
+      scope: { kind: 'document' },
+      compileError: true,
+    });
+    expect(attachment.compileError?.situacao).toBe('erro');
+    expect(attachment.description).toBe('o documento inteiro');
+    expect(attachment.document).toContain(`(id: ${fixture.chapters[0]!.id}; entra no PDF)`);
+    expect(attachment.omitted).toEqual([]);
+
+    // Só o erro, sem texto.
+    const onlyError = await buildDocumentAttachment(fixture.ctx.db, fixture.project.id, {
+      compileError: true,
+    });
+    expect(onlyError).toMatchObject({ description: null, document: '', compileErrorRequested: true });
+    expect(onlyError.compileError?.mensagem).toContain('não pôde ser representado');
+
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('com pouco espaço, prioriza o capítulo do erro e lista os que ficaram de fora', async () => {
+    const fixture = await setup();
+    const [first, second] = fixture.chapters;
+    expect(second).toBeDefined();
+    const job = insertCompileJob(fixture.ctx.db, { projectId: fixture.project.id });
+    updateCompileJob(fixture.ctx.db, job.id, {
+      status: 'error',
+      message: 'Falhou.',
+      finishedAt: new Date().toISOString(),
+      details: {
+        location: {
+          area: 'chapter',
+          chapter: second!.title,
+          chapterId: second!.id,
+          section: null,
+          excerpt: 'x',
+          search: null,
+        },
+        character: null,
+        occurrences: [],
+        latexError: null,
+      },
+    });
+
+    const attachment = await buildDocumentAttachment(fixture.ctx.db, fixture.project.id, {
+      scope: { kind: 'document' },
+      compileError: true,
+      limit: 200,
+    });
+    expect(attachment.document).toContain(`"${second!.title}"`);
+    expect(attachment.document).not.toContain(`"${first!.title}" (id:`);
+    expect(attachment.omitted).toContain(first!.title);
+  });
+});
+
+describe('anexo de um capítulo ou de uma seção', () => {
+  const CONTENT = {
+    type: 'doc',
+    content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Abertura do capítulo.' }] },
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Materiais' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Texto de materiais.' }] },
+      { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Membranas' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Taxa de 1,0 min⁻¹.' }] },
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Métodos' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Texto dos métodos.' }] },
+    ],
+  };
+
+  async function withContent() {
+    const fixture = await setup();
+    const chapter = fixture.chapters[0]!;
+    const response = await fixture.ctx.app.inject({
+      method: 'PATCH',
+      url: `/api/projects/${fixture.project.id}/chapters/${chapter.id}`,
+      headers: { cookie: fixture.cookie },
+      payload: { content: CONTENT },
+    });
+    expect(response.statusCode).toBe(200);
+    return { fixture, chapter };
+  }
+
+  it('anexa só a subseção escolhida', async () => {
+    const { fixture, chapter } = await withContent();
+    const attachment = await buildDocumentAttachment(fixture.ctx.db, fixture.project.id, {
+      scope: { kind: 'section', chapterId: chapter.id, index: 1, title: 'Membranas' },
+    });
+    expect(attachment.description).toBe(`a seção "Membranas" do capítulo "${chapter.title}"`);
+    expect(attachment.document).toContain('Taxa de 1,0 min⁻¹.');
+    expect(attachment.document).not.toContain('Texto de materiais.');
+    expect(attachment.document).not.toContain('Texto dos métodos.');
+    expect(attachment.compileErrorRequested).toBe(false);
+    expect(attachment.compileError).toBeNull();
+  });
+
+  it('a seção leva as subseções; o capítulo leva tudo', async () => {
+    const { fixture, chapter } = await withContent();
+    const section = await buildDocumentAttachment(fixture.ctx.db, fixture.project.id, {
+      scope: { kind: 'section', chapterId: chapter.id, index: 0, title: 'Materiais' },
+    });
+    expect(section.document).toContain('Texto de materiais.');
+    expect(section.document).toContain('Taxa de 1,0 min⁻¹.');
+    expect(section.document).not.toContain('Texto dos métodos.');
+
+    const whole = await buildDocumentAttachment(fixture.ctx.db, fixture.project.id, {
+      scope: { kind: 'chapter', chapterId: chapter.id },
+    });
+    expect(whole.description).toBe(`o capítulo "${chapter.title}"`);
+    expect(whole.document).toContain('Abertura do capítulo.');
+    expect(whole.document).toContain('Texto dos métodos.');
+  });
+
+  it('recusa seção ou capítulo que não existe mais', async () => {
+    const { fixture, chapter } = await withContent();
+    await expect(
+      buildDocumentAttachment(fixture.ctx.db, fixture.project.id, {
+        scope: { kind: 'section', chapterId: chapter.id, index: 7, title: 'Seção apagada' },
+      }),
+    ).rejects.toThrow('A seção anexada não existe mais');
+    await expect(
+      buildDocumentAttachment(fixture.ctx.db, fixture.project.id, {
+        scope: { kind: 'chapter', chapterId: 'outro-projeto' },
+      }),
+    ).rejects.toThrow('O capítulo anexado não foi encontrado.');
   });
 });

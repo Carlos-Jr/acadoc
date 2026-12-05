@@ -60,6 +60,38 @@ export function splitParagraphTokens(text: string): FlatToken[] {
   return tokens;
 }
 
+/** Primeiro número dos marcadores criados para as fórmulas novas da sugestão. */
+export const NEW_MATH_MARKER_BASE = 1_000_000;
+
+export interface ExtractedInlineMath {
+  /** Texto com cada fórmula `$…$` trocada por um marcador `⟦n⟧`. */
+  text: string;
+  /** LaTeX de cada marcador criado. */
+  math: Map<number, string>;
+}
+
+/**
+ * Fórmulas em linha escritas pelo modelo como `$…$` (o mesmo formato com que
+ * o capítulo chega a ele) viram marcadores, para entrarem no editor como
+ * fórmula e não como texto com cifrões.
+ *
+ * Segue a regra do Pandoc: o `$` de abertura vem colado no conteúdo, o de
+ * fechamento também e não é seguido de algarismo. Assim "R$ 10,00 e R$ 20,00"
+ * continua texto. `$$…$$` e `\$` também ficam como estão.
+ */
+export function extractInlineMath(text: string): ExtractedInlineMath {
+  const math = new Map<number, string>();
+  let next = NEW_MATH_MARKER_BASE;
+  const pattern = /(?<![\\$])\$(?![\s$])((?:\\.|[^$\\\n])*?[^\s\\])\$(?![\d$])/g;
+  const replaced = text.replace(pattern, (_match, latex: string) => {
+    const id = next;
+    next += 1;
+    math.set(id, latex);
+    return `⟦${id}⟧`;
+  });
+  return { text: replaced, math };
+}
+
 /** Divide a sugestão em parágrafos. Linhas simples continuam no mesmo parágrafo. */
 export function splitParagraphs(text: string): string[] {
   return text

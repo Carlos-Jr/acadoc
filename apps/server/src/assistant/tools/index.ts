@@ -17,6 +17,7 @@ import {
   listAcronymSummaries,
 } from './acronyms.js';
 import { listChapterOverviews, readChapter } from './chapters.js';
+import { readLatestCompileError } from './compile.js';
 import {
   addReferenceByDoi,
   addReferenceFromData,
@@ -396,6 +397,26 @@ export function createServerToolExecutor(
           texto: reading.text,
           truncado: reading.truncated,
         });
+      },
+    }),
+
+    defineTool({
+      name: 'ver_erro_compilacao',
+      description:
+        'Mostra a última geração do PDF do projeto. Se falhou, devolve a mensagem, o capítulo (capituloId), a seção, o trecho do texto onde o LaTeX parou, o caractere problemático (com todas as ocorrências), o erro como o LaTeX relatou e o final do registro da compilação. Use quando o usuário disser que o PDF não é gerado ou pedir ajuda com um erro de compilação; depois leia o capítulo com ler_capitulo e proponha a correção.',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      schema: emptyArgsSchema,
+      run: async (_args, context) => {
+        const reading = await readLatestCompileError(context.db, context.projectId);
+        const summary =
+          reading.situacao === 'erro'
+            ? `Última geração do PDF falhou${reading.local && typeof reading.local.capitulo === 'string' ? ` no capítulo "${reading.local.capitulo}"` : ''}.`
+            : reading.situacao === 'sucesso'
+              ? 'A última geração do PDF deu certo.'
+              : reading.situacao === 'em_andamento'
+                ? 'Há uma geração do PDF em andamento.'
+                : 'O PDF ainda não foi gerado neste projeto.';
+        return success(summary, { ...reading });
       },
     }),
   ];

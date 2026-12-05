@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CompileMode, Project } from '@acadoc/shared';
+import type { CompileJob, CompileMode, Project } from '@acadoc/shared';
 import {
   AlertCircle,
   AlertTriangle,
@@ -14,6 +14,7 @@ import { useCompileJob, useStartCompile } from '../api/hooks';
 import { formatDateTime } from '../lib/format';
 import { rememberPdf } from '../pdf/lastPdfStore';
 import { Button, Dialog } from '../ui';
+import { CompileErrorPanel } from './CompileErrorPanel';
 
 export interface GeneratePdfDialogProps {
   open: boolean;
@@ -23,6 +24,8 @@ export interface GeneratePdfDialogProps {
   mode?: CompileMode;
   /** Abre as configurações na aba de informações acadêmicas. */
   onPreencherAgora?: () => void;
+  /** Revisores veem o erro, mas não vão ao texto nem pedem ajuda ao Assistente. */
+  canWrite?: boolean;
   onClose: () => void;
 }
 
@@ -60,6 +63,17 @@ export const DRAFT_COMPILE_STEPS = [
   'Montando PDF',
 ] as const;
 
+/**
+ * Mensagem do erro sem o trecho do texto, que o painel de detalhes já mostra
+ * com o caractere destacado.
+ */
+export function messageWithoutExcerpt(job: CompileJob): string {
+  const message = job.message ?? '';
+  const excerpt = job.details?.location?.excerpt;
+  if (!excerpt) return message;
+  return message.replace(` Trecho: "${excerpt}".`, '');
+}
+
 /** Título do diálogo conforme o modo. */
 export function compileDialogTitle(mode: CompileMode): string {
   return mode === 'draft' ? 'PDF rápido (rascunho)' : 'Gerar PDF';
@@ -81,6 +95,7 @@ export function GeneratePdfDialog({
   project,
   mode = 'full',
   onPreencherAgora,
+  canWrite = true,
   onClose,
 }: GeneratePdfDialogProps) {
   const startCompile = useStartCompile(projectId);
@@ -169,7 +184,7 @@ export function GeneratePdfDialog({
       open={open}
       onClose={onClose}
       title={compileDialogTitle(mode)}
-      size={succeeded ? 'xl' : 'md'}
+      size={succeeded ? 'xl' : failed && job?.details ? 'lg' : 'md'}
       className="compile-dialog"
       footer={
         <>
@@ -289,10 +304,20 @@ export function GeneratePdfDialog({
           <div>
             <p>Não foi possível gerar o PDF.</p>
             <p className="compile-state__message">
-              {job?.message || 'Revise as configurações do documento e tente novamente.'}
+              {(job ? messageWithoutExcerpt(job) : '') ||
+                'Revise as configurações do documento e tente novamente.'}
             </p>
           </div>
         </div>
+      ) : null}
+
+      {failed && !startError && !queryFailed && job && (job.details || job.logAvailable) ? (
+        <CompileErrorPanel
+          projectId={projectId}
+          job={job}
+          canWrite={canWrite}
+          onClose={onClose}
+        />
       ) : null}
 
       {succeeded && job ? (

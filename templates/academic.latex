@@ -125,6 +125,36 @@ oneside
   \DeclareUnicodeCharacter{2011}{-}
   \DeclareUnicodeCharacter{00AB}{\guillemotleft}
   \DeclareUnicodeCharacter{00BB}{\guillemotright}
+  % Sobrescritos e subscritos Unicode (ex.: min⁻¹, H₂O, m³ já vem do inputenc).
+  \DeclareUnicodeCharacter{2070}{\textsuperscript{0}}
+  \DeclareUnicodeCharacter{2071}{\textsuperscript{i}}
+  \DeclareUnicodeCharacter{2074}{\textsuperscript{4}}
+  \DeclareUnicodeCharacter{2075}{\textsuperscript{5}}
+  \DeclareUnicodeCharacter{2076}{\textsuperscript{6}}
+  \DeclareUnicodeCharacter{2077}{\textsuperscript{7}}
+  \DeclareUnicodeCharacter{2078}{\textsuperscript{8}}
+  \DeclareUnicodeCharacter{2079}{\textsuperscript{9}}
+  \DeclareUnicodeCharacter{207A}{\textsuperscript{+}}
+  \DeclareUnicodeCharacter{207B}{\textsuperscript{\ensuremath{-}}}
+  \DeclareUnicodeCharacter{207C}{\textsuperscript{=}}
+  \DeclareUnicodeCharacter{207D}{\textsuperscript{(}}
+  \DeclareUnicodeCharacter{207E}{\textsuperscript{)}}
+  \DeclareUnicodeCharacter{207F}{\textsuperscript{n}}
+  \DeclareUnicodeCharacter{2080}{\textsubscript{0}}
+  \DeclareUnicodeCharacter{2081}{\textsubscript{1}}
+  \DeclareUnicodeCharacter{2082}{\textsubscript{2}}
+  \DeclareUnicodeCharacter{2083}{\textsubscript{3}}
+  \DeclareUnicodeCharacter{2084}{\textsubscript{4}}
+  \DeclareUnicodeCharacter{2085}{\textsubscript{5}}
+  \DeclareUnicodeCharacter{2086}{\textsubscript{6}}
+  \DeclareUnicodeCharacter{2087}{\textsubscript{7}}
+  \DeclareUnicodeCharacter{2088}{\textsubscript{8}}
+  \DeclareUnicodeCharacter{2089}{\textsubscript{9}}
+  \DeclareUnicodeCharacter{208A}{\textsubscript{+}}
+  \DeclareUnicodeCharacter{208B}{\textsubscript{\ensuremath{-}}}
+  \DeclareUnicodeCharacter{208C}{\textsubscript{=}}
+  \DeclareUnicodeCharacter{208D}{\textsubscript{(}}
+  \DeclareUnicodeCharacter{208E}{\textsubscript{)}}
 \else
   % xelatex e lualatex: fontes OpenType Latin Modern.
   \usepackage{fontspec}

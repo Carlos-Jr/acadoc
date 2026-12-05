@@ -176,8 +176,16 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
   (`fontspec`/`unicode-math`) para XeLaTeX e LuaTeX. Mesmo esquema do template do Pandoc.
 - No pdflatex, caracteres Unicode comuns em texto acadêmico são mapeados com
   `\DeclareUnicodeCharacter`: aspas curvas, travessões, reticências, ≤ ≥ ≠ ± × ° µ → ← ∞,
-  letras gregas e afins. Um caractere sem representação vira uma mensagem amigável, nunca o
-  erro cru do LaTeX.
+  letras gregas, sobrescritos e subscritos (min⁻¹, H₂O) e afins. Um caractere sem
+  representação vira uma mensagem amigável, nunca o erro cru do LaTeX.
+- Erros de compilação (`compiler/errors.ts`): além da mensagem, o job com erro guarda
+  `details` (coluna JSON): capítulo e seção, trecho do texto em volta do erro, o caractere
+  problemático com todas as ocorrências e o trecho do erro do LaTeX. O ponto do erro é achado
+  pelo texto do contexto `l.NNN` (ou pelo próprio caractere) no `.tex`, porque a numeração do
+  TeX pode diferir em algumas linhas do `.tex` salvo. `GET /compile/:jobId/log` devolve o
+  registro completo, com os caminhos internos encurtados. No diálogo do PDF: "Mostrar no
+  texto" (abre o capítulo com o Localizar no trecho), erro do LaTeX, registro completo,
+  "Copiar erro" e "Pedir ajuda ao Assistente".
 - Motor: `pdflatex` na imagem Docker (TeX Live do apt), também o padrão em produção quando
   `PDF_ENGINE` não é definido; `tectonic` no desenvolvimento local; `xelatex` continua aceito
   e usa o mesmo TeX Live.
@@ -235,9 +243,20 @@ Labels usam o prefixo do tipo e apenas `[a-z0-9-]` (ex.: `fig-arquitetura`).
 - Ferramentas de SERVIDOR executadas no laço: `buscar_referencias` (Crossref, timeout de 10 s, sem
   dados do usuário), `adicionar_referencia` (DOI pela mesma consulta da rota `/bib/doi`; DOI já
   existente devolve a entrada, sem duplicar), `listar_referencias`, `listar_siglas`,
-  `adicionar_sigla` (mesma validação/unicidade da rota REST), `listar_capitulos` e `ler_capitulo`
-  (texto simples do JSON TipTap, até 20 000 caracteres). Argumentos inválidos voltam ao modelo como
+  `adicionar_sigla` (mesma validação/unicidade da rota REST), `listar_capitulos`, `ler_capitulo`
+  (texto simples do JSON TipTap, até 20 000 caracteres) e `ver_erro_compilacao` (última geração do
+  PDF com os detalhes do erro e o final do registro). Argumentos inválidos voltam ao modelo como
   resultado `ok: false`, nunca como erro HTTP.
+- O prompt do chat traz sempre as regras de formatação do Acadoc (fórmula em linha como `$…$`,
+  expoentes de unidades em fórmula, nada de LaTeX ou Markdown cru no texto). Na proposta, cada
+  `$…$` novo vira nó `mathInline` ao aplicar (`extractInlineMath` em `assistant/tokens.ts`).
+- "Enviar junto" no painel: o usuário escolhe o que vai com cada pedido em `context.attach` —
+  nada (padrão), o documento inteiro (até 250 000 caracteres; o capítulo do erro tem
+  prioridade), um capítulo ou uma seção com as subseções (`chapterSections`/`sectionContent`
+  em `packages/shared/src/sections.ts`, identificada pela posição e conferida pelo título).
+  `context.attachCompileError` anexa à parte o último erro de compilação. Uma seção que não
+  existe mais responde 404 antes de contar no limite por hora. "Pedir ajuda ao Assistente" no
+  erro do PDF escolhe o capítulo do erro e o próprio erro.
 - Ferramentas de CLIENTE (`inserir_citacao`, `marcar_sigla`, `propor_texto`, `verificar_documento`)
   agem no capítulo aberto; ao primeiro lote com uma delas o servidor encerra o stream com
   `clientTools` + `messages`, e o navegador executa e reenvia a conversa. `inserir_citacao` e

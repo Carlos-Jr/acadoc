@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type {
   Acronym,
+  AssistantChatContext,
   AssistantChatEvent,
   AssistantChatMessage,
   AssistantToolCall,
@@ -31,6 +32,7 @@ import {
   updateChatSession,
   useAssistantChatStore,
   type ChatItem,
+  type ChatSession,
 } from './store';
 import { TOOL_RUNNING_LABEL } from './tools';
 
@@ -52,6 +54,17 @@ export interface UseAssistantChatResult {
   stop: () => void;
   retry: () => Promise<void>;
   decideProposal: (itemId: string, decision: 'apply' | 'discard') => Promise<void>;
+}
+
+function withAttachment(
+  context: AssistantChatContext,
+  session: Pick<ChatSession, 'attach' | 'attachCompileError'>,
+): AssistantChatContext {
+  return {
+    ...context,
+    ...(session.attach ? { attach: session.attach } : {}),
+    ...(session.attachCompileError ? { attachCompileError: true } : {}),
+  };
 }
 
 export function useAssistantChat(options: UseAssistantChatOptions): UseAssistantChatResult {
@@ -181,7 +194,9 @@ export function useAssistantChat(options: UseAssistantChatOptions): UseAssistant
         };
 
         return {
-          context: captured.context,
+          // O servidor junta ao pedido a parte do documento escolhida pelo
+          // usuário e, se pedido, o último erro de geração do PDF.
+          context: withAttachment(captured.context, getChatSession(projectId)),
           executeClientTools: async (calls: AssistantToolCall[]) => {
             const toolMessages: AssistantChatMessage[] = [];
             const proposals: ChatProposal[] = [];

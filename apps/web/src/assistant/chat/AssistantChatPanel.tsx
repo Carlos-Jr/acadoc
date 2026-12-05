@@ -15,6 +15,7 @@ import {
   BookOpen,
   Check,
   FileText,
+  FileWarning,
   Highlighter,
   Info,
   ListChecks,
@@ -36,7 +37,13 @@ import { Button, Spinner } from '../../ui';
 import type { AssistantDiffPart } from '../diff';
 import type { ChatProposal } from './clientTools';
 import { AssistantText } from './format';
-import type { ChatItem } from './store';
+import { AttachmentPicker } from './AttachmentPicker';
+import {
+  EMPTY_CHAT_SESSION,
+  takePendingDraft,
+  useAssistantChatStore,
+  type ChatItem,
+} from './store';
 import { TOOL_LABEL } from './tools';
 import type { UseAssistantChatOptions } from './useAssistantChat';
 import { useAssistantChat } from './useAssistantChat';
@@ -70,6 +77,7 @@ const TOOL_ICON = {
   adicionar_sigla: Plus,
   listar_capitulos: ListTree,
   ler_capitulo: FileText,
+  ver_erro_compilacao: FileWarning,
   inserir_citacao: Quote,
   marcar_sigla: Highlighter,
   propor_texto: PenLine,
@@ -251,6 +259,24 @@ export function AssistantChatPanel({
   const [draft, setDraft] = useState('');
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const pendingDraft = useAssistantChatStore(
+    (state) => (state.sessions[projectId] ?? EMPTY_CHAT_SESSION).pendingDraft,
+  );
+
+  // Mensagem pronta vinda de fora (ex.: "Pedir ajuda ao Assistente" no erro do
+  // PDF): vai para a caixa de texto, para o usuário completar e enviar.
+  useEffect(() => {
+    if (pendingDraft === null) return;
+    const text = takePendingDraft(projectId);
+    if (text === null) return;
+    setDraft(text);
+    window.setTimeout(() => {
+      const element = textareaRef.current;
+      if (!element) return;
+      element.focus();
+      element.setSelectionRange(element.value.length, element.value.length);
+    }, 0);
+  }, [pendingDraft, projectId]);
   const pendingProposal = chat.items.some(
     (item) => item.kind === 'proposal' && item.decision === 'pending',
   );
@@ -391,6 +417,7 @@ export function AssistantChatPanel({
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
         />
+        <AttachmentPicker projectId={projectId} />
         <div className="assistant-chat__composer-actions">
           <span className="assistant-chat__shortcut">
             {pendingProposal

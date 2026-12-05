@@ -346,6 +346,26 @@ export const compileApi = {
     request<{ job: CompileJob }>(
       `/projects/${encode(projectId)}/compile/${encode(jobId)}`,
     ),
+  /** Registro completo da compilação (texto). */
+  log: async (projectId: string, jobId: string): Promise<string> => {
+    let response: Response;
+    try {
+      response = await fetch(
+        `${API_BASE}/projects/${encode(projectId)}/compile/${encode(jobId)}/log`,
+        { credentials: 'include', headers: { Accept: 'text/plain' } },
+      );
+    } catch {
+      throw new ApiError(0, 'network_error', 'Sem conexão com o servidor.');
+    }
+    if (!response.ok) {
+      throw new ApiError(
+        response.status,
+        'log_unavailable',
+        'O registro desta compilação não está disponível.',
+      );
+    }
+    return response.text();
+  },
 };
 
 export function pdfUrl(projectId: string, jobId: string, download = false): string {

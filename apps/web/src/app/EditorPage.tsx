@@ -17,6 +17,7 @@ import { GeneratePdfDialog } from '../dialogs/GeneratePdfDialog';
 import { SettingsDialog } from '../dialogs/SettingsDialog';
 import { ShareDialog } from '../dialogs/ShareDialog';
 import { ChapterEditor, type ChapterEditorHandle } from '../editor/ChapterEditor';
+import { useEditorMenu } from '../editor/menus/editorMenuStore';
 import { ProjectIndexSync } from '../editor/ProjectIndexSync';
 import type { SaveState } from '../editor/useChapterAutosave';
 import { useProjectData } from '../editor/projectStore';
@@ -92,6 +93,8 @@ export function EditorPage() {
   const [pendingTarget, setPendingTarget] = useState<{
     chapterId: string;
     target: string | null;
+    /** Texto a procurar com o Localizar quando o capítulo abrir. */
+    find?: string | null;
   } | null>(null);
   const chapterRef = useRef<ChapterEditorHandle | null>(null);
 
@@ -249,11 +252,11 @@ export function EditorPage() {
   useEffect(() => {
     const onNavigate = (event: Event) => {
       const detail = (
-        event as CustomEvent<{ chapterId?: string; target?: string | null }>
+        event as CustomEvent<{ chapterId?: string; target?: string | null; find?: string | null }>
       ).detail;
       if (!detail?.chapterId) return;
       const chapterId = detail.chapterId;
-      setPendingTarget({ chapterId, target: detail.target ?? null });
+      setPendingTarget({ chapterId, target: detail.target ?? null, find: detail.find ?? null });
       void handleSelectChapter(chapterId);
     };
     const onOpenSettings = (event: Event) => {
@@ -281,8 +284,15 @@ export function EditorPage() {
     if (chapterQuery.data?.id !== pendingTarget.chapterId) return;
 
     const target = pendingTarget.target;
+    const find = pendingTarget.find;
     const timer = window.setTimeout(() => {
       if (target) requestScrollTo({ label: target });
+      if (find) {
+        // Abre o Localizar já com o texto e vai à primeira ocorrência.
+        useEditorMenu.getState().setFindMode('find');
+        editor.commands.setFindQuery({ query: find });
+        editor.commands.findNext();
+      }
       setPendingTarget(null);
     }, 80);
     return () => window.clearTimeout(timer);
@@ -490,6 +500,7 @@ export function EditorPage() {
         projectId={project.id}
         project={project}
         mode={pdfMode}
+        canWrite={canWrite}
         onPreencherAgora={() => {
           setPdfOpen(false);
           openSettings('informacoes');

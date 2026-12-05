@@ -25,6 +25,7 @@ import { HttpError, notFoundError, validationError } from '../http/errors.js';
 import { imageFilePath } from '../storage/image-files.js';
 import { slugify } from '../utils/slug.js';
 import { compileProject } from '../compiler/index.js';
+import { readCompileLog } from '../compiler/log.js';
 import type { CompileInput, CompilerConfig } from '../compiler/types.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
 
@@ -124,6 +125,7 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
           status: 'error',
           message: result.message || GENERIC_COMPILE_ERROR,
           logPath: result.logPath,
+          details: result.details ?? null,
           finishedAt: new Date().toISOString(),
         });
       }
@@ -175,6 +177,26 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
     const job = findCompileJob(db, project.id, jobId);
     if (!job) throw notFoundError('Compilação não encontrada.');
     return { job: toCompileJob(job) };
+  });
+
+  // Registro completo da compilação (comandos e saída do Pandoc/LaTeX), para
+  // quem precisa ver o erro inteiro ou entregá-lo a alguém que ajude.
+  app.get('/api/projects/:id/compile/:jobId/log', authenticated, async (request, reply) => {
+    const user = currentUser(request);
+    const { id, jobId } = request.params as { id: string; jobId: string };
+    const { project } = loadProjectForUser(db, id, user);
+
+    const job = findCompileJob(db, project.id, jobId);
+    if (!job) throw notFoundError('Compilação não encontrada.');
+    const log = job.logPath
+      ? await readCompileLog(job.logPath, { templatesDir: config.templatesDir })
+      : null;
+    if (log === null) throw notFoundError('O registro desta compilação não está disponível.');
+
+    reply
+      .header('Content-Type', 'text/plain; charset=utf-8')
+      .header('Cache-Control', 'private, no-store');
+    return reply.send(log);
   });
 
   app.get('/api/projects/:id/compile/:jobId/pdf', authenticated, async (request, reply) => {

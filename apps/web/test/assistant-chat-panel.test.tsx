@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,7 +13,7 @@ import type {
 } from '@acadoc/shared';
 import { EditorHarness } from './editorHarness';
 import { AssistantChatPanel } from '../src/assistant/chat/AssistantChatPanel';
-import { useAssistantChatStore } from '../src/assistant/chat/store';
+import { prepareChatDraft, useAssistantChatStore } from '../src/assistant/chat/store';
 import type { streamAssistantChat } from '../src/assistant/chat/stream';
 
 const BIB: BibEntry[] = [
@@ -376,5 +376,103 @@ describe('painel de chat do Assistente', () => {
 
     expect(await screen.findByText('Geração interrompida.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeInTheDocument();
+  });
+});
+
+describe('"Enviar junto" no pedido', () => {
+  const CHAPTER_CONTENT = {
+    type: 'doc',
+    content: [
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Materiais' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Texto.' }] },
+      { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Membranas' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: '1,0 min⁻¹.' }] },
+    ],
+  };
+
+  beforeEach(() => {
+    useAssistantChatStore.setState({ sessions: {} });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const json = (body: unknown) =>
+          new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+        if (/\/chapters$/.test(url)) {
+          return json({
+            chapters: [
+              { id: 'cap-1', projectId: 'p', title: 'Metodologia', kind: 'chapter', included: true, position: 0 },
+            ],
+          });
+        }
+        if (/\/chapters\/cap-1$/.test(url)) {
+          return json({
+            chapter: {
+              id: 'cap-1',
+              projectId: 'p',
+              title: 'Metodologia',
+              kind: 'chapter',
+              included: true,
+              position: 0,
+              content: CHAPTER_CONTENT,
+            },
+          });
+        }
+        return json({});
+      }),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('nada vai junto por padrão; a subseção escolhida vai no pedido', async () => {
+    const streamImpl = vi.fn(async (_projectId: string, request: AssistantChatRequest) => ({
+      status: 'done' as const,
+      messages: request.messages,
+    }));
+    renderPanel('proj-anexo', streamImpl as unknown as typeof streamAssistantChat);
+
+    await ask('Primeira pergunta');
+    await waitFor(() => expect(streamImpl).toHaveBeenCalledTimes(1));
+    expect(streamImpl.mock.calls[0]?.[1].context.attach).toBeUndefined();
+    expect(streamImpl.mock.calls[0]?.[1].context.attachCompileError).toBeUndefined();
+
+    const user = userEvent.setup();
+    const select = screen.getByRole('combobox', { name: /Enviar junto/ });
+    // As seções do capítulo aparecem como opções, a subseção recuada.
+    const option = await screen.findByRole('option', { name: /Membranas/ });
+    expect(option.textContent).toBe('    Membranas');
+    await user.selectOptions(select, option);
+    await user.click(screen.getByRole('checkbox', { name: 'Último erro do PDF' }));
+
+    await ask('Como escrevo esse expoente?');
+    await waitFor(() => expect(streamImpl).toHaveBeenCalledTimes(2));
+    expect(streamImpl.mock.calls[1]?.[1].context.attach).toEqual({
+      kind: 'section',
+      chapterId: 'cap-1',
+      index: 1,
+      title: 'Membranas',
+    });
+    expect(streamImpl.mock.calls[1]?.[1].context.attachCompileError).toBe(true);
+  });
+
+  it('coloca a mensagem pronta na caixa de texto, com o capítulo do erro já escolhido', async () => {
+    const streamImpl = vi.fn();
+    prepareChatDraft('proj-rascunho', 'A geração do PDF falhou. ', {
+      attach: { kind: 'chapter', chapterId: 'cap-1' },
+      attachCompileError: true,
+    });
+    renderPanel('proj-rascunho', streamImpl as unknown as typeof streamAssistantChat);
+
+    const input = await screen.findByLabelText('Mensagem para o Assistente');
+    await waitFor(() => expect(input).toHaveValue('A geração do PDF falhou. '));
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Enviar junto/ })).toHaveValue('chapter:cap-1'),
+    );
+    expect(screen.getByRole('checkbox', { name: 'Último erro do PDF' })).toBeChecked();
+    // A mensagem não é enviada sozinha: o usuário completa e envia.
+    expect(streamImpl).not.toHaveBeenCalled();
   });
 });

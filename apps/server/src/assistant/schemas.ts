@@ -186,6 +186,26 @@ export const assistantChatContextSchema = z.object({
   after: z
     .string({ message: 'O contexto seguinte deve ser um texto.' })
     .max(CHAT_MAX_CONTEXT, `O contexto seguinte deve ter no máximo ${CHAT_MAX_CONTEXT} caracteres.`),
+  attach: z
+    .discriminatedUnion(
+      'kind',
+      [
+        z.object({ kind: z.literal('document') }),
+        z.object({ kind: z.literal('chapter'), chapterId: z.string().trim().min(1).max(200) }),
+        z.object({
+          kind: z.literal('section'),
+          chapterId: z.string().trim().min(1).max(200),
+          index: z.number().int().min(0).max(10_000),
+          title: z.string().max(500),
+        }),
+      ],
+      { message: 'A parte do documento anexada é inválida.' },
+    )
+    .nullable()
+    .optional(),
+  attachCompileError: z
+    .boolean({ message: 'A opção de anexar o erro do PDF é inválida.' })
+    .optional(),
 });
 
 export const assistantChatRequestSchema = z

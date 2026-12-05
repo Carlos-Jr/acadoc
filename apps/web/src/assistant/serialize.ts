@@ -10,6 +10,7 @@
 import type { Mark, Node as PMNode, Schema } from '@tiptap/pm/model';
 import {
   diffSequences,
+  extractInlineMath,
   splitParagraphTokens,
   splitParagraphs,
   splitTextRuns,
@@ -320,7 +321,9 @@ export function buildSuggestionParagraphs(
   schema: Schema,
 ): PMNode[][] {
   const original = flattenOriginalTokens(serialized);
-  const suggested = flattenSuggestedTokens(suggestion);
+  // Fórmulas novas (`$…$`) entram como nós de fórmula, não como texto.
+  const extracted = extractInlineMath(suggestion);
+  const suggested = flattenSuggestedTokens(extracted.text);
   const steps = diffSequences(
     original.map((item) => item.key),
     suggested.map((token) => tokenKey(token)),
@@ -345,8 +348,14 @@ export function buildSuggestionParagraphs(
 
     if (token.kind === 'marker') {
       const node = serialized.markerNodes.get(token.id);
+      const latex = extracted.math.get(token.id);
+      const mathType = schema.nodes.mathInline;
       if (node) {
         current.push(node);
+      } else if (latex !== undefined && mathType) {
+        current.push(mathType.create({ latex }));
+      } else if (latex !== undefined) {
+        current.push(schema.text(`$${latex}$`));
       } else {
         current.push(schema.text(markerText(token.id)));
       }

@@ -12,7 +12,7 @@ import {
 import type { PdfEngine } from '../config.js';
 import { bibToCslJson } from './bibliography.js';
 import { buildDocumentMarkdown, countContentKinds } from './chapters.js';
-import { friendlyCompileError } from './errors.js';
+import { describeCompileError, type CompileErrorReport } from './errors.js';
 import { highlightStyleValue, themeNeedsFile } from './highlight.js';
 import { prepareImages } from './images.js';
 import { buildMetadata, metadataToYaml } from './metadata.js';
@@ -70,6 +70,7 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
       ok: false,
       message: 'Não foi possível preparar o diretório de compilação. Tente novamente.',
       logPath: null,
+      details: null,
     };
   }
 
@@ -81,10 +82,12 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     }
   };
 
-  const fail = async (message: string): Promise<CompileResult> => {
+  const fail = async (failure: string | CompileErrorReport): Promise<CompileResult> => {
+    const { message, details } =
+      typeof failure === 'string' ? { message: failure, details: null } : failure;
     log += `\n${message}\n`;
     await flushLog();
-    return { ok: false, message, logPath };
+    return { ok: false, message, logPath, details };
   };
 
   try {
@@ -217,7 +220,7 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
       await flushLog();
 
       if (!texOutcome.ok) {
-        return await fail(friendlyCompileError({
+        return await fail(describeCompileError({
           log: combinedOutput(texOutcome),
           timedOut: texOutcome.timedOut,
           spawnFailed: texOutcome.spawnFailed,
@@ -250,13 +253,14 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
         await flushLog();
       }
 
-      return await fail(friendlyCompileError({
+      return await fail(describeCompileError({
         log: combinedOutput(pdfOutcome),
         timedOut: pdfOutcome.timedOut,
         spawnFailed: pdfOutcome.spawnFailed,
         tool: 'pandoc',
         stage: 'pdf',
         tex: await readTextIfExists(texPath),
+        chapters: chapters.map((chapter) => ({ id: chapter.id, title: chapter.title })),
       }));
     }
 
@@ -279,6 +283,7 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
       ok: false,
       message: 'Não foi possível preparar a compilação do documento. Tente novamente.',
       logPath,
+      details: null,
     };
   }
 }

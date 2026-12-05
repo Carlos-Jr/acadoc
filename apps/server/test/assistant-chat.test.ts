@@ -546,6 +546,61 @@ describe('POST /api/projects/:id/assistant/chat', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('envia ao modelo só a seção escolhida em "Enviar junto"', async () => {
+    const { ctx, cookie } = await setupChat();
+    const { project, chapter } = await createProjectWithChapter(ctx, cookie);
+    const saved = await ctx.app.inject({
+      method: 'PATCH',
+      url: `/api/projects/${project.id}/chapters/${chapter.id}`,
+      headers: { cookie },
+      payload: {
+        content: {
+          type: 'doc',
+          content: [
+            { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Materiais' }] },
+            { type: 'paragraph', content: [{ type: 'text', text: 'Texto de materiais.' }] },
+            { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Métodos' }] },
+            { type: 'paragraph', content: [{ type: 'text', text: 'Taxa de 1,0 min^-1.' }] },
+          ],
+        },
+      },
+    });
+    expect(saved.statusCode).toBe(200);
+
+    const calls = stubNetwork({ model: [textResponse('Vamos corrigir.')] });
+    const response = await postChat(
+      ctx,
+      cookie,
+      project.id,
+      chatBody(chapter.id, [userMessage('Como escrevo esse expoente?')], {
+        attach: { kind: 'section', chapterId: chapter.id, index: 1, title: 'Métodos' },
+      }),
+    );
+    expect(response.statusCode).toBe(200);
+
+    const system = String((calls[0]!.body.messages as Array<{ content: string }>)[0]!.content);
+    expect(system).toContain('anexou a este pedido a seção "Métodos"');
+    expect(system).toContain('Taxa de 1,0 min^-1.');
+    expect(system).not.toContain('Texto de materiais.');
+    expect(system).not.toContain('<ultimo_erro_de_compilacao>\n');
+  });
+
+  it('recusa uma seção anexada que não existe mais', async () => {
+    const { ctx, cookie } = await setupChat();
+    const { project, chapter } = await createProjectWithChapter(ctx, cookie);
+    stubNetwork({ model: [textResponse('Não deveria chegar aqui.')] });
+    const response = await postChat(
+      ctx,
+      cookie,
+      project.id,
+      chatBody(chapter.id, [userMessage('Oi.')], {
+        attach: { kind: 'section', chapterId: chapter.id, index: 40, title: 'Inexistente' },
+      }),
+    );
+    expect(response.statusCode).toBe(404);
+    expect(response.json().message).toContain('A seção anexada não existe mais');
+  });
+
   it('aceita a conversa devolvida com o resultado da ferramenta de cliente', async () => {
     const { ctx, cookie } = await setupChat();
     const { project, chapter } = await createProjectWithChapter(ctx, cookie);

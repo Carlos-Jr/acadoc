@@ -280,6 +280,89 @@ describe('compilação', () => {
     expect(pdf.json()).toMatchObject({ error: 'not_ready' });
   });
 
+  it('guarda os detalhes do erro e serve o registro completo sem os caminhos internos', async () => {
+    const { cookie } = await login(context.app);
+    const project = await createProject(context.app, cookie);
+
+    compileMock.mockImplementation(async (input: CompileInput): Promise<CompileResult> => {
+      await mkdir(input.workDir, { recursive: true });
+      const logPath = path.join(input.workDir, 'build.log');
+      await writeFile(
+        logPath,
+        `$ pandoc ${input.workDir}/chapters.md --output ${input.workDir}/build.pdf\n` +
+          '! LaTeX Error: Unicode character ⁻ (U+207B)\n',
+        'utf8',
+      );
+      return {
+        ok: false,
+        message: 'O caractere "⁻" não pôde ser representado no PDF.',
+        logPath,
+        details: {
+          location: {
+            area: 'chapter',
+            chapter: 'Metodologia',
+            chapterId: 'cap-1',
+            section: null,
+            excerpt: '1,0 min⁻¹',
+            search: '⁻',
+          },
+          character: { char: '⁻', codePoint: 'U+207B', name: 'sinal de menos sobrescrito', invisible: false },
+          occurrences: [],
+          latexError: '! LaTeX Error: Unicode character ⁻ (U+207B)',
+        },
+      };
+    });
+
+    const started = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/compile`,
+      headers: { cookie },
+    });
+    const jobId = started.json<{ job: CompileJob }>().job.id;
+
+    const job = await waitForJob(context, cookie, project.id, jobId);
+    expect(job.status).toBe('error');
+    expect(job.logAvailable).toBe(true);
+    expect(job.details?.location?.chapter).toBe('Metodologia');
+    expect(job.details?.character?.codePoint).toBe('U+207B');
+    expect(job.details?.latexError).toContain('Unicode character');
+
+    const log = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/compile/${jobId}/log`,
+      headers: { cookie },
+    });
+    expect(log.statusCode).toBe(200);
+    expect(log.headers['content-type']).toContain('text/plain');
+    expect(log.body).toContain('Unicode character ⁻');
+    expect(log.body).toContain('$ pandoc chapters.md --output build.pdf');
+    expect(log.body).not.toContain(project.id);
+  });
+
+  it('responde 404 ao registro de um job sem registro', async () => {
+    const { cookie } = await login(context.app);
+    const project = await createProject(context.app, cookie);
+
+    compileMock.mockResolvedValue({ ok: false, message: 'Falhou.', logPath: null });
+
+    const started = await context.app.inject({
+      method: 'POST',
+      url: `/api/projects/${project.id}/compile`,
+      headers: { cookie },
+    });
+    const jobId = started.json<{ job: CompileJob }>().job.id;
+    const job = await waitForJob(context, cookie, project.id, jobId);
+    expect(job.logAvailable).toBe(false);
+    expect(job.details).toBeNull();
+
+    const log = await context.app.inject({
+      method: 'GET',
+      url: `/api/projects/${project.id}/compile/${jobId}/log`,
+      headers: { cookie },
+    });
+    expect(log.statusCode).toBe(404);
+  });
+
   it('converte exceções inesperadas do compilador em mensagem amigável', async () => {
     const { cookie } = await login(context.app);
     const project = await createProject(context.app, cookie);
