@@ -1,210 +1,250 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-escuro.svg">
-    <img src="docs/assets/logo-claro.svg" alt="Acadoc" width="300">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo-light.svg" alt="Acadoc" width="300">
   </picture>
 </p>
 
 <p align="center">
-  <strong>Editor web de trabalhos acadêmicos.</strong><br>
-  Você escreve num editor visual e o Acadoc gera o PDF nas normas da ABNT (ou da SBC e do IEEE),<br>
-  sem precisar ver uma linha de LaTeX ou de Markdown.
+  <strong>A web editor for academic writing.</strong><br>
+  Write in a visual editor and get a PDF that follows ABNT rules (or the SBC and IEEE layouts),<br>
+  without ever seeing a line of LaTeX or Markdown.
 </p>
 
 <p align="center">
-  <a href="#funcionalidades">Funcionalidades</a> ·
-  <a href="#como-rodar">Como rodar</a> ·
-  <a href="#desenvolvimento">Desenvolvimento</a> ·
-  <a href="#implantação">Implantação</a> ·
-  <a href="docs/ARQUITETURA.md">Arquitetura</a>
+  <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#development">Development</a> ·
+  <a href="#deployment">Deployment</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/editor.png" alt="The Acadoc editor with a chapter, a cross-referenced figure and the document sidebar" width="900">
 </p>
 
 ---
 
-O Acadoc junta, num só lugar, o editor de texto, a bibliografia, as figuras, as equações e a
-geração do PDF de TCCs, dissertações, teses e artigos. O texto fica em capítulos, as citações e
-as referências cruzadas se atualizam sozinhas e o PDF sai pronto do **Pandoc + LaTeX
-(abnTeX2)**, com capa, folha de rosto, sumário, listas e referências.
+Acadoc brings together everything needed to write theses, dissertations and papers: the text
+editor, the bibliography, figures, equations and PDF generation. Text lives in chapters.
+Citations and cross-references update themselves. The PDF comes out of **Pandoc + LaTeX
+(abnTeX2)** with a cover, title page, table of contents, lists and references.
 
-A interface segue um princípio: **tudo acessível, pouco visível**. A tela é do texto; qualquer
-ação está a um `Ctrl+K` de distância (veja [`docs/UX-PRINCIPIOS.md`](docs/UX-PRINCIPIOS.md)).
+The interface follows one rule: **everything reachable, little visible**. The screen belongs to
+the text, and every action is one `Ctrl+K` away.
 
-## Funcionalidades
+> The interface is in Brazilian Portuguese. Documents can be written in Portuguese or English.
 
-### Projetos e modelos
+## Features
 
-- Modelos de **TCC**, **dissertação**, **tese** e **artigo**. O artigo tem três leiautes:
-  ABNT, **SBC** e **IEEE** (duas colunas).
-- Capítulos iniciais com **estrutura guiada**: seções sugeridas e dicas de escrita que podem ser
-  dispensadas e nunca vão para o PDF.
-- Documento em **português ou inglês**; a interface é sempre em português.
-- Capítulos, **apêndices** e **anexos**: reordenar, renomear, excluir ou deixar fora do PDF,
-  além de notas e meta de palavras por capítulo.
-- Lista de projetos com filtros e recentes, **duplicar projeto** e excluir.
+### Projects and templates
 
-### Editor visual
+- Templates for **undergraduate theses (TCC)**, **master's dissertations**, **doctoral theses**
+  and **papers**. Papers come in three layouts: ABNT, **SBC** and **IEEE** (two columns).
+- Starter chapters with a **guided outline**: suggested sections and writing hints that can be
+  dismissed and never reach the PDF.
+- Documents in **Portuguese or English**.
+- Chapters, **appendices** and **annexes**: reorder, rename, delete or leave out of the PDF.
+  Each chapter has its own notes and word goal.
+- Project list with search, sorting, **duplicate** and delete.
 
-- Texto com negrito, itálico, sublinhado, tachado, sobrescrito, subscrito, realce, cor do texto,
-  links, alinhamentos, listas, citação em bloco e separador.
-- Títulos de seção em até quatro níveis, numerados no PDF.
-- **Figuras** com legenda, rótulo e largura. Aceitam PNG, JPEG, SVG e PDF; um PDF aparece no
-  editor pela prévia da primeira página.
-- **Tabelas** e **quadros** com legenda, rótulo e menu próprio.
-- **Equações** em destaque ou em linha, com editor visual (MathLive) e prévia em KaTeX. Toda
-  equação em destaque é numerada.
-- **Referências cruzadas** a figuras, tabelas, quadros, equações e seções. O seletor mostra a
-  miniatura, a legenda ou a fórmula; o número se atualiza sozinho.
-- **Notas de rodapé**, **siglas** (na primeira ocorrência sai "Forma longa (SIGLA)", depois só a
-  sigla, sem duplicar quando o autor já escreveu a forma longa) e **blocos de código** com
-  linguagem, números de linha e temas de cor.
-- **Marcar como pendente**: trechos destacados para revisar depois.
-- **Colar LaTeX**: seções, listas, tabelas, equações, figuras, citações, `\ref` e código viram
-  elementos do editor, sem comandos aparentes.
-- **Localizar e substituir**, desfazer e refazer, modo foco e atalhos de teclado.
-- **Paleta de comandos** (`Ctrl+K`) com busca inteligente, menu `/` para inserir no ponto do
-  cursor e ações sobre o trecho selecionado.
+### Visual editor
 
-### Referências bibliográficas
+- Bold, italic, underline, strikethrough, superscript, subscript, highlight, text colour, links,
+  alignment, lists, block quotes and separators.
+- Section headings in up to four levels, numbered in the PDF.
+- **Figures** with caption, label and width. PNG, JPEG, SVG and PDF are accepted; a PDF figure is
+  previewed in the editor from its first page.
+- **Tables** and **charts** (the ABNT *quadro*) with caption, label and their own menu.
+- **Equations**, display or inline, with a visual editor (MathLive) and KaTeX preview. Every
+  display equation is numbered.
+- **Cross-references** to figures, tables, charts, equations and sections. The picker shows the
+  thumbnail, caption or formula. Numbers update themselves.
+- **Footnotes**, **acronyms** and **code blocks**. An acronym is spelled out as "Long form
+  (ACRONYM)" the first time and as "ACRONYM" afterwards, with no repeat if the author already
+  wrote the long form. Code blocks have a language, line numbers and colour themes.
+- **Mark as pending**: highlight passages to come back to.
+- **Paste LaTeX**: sections, lists, tables, equations, figures, citations, `\ref` and code
+  become editor elements, with no commands left in the text.
+- **Find and replace**, undo and redo, focus mode and keyboard shortcuts.
+- A **command palette** (`Ctrl+K`) with smart search, a `/` menu to insert at the cursor, and
+  actions on the selected text.
 
-- Citações **entre parênteses** ou **narrativas**, com página, em estilos **ABNT autor-data**,
-  **ABNT numérico** e **IEEE**.
-- **Importar BibTeX**, **adicionar pelo DOI** (Crossref) ou cadastrar à mão; exportar `.bib`.
-- **Anexar o PDF** de uma referência e lê-lo ao lado do texto, com atalho para citá-la.
-- Citação de uma chave que não está na bibliografia fica em vermelho até a referência ser
-  adicionada.
+### Bibliography
 
-### PDF e exportação
+- **Parenthetical** and **narrative** citations, with page numbers, in **ABNT author-date**,
+  **ABNT numeric** and **IEEE** styles.
+- **Import BibTeX**, **add by DOI** (Crossref) or enter references by hand. Export to `.bib`.
+- **Attach a reference's PDF** and read it beside the text, with a shortcut to cite it.
+- A citation whose key is missing from the bibliography turns red until the reference is
+  added.
 
-- **Gerar PDF** completo: capa (com logotipo da instituição), folha de rosto, epígrafe, resumo e
-  abstract com palavras-chave, sumário, listas de figuras, tabelas e quadros, referências,
-  apêndices e anexos. A paginação segue a NBR 14724.
-- **PDF rápido (rascunho)**: o texto com numeração, citações e referências, sem os elementos
-  pré-textuais, e muito mais rápido.
-- Configurações do documento: tamanho da fonte, espaçamento, papel A4 ou Carta, rodapé
-  configurável (página, título do documento e nome do capítulo), tema dos blocos de código e
-  dados da capa (autores, orientador, instituição, cidade, ano).
-- Exportar **Word (.docx)**, **Markdown (.md)**, **pacote das fontes (.zip)** e **referências
-  (.bib)**.
-- **Erros de compilação explicados**: capítulo, seção e trecho do erro, o caractere
-  problemático e todas as suas ocorrências. Há também o botão **"Mostrar no texto"**, o erro do
-  LaTeX, o registro completo, "Copiar erro" e "Pedir ajuda ao Assistente". O LaTeX cru nunca
-  aparece como mensagem principal.
+### PDF and export
 
-### Assistente de escrita (DeepSeek)
+- **Full PDF** with a cover (including the institution's logo), title page, epigraph, abstracts
+  in both languages with keywords, table of contents, lists of figures, tables and charts,
+  references, appendices and annexes. Page numbering follows NBR 14724.
+- **Quick PDF (draft)**: the text with numbering, citations and references, without the
+  front matter, and much faster.
+- Document settings: font size, line spacing, A4 or Letter paper, and a configurable footer (page
+  number, document title, chapter name). Also the code block theme and the cover details:
+  authors, advisor, institution, city and year.
+- Export to **Word (.docx)**, **Markdown (.md)**, a **source package (.zip)** and
+  **references (.bib)**.
+- **Compile errors, explained**: the dialog names the chapter and section where the error is,
+  quotes the passage, highlights the offending character and lists every place it occurs. It
+  also offers **Show in text**, the LaTeX error, the full log, *Copy error* and *Ask the
+  Assistant*. Raw LaTeX output is never the main message.
 
-- Ações sobre a seleção: melhorar a clareza, tornar mais formal, simplificar, resumir, expandir,
-  corrigir gramática e ortografia e traduzir (português ↔ inglês). Também continua o texto e
-  sugere a legenda de uma figura a partir da imagem.
-- **Chat com ferramentas**: busca e adiciona referências (Crossref/DOI), lista e cadastra siglas,
-  lê capítulos, insere citações, marca siglas, verifica o documento, consulta o último erro do
-  PDF e propõe alterações de texto que só entram no documento depois do seu aceite. Tudo se
-  desfaz com `Ctrl+Z`.
-- **Enviar junto**: você escolhe o que vai com cada mensagem: nada, o documento inteiro, um
-  capítulo ou só uma seção ou subseção. Também pode incluir o último erro do PDF.
-- Fórmulas sugeridas pelo Assistente (como `$\mathrm{min}^{-1}$`) entram como equação no
+### Writing Assistant (DeepSeek)
+
+- Actions on the selection: improve clarity, make it more formal, simplify, summarise, expand,
+  fix grammar and spelling, and translate (Portuguese ↔ English). It also continues the text and
+  suggests a figure caption from the image.
+- **Chat with tools**. The Assistant can:
+  - search for references and add them (Crossref/DOI);
+  - list and register acronyms, and mark them in the text;
+  - read chapters and insert citations;
+  - check the document and look up the last PDF error;
+  - propose text changes, which only reach the document after you accept them.
+
+  Everything can be undone with `Ctrl+Z`.
+- **Send along**: choose what goes with each message: nothing, the whole document, one chapter,
+  or a single section or subsection. The last PDF error can be added too.
+- Formulas suggested by the Assistant (such as `$\mathrm{min}^{-1}$`) become equations in the
   editor.
-- A chave da API fica criptografada no servidor e nunca vai ao navegador. O administrador define
-  o modelo e o limite de pedidos por hora.
+- The API key is encrypted on the server and never sent to the browser. The administrator sets
+  the model and an hourly request limit.
 
-### Revisão e escrita
+### Review and writing aids
 
-- **Verificar documento**: problemas de configuração, estrutura, figuras e tabelas, referências
-  e referências cruzadas, além de pontuação e maiúsculas, com atalho para o ponto do texto.
-- **Revisão de estilo** no editor: frases longas, palavras repetidas, coloquialismos, primeira
-  pessoa, informalidades, palavras vagas e vícios de linguagem (português e inglês).
-- **Banco de frases** acadêmicas por função (introduzir o tema, objetivo, justificar, citar,
-  comparar, contrastar, métodos, resultados, discussão, limitações, conclusão, transições).
-- **Estatísticas de escrita** com meta diária, gráfico de palavras escritas por dia, metas por capítulo e
-  uma comemoração discreta ao atingir a meta.
-- **Estrutura** do documento inteiro, para navegar por capítulos e seções.
+- **Check document**: problems with settings, structure, figures and tables, references and
+  cross-references, plus punctuation and capitalisation, each with a link to the spot in the
+  text.
+- **Style review** in the editor: long sentences, repeated words, colloquialisms, first person,
+  informal language, vague words and wordy habits (Portuguese and English).
+- **Phrase bank** of academic phrases by purpose (introducing the topic, stating objectives,
+  justifying, citing, comparing, contrasting, methods, results, discussion, limitations,
+  conclusion, transitions).
+- **Writing statistics**: a daily goal, a chart of words written per day, per-chapter goals and
+  a small celebration when a goal is reached.
+- **Outline** of the whole document, to jump between chapters and sections.
 
-### Colaboração e histórico
+### Collaboration and history
 
-- **Compartilhar** o projeto com papéis de **editor** ou **revisor** (o revisor só lê e
-  comenta).
-- **Escrita simultânea** com presença em tempo real: avatares de quem está no projeto, marcação na
-  margem do bloco em que cada pessoa está e bloqueio por capítulo, para ninguém sobrescrever o
-  texto de outra pessoa.
-- **Comentários** no texto, com resolver e reabrir.
-- **Histórico** com pontos automáticos (pausa na escrita, troca de capítulo, antes do PDF) e
-  manuais. Você vê as diferenças entre versões e restaura capítulos.
-- **Salvamento automático** 3 s após parar de digitar, com indicador "Editando" e "Salvando…".
+- **Share** a project as **editor** or **reviewer** (reviewers can read and comment only).
+- **Simultaneous writing** with live presence:
+  - avatars of everyone in the project;
+  - a margin marker on the block each person is in;
+  - a per-chapter lock, so nobody overwrites someone else's text.
+- **Comments** on the text, which can be resolved and reopened.
+- **History** with automatic snapshots (a pause in writing, a chapter switch, before a PDF) and
+  manual ones. Compare versions and restore chapters.
+- **Autosave** 3 s after you stop typing, with "Editing" and "Saving…" indicators.
 
-### Administração
+### Administration
 
-- Sem auto-registro: o administrador cria, edita e remove usuários. Cada pessoa troca a própria
-  senha.
-- Configurações do Assistente (chave, modelo, URL e limite por hora).
-- Versão, commit e data da última atualização em "Sobre o Acadoc". Um aviso aparece no editor
-  quando há uma versão nova.
+- No self-registration: the administrator creates, edits and removes users. Each user can
+  change their own password.
+- Assistant settings: key, model, URL and hourly limit.
+- Version, commit and last update date in "About Acadoc". The editor shows a notice when a new
+  version is available.
 
-## Como rodar
+## Screenshots
 
-### Com Docker (recomendado)
+**The PDF.** A dissertation's cover, table of contents and chapters, generated from the editor
+with no LaTeX written by hand.
 
-A imagem traz Node 24, Pandoc e TeX Live com abnTeX2. No build, ela compila documentos de exemplo
-e falha se algum PDF não sair.
+<p align="center"><img src="docs/screenshots/pdf.png" alt="Pages of a generated PDF: cover, table of contents, introduction and method with figure, table and equations" width="900"></p>
+
+**Compile errors, explained.** The error dialog shows where the error is, what the offending
+character is, and how to fix it.
+
+<p align="center"><img src="docs/screenshots/compile-error.png" alt="Compile error dialog showing the chapter, section, passage and character, with the LaTeX error expanded" width="900"></p>
+
+**The Assistant.** Choose what goes with each message, down to a single section.
+
+<p align="center"><img src="docs/screenshots/assistant.png" alt="The Assistant panel with a section chosen in Send along" width="900"></p>
+
+**The command palette.** Every action, searchable with `Ctrl+K`.
+
+<p align="center"><img src="docs/screenshots/palette.png" alt="The command palette searching for equation commands" width="900"></p>
+
+**Projects.**
+
+<p align="center"><img src="docs/screenshots/projects.png" alt="The project list" width="900"></p>
+
+## Getting started
+
+### With Docker (recommended)
+
+The image ships Node 24, Pandoc and TeX Live with abnTeX2. During the build it compiles sample
+documents and fails if any PDF is not produced.
 
 ```bash
-cp .env.example .env        # defina ao menos ADMIN_PASSWORD
+cp .env.example .env        # set at least ADMIN_PASSWORD
 docker compose up -d --build
 ```
 
-Depois acesse `http://localhost:3000` e entre com `ADMIN_USERNAME` / `ADMIN_PASSWORD`. Os dados
-(banco SQLite, imagens e PDFs) ficam no volume `acadoc-data`.
+Then open `http://localhost:3000` and sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`. Data
+(the SQLite database, images and PDFs) is kept in the `acadoc-data` volume.
 
-| Variável | Para quê |
+| Variable | Purpose |
 |---|---|
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Administrador criado na primeira inicialização |
-| `COOKIE_SECURE` | `true` atrás de HTTPS |
-| `APP_SECRET` | Segredo que criptografa a chave do Assistente; gerado sozinho se ausente |
-| `BIND_ADDR`, `PORT` | Interface e porta publicadas (padrão `127.0.0.1:3000`) |
-| `PDF_ENGINE` | `pdflatex` (padrão da imagem), `xelatex` ou `tectonic` |
-| `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL` | Valores iniciais do Assistente (também configuráveis na administração) |
-| `ASSISTANT_RATE_PER_HOUR` | Pedidos ao Assistente por usuário por hora |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Administrator created on first start |
+| `COOKIE_SECURE` | `true` behind HTTPS |
+| `APP_SECRET` | Secret that encrypts the Assistant's API key; generated if missing |
+| `BIND_ADDR`, `PORT` | Published interface and port (default `127.0.0.1:3000`) |
+| `PDF_ENGINE` | `pdflatex` (image default), `xelatex` or `tectonic` |
+| `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL` | Initial Assistant settings (also editable in the admin area) |
+| `ASSISTANT_RATE_PER_HOUR` | Assistant requests per user per hour |
 
-### Sem Docker
+### Without Docker
 
-Requisitos: Node 24+, pnpm 10, Pandoc e um motor LaTeX (TeX Live com abnTeX2 ou Tectonic).
+Requirements: Node 24+, pnpm 10, Pandoc and a LaTeX engine (TeX Live with abnTeX2, or Tectonic).
 
 ```bash
 pnpm install
 cp .env.example .env
-pnpm dev                    # servidor e frontend em modo de desenvolvimento
+pnpm dev                    # server and frontend in development mode
 ```
 
-## Desenvolvimento
+## Development
 
-Monorepo pnpm em TypeScript:
+A pnpm monorepo in TypeScript:
 
 ```
 apps/web         Frontend: React 19, Vite, TipTap 3, MathLive, KaTeX
-apps/server      API: Fastify 5, node:sqlite, compilação com Pandoc + LaTeX, Assistente
-packages/shared  Tipos, contrato da API e conversores puros (JSON do editor → Markdown, BibTeX, LaTeX colado)
-templates/       Templates LaTeX (ABNT, SBC, IEEE, rascunho) e estilos CSL
-docker/          Smoke test da imagem e scripts de implantação
-e2e/             Testes end-to-end (Playwright)
+apps/server      API: Fastify 5, node:sqlite, Pandoc + LaTeX compilation, Assistant
+packages/shared  Types, API contract and pure converters (editor JSON → Markdown, BibTeX, pasted LaTeX)
+templates/       LaTeX templates (ABNT, SBC, IEEE, draft) and CSL styles
+docker/          Image smoke test and deployment scripts
+e2e/             End-to-end tests (Playwright)
 ```
 
 ```bash
-pnpm typecheck              # tipos de todos os pacotes
-pnpm test                   # testes unitários e de integração (Vitest)
-pnpm test:e2e               # testes end-to-end (Playwright)
-pnpm build                  # build de produção
+pnpm typecheck              # type-check every package
+pnpm test                   # unit and integration tests (Vitest)
+pnpm test:e2e               # end-to-end tests (Playwright)
+pnpm build                  # production build
 ```
 
-Os detalhes do fluxo de compilação, das regras de conversão, da escrita simultânea e do Assistente
-estão em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+The compile pipeline, the conversion rules, simultaneous writing and the Assistant are described
+in [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md). The interface principles are in
+[`docs/UX-PRINCIPIOS.md`](docs/UX-PRINCIPIOS.md). Both are in Portuguese.
 
-## Implantação
+## Deployment
 
-A produção recebe as versões por `git push`. O gancho do servidor faz backup dos dados, constrói
-a imagem com a versão atual ainda no ar, troca o container e volta à versão anterior se ele não
-ficar saudável.
+Production is updated with `git push`. A hook on the server takes the steps below:
+
+1. backs up the data;
+2. builds the image while the current version keeps running;
+3. swaps the container;
+4. rolls back if the new container doesn't become healthy.
 
 ```bash
 git push producao main
 ```
 
-A configuração inicial (repositório no servidor, gancho e remoto `producao`) é feita por
+The initial setup (repository on the server, hook and the `producao` remote) is done by
 [`docker/deploy/instalar.sh`](docker/deploy/instalar.sh).
