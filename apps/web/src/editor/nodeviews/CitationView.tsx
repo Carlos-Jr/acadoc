@@ -4,6 +4,7 @@ import { NodeViewWrapper } from '@tiptap/react';
 import { CitationDialog, type CitationValue } from '../../dialogs/CitationDialog';
 import { citationDisplay, type CitationMode } from '../../lib/citation';
 import { useProjectData } from '../projectStore';
+import { t } from '@editmytex/shared';
 
 export function CitationView({ node, updateAttributes, deleteNode }: NodeViewProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -33,16 +34,16 @@ export function CitationView({ node, updateAttributes, deleteNode }: NodeViewPro
         ]
           .filter(Boolean)
           .join(' ')}
-        aria-label="Editar citação"
+        aria-label={t('Editar citação')}
         title={
           display.missingKeys.length > 0
-            ? `Referência não encontrada na bibliografia: ${display.missingKeys.join(', ')}`
-            : 'Clique para editar a citação'
+            ? t('Referência não encontrada na bibliografia: {0}', { 0: display.missingKeys.join(', ') })
+            : t('Clique para editar a citação')
         }
         onMouseDown={(event) => event.stopPropagation()}
         onClick={() => setDialogOpen(true)}
       >
-        {display.text || 'citação'}
+        {display.text || t('citação')}
       </button>
       <CitationDialog
         open={dialogOpen}

@@ -4,6 +4,7 @@ import { ImageOff, ImagePlus, Trash2, Upload } from 'lucide-react';
 import { errorMessage, imagePreviewUrl } from '../../api/client';
 import { useImages, useUploadImage } from '../../api/hooks';
 import { Button, useToast } from '../../ui';
+import { t } from '@editmytex/shared';
 
 export interface LogoPickerProps {
   projectId: string;
@@ -40,7 +41,7 @@ export function LogoPicker({ projectId, value, onChange }: LogoPickerProps) {
       const image = await upload.mutateAsync(file);
       choose(image.id);
     } catch (error) {
-      toast.push(errorMessage(error, 'Não foi possível enviar a imagem.'), 'error');
+      toast.push(errorMessage(error, t('Não foi possível enviar a imagem.')), 'error');
     } finally {
       if (fileInput.current) fileInput.current.value = '';
     }
@@ -51,22 +52,22 @@ export function LogoPicker({ projectId, value, onChange }: LogoPickerProps) {
       <div className="logo-picker__header">
         <div>
           <p className="field__label" id="logo-picker-title">
-            Logotipo da instituição
+            {t('Logotipo da instituição')}
           </p>
-          <p className="field__hint">Aparece no topo da capa.</p>
+          <p className="field__hint">{t('Aparece no topo da capa.')}</p>
         </div>
       </div>
 
       <div className="logo-picker__current">
         <div className="logo-picker__preview" aria-live="polite">
           {selected ? (
-            <img src={imagePreviewUrl(projectId, selected.id)} alt={`Logotipo: ${selected.filename}`} />
+            <img src={imagePreviewUrl(projectId, selected.id)} alt={t('Logotipo: {filename}', { filename: selected.filename })} />
           ) : missing ? (
             <span className="logo-picker__empty">
-              <ImageOff size={18} aria-hidden="true" /> Imagem não encontrada
+              <ImageOff size={18} aria-hidden="true" /> {t('Imagem não encontrada')}
             </span>
           ) : (
-            <span className="logo-picker__empty">Sem logotipo</span>
+            <span className="logo-picker__empty">{t('Sem logotipo')}</span>
           )}
         </div>
         <div className="logo-picker__actions">
@@ -77,12 +78,12 @@ export function LogoPicker({ projectId, value, onChange }: LogoPickerProps) {
             onClick={() => setChoosing((current) => !current)}
           >
             <ImagePlus size={15} aria-hidden="true" />
-            Escolher imagem
+            {t('Escolher imagem')}
           </Button>
           {value ? (
             <Button variant="ghost" size="sm" onClick={() => onChange(null)}>
               <Trash2 size={15} aria-hidden="true" />
-              Remover logotipo
+              {t('Remover logotipo')}
             </Button>
           ) : null}
         </div>
@@ -91,7 +92,7 @@ export function LogoPicker({ projectId, value, onChange }: LogoPickerProps) {
       {choosing ? (
         <div className="logo-picker__chooser">
           {list.length > 0 ? (
-            <div className="logo-picker__grid" role="listbox" aria-label="Imagens do projeto para o logotipo">
+            <div className="logo-picker__grid" role="listbox" aria-label={t('Imagens do projeto para o logotipo')}>
               {list.map((image) => (
                 <button
                   key={image.id}
@@ -110,14 +111,14 @@ export function LogoPicker({ projectId, value, onChange }: LogoPickerProps) {
               ))}
             </div>
           ) : (
-            <p className="field__hint">O projeto ainda não tem imagens. Envie o logotipo abaixo.</p>
+            <p className="field__hint">{t('O projeto ainda não tem imagens. Envie o logotipo abaixo.')}</p>
           )}
           <input
             ref={fileInput}
             type="file"
             accept={ACCEPT}
             hidden
-            aria-label="Arquivo do logotipo"
+            aria-label={t('Arquivo do logotipo')}
             onChange={(event) => void handleFile(event.target.files?.[0])}
           />
           <Button
@@ -127,7 +128,7 @@ export function LogoPicker({ projectId, value, onChange }: LogoPickerProps) {
             onClick={() => fileInput.current?.click()}
           >
             <Upload size={15} aria-hidden="true" />
-            Enviar imagem
+            {t('Enviar imagem')}
           </Button>
         </div>
       ) : null}

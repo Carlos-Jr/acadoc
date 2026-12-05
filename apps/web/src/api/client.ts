@@ -29,6 +29,7 @@ import type {
   User,
 } from '@editmytex/shared';
 import { presenceSessionKey } from '../presence/session';
+import { t } from '@editmytex/shared';
 
 const API_BASE = '/api';
 
@@ -100,7 +101,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     throw new ApiError(
       0,
       'network_error',
-      'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.',
+      t('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'),
     );
   }
 
@@ -118,8 +119,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     const message =
       bodyError.message?.trim() ||
       (response.status === 401
-        ? 'Sua sessão expirou. Entre novamente.'
-        : 'Não foi possível concluir a operação. Tente novamente.');
+        ? t('Sua sessão expirou. Entre novamente.')
+        : t('Não foi possível concluir a operação. Tente novamente.'));
     throw new ApiError(response.status, bodyError.error ?? 'error', message);
   }
 
@@ -133,11 +134,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 }
 
 /** Mensagem pronta para exibir ao usuário. */
-export function errorMessage(error: unknown, fallback = 'Não foi possível concluir a operação. Tente novamente.'): string {
+export function errorMessage(error: unknown, fallback = t('Não foi possível concluir a operação. Tente novamente.')): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error && error.message) {
     if (error.message === 'Failed to fetch') {
-      return 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.';
+      return t('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
     }
     return error.message;
   }
@@ -355,13 +356,13 @@ export const compileApi = {
         { credentials: 'include', headers: { Accept: 'text/plain' } },
       );
     } catch {
-      throw new ApiError(0, 'network_error', 'Sem conexão com o servidor.');
+      throw new ApiError(0, 'network_error', t('Sem conexão com o servidor.'));
     }
     if (!response.ok) {
       throw new ApiError(
         response.status,
         'log_unavailable',
-        'O registro desta compilação não está disponível.',
+        t('O registro desta compilação não está disponível.'),
       );
     }
     return response.text();

@@ -46,6 +46,41 @@ Código puro, testável sem servidor ou navegador.
 | `labels.ts` | Normalização e validação de labels (`fig-`, `tab-`, `eq-`) |
 | `latex/latexToDoc.ts` | Detecção de LaTeX colado e conversão para os nós do editor (títulos, listas, tabelas, equações, figuras, citações, referências e blocos de código). Nenhum título colado fica no nível 1 (o nível 1 é o título do capítulo): os níveis são deslocados para o mais alto do trecho virar 2, até 4. `\begin{figure}…\end{figure}` vira um nó `figure` **sem imagem**, com legenda, rótulo `fig-…` e largura (`width=0.6\linewidth` → 60; padrão 80), para o usuário enviar o arquivo no próprio cartão. `verbatim`, `lstlisting` e `minted` viram `codeBlock`: a linguagem (`language=Python`, `\begin{minted}{c++}`) é traduzida para o id de `CODE_LANGUAGES` e `numbers=left`/`linenos` liga `lineNumbers` |
 | `code/languages.ts` | Tradução de nomes de sintaxe (`Python`, `C++`, `sh`…) para os ids de `CODE_LANGUAGES`, reconhecimento de ids e rótulo do seletor |
+| `i18n/index.ts`, `i18n/locales/en.json` | Tradução da interface (veja abaixo) |
+
+### Tradução da interface (i18n)
+
+A interface existe em português do Brasil e em inglês. Todos os textos ficam num arquivo só por
+idioma, `packages/shared/src/i18n/locales/en.json`, em que a chave é o próprio texto em português:
+
+```ts
+t('Gerar PDF')                                // "Generate PDF" em inglês
+t('Capítulo {0}', { 0: numero })              // variáveis entre chaves
+```
+
+- Em português, `t` devolve o texto como está; nos outros idiomas, procura no catálogo e, sem
+  tradução, cai no português.
+- Quem decide o idioma é o ambiente, por `setLocaleResolver`:
+  - no navegador, `apps/web/src/i18n/locale.ts` (importado antes de tudo em `main.tsx`) lê a
+    escolha salva (`localStorage` `editmytex-idioma`) ou, na primeira visita, os idiomas do
+    navegador. Ele grava o cookie `editmytex_lang`. Trocar o idioma recarrega a página, porque
+    há textos montados no carregamento dos módulos;
+  - no servidor, `apps/server/src/i18n.ts` guarda o idioma de cada pedido num `AsyncLocalStorage`
+    (cabeçalho `x-editmytex-lang`, senão o cookie). Pedidos simultâneos em idiomas diferentes
+    não se misturam.
+- Mensagens montadas em português antes de se saber o idioma (validações no carregamento do
+  módulo) passam por `translateMessage` no tratamento de erros. Ele aceita o texto exato ou um
+  texto do catálogo com variáveis, do mais específico para o mais genérico.
+- Datas e números usam `intlLocale()` no `Intl`.
+- O idioma do **documento** (o que sai no PDF, as regras de estilo e o banco de frases) é outra
+  coisa: é uma configuração do projeto e não depende da interface.
+- O Assistente conversa no idioma da interface e escreve o texto acadêmico no idioma do documento.
+- Não passam por `t`: os textos do documento (capítulos iniciais, modelos), LaTeX, Markdown,
+  BibTeX, os prompts do Assistente e as frases do banco de frases.
+
+`pnpm i18n sync` atualiza os catálogos com os textos encontrados no código (os novos entram
+vazios). `pnpm i18n check` lista os que faltam traduzir, e o teste `i18n.test.ts` do shared falha
+se algum ficar sem tradução ou perder uma variável.
 
 ### Colagem de LaTeX
 

@@ -667,3 +667,31 @@
 .empty-state--projects .btn {
   margin-top: 6px;
 }
+
+.login-card__language {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 18px;
+}
+
+.login-card__language button {
+  border: 0;
+  background: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.login-card__language button:hover {
+  color: var(--text-strong);
+}
+
+.login-card__language button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}

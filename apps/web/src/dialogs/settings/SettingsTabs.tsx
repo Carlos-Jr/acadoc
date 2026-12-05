@@ -1,4 +1,5 @@
 import type { SettingsTabId } from './validation';
+import { t } from '@editmytex/shared';
 
 export interface SettingsTabItem {
   id: SettingsTabId;
@@ -21,7 +22,7 @@ export interface SettingsTabsProps {
  */
 export function SettingsTabs({ items, active, pending, onChange }: SettingsTabsProps) {
   return (
-    <div className="tabs" role="tablist" aria-label="Configurações">
+    <div className="tabs" role="tablist" aria-label={t('Configurações')}>
       {items.map((item) => {
         const selected = item.id === active;
         const count = pending[item.id] ?? 0;

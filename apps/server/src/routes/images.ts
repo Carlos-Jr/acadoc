@@ -27,6 +27,7 @@ import {
 } from '../storage/image-files.js';
 import { needsRasterPreview, pdfPreview } from '../storage/image-preview.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
@@ -54,18 +55,18 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
 
     const upload = await request.file();
     if (!upload) {
-      throw validationError('Envie um arquivo no campo "file".');
+      throw validationError(t('Envie um arquivo no campo "file".'));
     }
     if (upload.fieldname !== 'file') {
-      throw validationError('Envie o arquivo no campo "file".');
+      throw validationError(t('Envie o arquivo no campo "file".'));
     }
 
     const buffer = await upload.toBuffer();
     if (buffer.length === 0) {
-      throw validationError('O arquivo enviado está vazio.');
+      throw validationError(t('O arquivo enviado está vazio.'));
     }
     if (buffer.length > MAX_IMAGE_BYTES) {
-      throw new HttpError(413, 'file_too_large', 'O arquivo excede o limite de 15 MB.');
+      throw new HttpError(413, 'file_too_large', t('O arquivo excede o limite de 15 MB.'));
     }
 
     const detected = detectImageType(buffer);
@@ -73,7 +74,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
       throw new HttpError(
         400,
         'invalid_file_type',
-        'Envie um arquivo PNG, JPEG, SVG ou PDF.',
+        t('Envie um arquivo PNG, JPEG, SVG ou PDF.'),
       );
     }
 
@@ -108,10 +109,10 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
     const user = currentUser(request);
     const { id, iid } = request.params as { id: string; iid: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(imageUpdateSchema, request.body, 'Dados da imagem inválidos.');
+    const body = parseInput(imageUpdateSchema, request.body, t('Dados da imagem inválidos.'));
 
     const existing = findImage(db, project.id, iid);
-    if (!existing) throw notFoundError('Imagem não encontrada.');
+    if (!existing) throw notFoundError(t('Imagem não encontrada.'));
 
     const image = updateImage(db, project.id, iid, body);
     return { image: toImageAsset(image ?? existing) };
@@ -123,7 +124,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
     const { project } = loadProjectForUser(db, id, user, 'editor');
 
     const existing = findImage(db, project.id, iid);
-    if (!existing) throw notFoundError('Imagem não encontrada.');
+    if (!existing) throw notFoundError(t('Imagem não encontrada.'));
 
     // Exclusão lógica: o arquivo só sai do disco se nenhum ponto do histórico
     // retido (nem o conteúdo atual) o referenciar.
@@ -143,7 +144,7 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
     const { project } = loadProjectForUser(db, id, user);
 
     const image = findImage(db, project.id, iid);
-    if (!image) throw notFoundError('Imagem não encontrada.');
+    if (!image) throw notFoundError(t('Imagem não encontrada.'));
 
     const sourcePath = imageFilePath(config, project.id, image.storedName);
     let buffer: Buffer | null;
@@ -157,13 +158,13 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
         buffer = await readFile(sourcePath);
       }
     } catch {
-      throw notFoundError('Arquivo da imagem não encontrado.');
+      throw notFoundError(t('Arquivo da imagem não encontrado.'));
     }
     if (!buffer) {
       throw new HttpError(
         422,
         'preview_failed',
-        'Não foi possível gerar a pré-visualização desta imagem.',
+        t('Não foi possível gerar a pré-visualização desta imagem.'),
       );
     }
 
@@ -180,13 +181,13 @@ export function registerImagesRoutes(app: FastifyInstance, deps: ImagesRoutesDep
     const { project } = loadProjectForUser(db, id, user);
 
     const image = findImage(db, project.id, iid);
-    if (!image) throw notFoundError('Imagem não encontrada.');
+    if (!image) throw notFoundError(t('Imagem não encontrada.'));
 
     let buffer: Buffer;
     try {
       buffer = await readFile(imageFilePath(config, project.id, image.storedName));
     } catch {
-      throw notFoundError('Arquivo da imagem não encontrado.');
+      throw notFoundError(t('Arquivo da imagem não encontrado.'));
     }
 
     const asciiName = image.filename.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');

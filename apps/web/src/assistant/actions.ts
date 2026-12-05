@@ -1,4 +1,5 @@
 import type { DocumentLanguage } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 export interface QuickAction {
   id: string;
@@ -11,33 +12,33 @@ export interface QuickAction {
 const COMMON_ACTIONS: QuickAction[] = [
   {
     id: 'clareza',
-    label: 'Melhorar clareza',
-    instruction: 'Melhorar a clareza do texto, mantendo o sentido original.',
+    label: t('Melhorar clareza'),
+    instruction: t('Melhorar a clareza do texto, mantendo o sentido original.'),
   },
   {
     id: 'gramatica',
-    label: 'Corrigir gramática e ortografia',
-    instruction: 'Corrigir gramática, ortografia e pontuação, sem mudar o sentido.',
+    label: t('Corrigir gramática e ortografia'),
+    instruction: t('Corrigir gramática, ortografia e pontuação, sem mudar o sentido.'),
   },
   {
     id: 'formal',
-    label: 'Tornar mais formal',
-    instruction: 'Tornar o texto mais formal e adequado à escrita acadêmica.',
+    label: t('Tornar mais formal'),
+    instruction: t('Tornar o texto mais formal e adequado à escrita acadêmica.'),
   },
   {
     id: 'simplificar',
-    label: 'Simplificar',
-    instruction: 'Simplificar o texto, com frases mais diretas.',
+    label: t('Simplificar'),
+    instruction: t('Simplificar o texto, com frases mais diretas.'),
   },
   {
     id: 'resumir',
-    label: 'Resumir',
-    instruction: 'Resumir o texto, preservando as ideias principais.',
+    label: t('Resumir'),
+    instruction: t('Resumir o texto, preservando as ideias principais.'),
   },
   {
     id: 'expandir',
-    label: 'Expandir',
-    instruction: 'Expandir o texto com mais detalhes e exemplos, sem inventar dados.',
+    label: t('Expandir'),
+    instruction: t('Expandir o texto com mais detalhes e exemplos, sem inventar dados.'),
   },
 ];
 
@@ -50,13 +51,13 @@ export function quickActions(language: DocumentLanguage): QuickAction[] {
     language === 'en'
       ? {
           id: 'traduzir-pt',
-          label: 'Traduzir para português',
-          instruction: 'Traduzir o texto para o português do Brasil.',
+          label: t('Traduzir para português'),
+          instruction: t('Traduzir o texto para o português do Brasil.'),
         }
       : {
           id: 'traduzir-en',
-          label: 'Traduzir para inglês',
-          instruction: 'Traduzir o texto para o inglês acadêmico.',
+          label: t('Traduzir para inglês'),
+          instruction: t('Traduzir o texto para o inglês acadêmico.'),
         };
   return [...COMMON_ACTIONS, translate];
 }

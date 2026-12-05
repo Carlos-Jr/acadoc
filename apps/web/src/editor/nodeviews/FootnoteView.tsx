@@ -4,6 +4,7 @@ import { NodeViewWrapper, useEditorState } from '@tiptap/react';
 import { Trash2 } from 'lucide-react';
 import { FloatingMenu } from '../menus/FloatingMenu';
 import { footnoteNumberAt } from '../numbering';
+import { t } from '@editmytex/shared';
 
 /**
  * Nota de rodapé: número sobrescrito no texto; clicar abre o campo de edição
@@ -124,8 +125,8 @@ export function FootnoteView({ node, updateAttributes, deleteNode, getPos, edito
         <button
           type="button"
           className="footnote-ref"
-          aria-label={`Nota de rodapé ${number || ''}`.trim()}
-          title={text || 'Nota de rodapé'}
+          aria-label={t('Nota de rodapé {0}', { 0: number || '' }).trim()}
+          title={text || t('Nota de rodapé')}
           onMouseDown={(event) => event.stopPropagation()}
           onClick={() => {
             if (open) close();
@@ -140,18 +141,18 @@ export function FootnoteView({ node, updateAttributes, deleteNode, getPos, edito
         <FloatingMenu
           anchor={anchor}
           role="dialog"
-          ariaLabel="Editar nota de rodapé"
+          ariaLabel={t('Editar nota de rodapé')}
           className="footnote-popover"
           minWidth={300}
           scrollTarget={editor.view.dom}
           onClose={close}
         >
-          <div className="footnote-popover__header">Nota de rodapé</div>
+          <div className="footnote-popover__header">{t('Nota de rodapé')}</div>
           <textarea
             ref={fieldRef}
             className="footnote-popover__text"
-            aria-label="Texto da nota de rodapé"
-            placeholder="Escreva a nota que aparecerá no pé da página"
+            aria-label={t('Texto da nota de rodapé')}
+            placeholder={t('Escreva a nota que aparecerá no pé da página')}
             rows={3}
             value={draft}
             autoFocus
@@ -172,14 +173,14 @@ export function FootnoteView({ node, updateAttributes, deleteNode, getPos, edito
                 deleteNode();
               }}
             >
-              <Trash2 size={14} aria-hidden="true" /> Remover
+              <Trash2 size={14} aria-hidden="true" /> {t('Remover')}
             </button>
             <button
               type="button"
               className="btn btn--primary btn--sm"
               onClick={confirm}
             >
-              Salvar nota
+              {t('Salvar nota')}
             </button>
           </div>
         </FloatingMenu>

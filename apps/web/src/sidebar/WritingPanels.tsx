@@ -8,6 +8,7 @@
  */
 import type { ComponentType, ReactNode } from 'react';
 import * as writing from '../writing/index';
+import { t } from '@editmytex/shared';
 
 export interface WritingPanelProps {
   projectId: string;
@@ -49,7 +50,7 @@ function WritingSlot({
     return (
       <Placeholder
         title={title}
-        description="Abra um capítulo para ver esta seção."
+        description={t('Abra um capítulo para ver esta seção.')}
       />
     );
   }
@@ -66,8 +67,8 @@ export function NotesPanel(props: WritingPanelProps) {
   return (
     <WritingSlot
       name="ChapterNotesPanel"
-      title="Notas do capítulo"
-      description="As notas ficam aqui, junto do texto, e nunca vão para o PDF."
+      title={t('Notas do capítulo')}
+      description={t('As notas ficam aqui, junto do texto, e nunca vão para o PDF.')}
       requiresChapter
       props={props}
     />
@@ -79,8 +80,8 @@ export function PhrasesPanel(props: WritingPanelProps) {
   return (
     <WritingSlot
       name="PhrasebankPanel"
-      title="Frases acadêmicas"
-      description="Frases prontas para conectar ideias, resumir e concluir parágrafos."
+      title={t('Frases acadêmicas')}
+      description={t('Frases prontas para conectar ideias, resumir e concluir parágrafos.')}
       requiresChapter
       props={props}
     />
@@ -92,8 +93,8 @@ export function StatsPanel(props: WritingPanelProps) {
   return (
     <WritingSlot
       name="StatsPanel"
-      title="Estatísticas"
-      description="Palavras por dia, sequência de escrita e meta diária do projeto."
+      title={t('Estatísticas')}
+      description={t('Palavras por dia, sequência de escrita e meta diária do projeto.')}
       props={props}
     />
   );

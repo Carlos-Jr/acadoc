@@ -43,6 +43,7 @@ import { insertCodeBlock, insertFootnote, insertTableBlock } from '../editor/ins
 import { normalizeCodeLanguage } from '../lib/codeLanguages';
 import { lastCodeLanguage } from '../editor/code/lastLanguage';
 import { useProjectData } from '../editor/projectStore';
+import { t } from '@editmytex/shared';
 
 function hasEditableEditor(context: CommandContext): boolean {
   const editor = context.editor;
@@ -71,8 +72,8 @@ function format(action: (context: CommandContext) => void): Command['run'] {
 const INSERT_COMMANDS: Command[] = [
   {
     id: 'figure',
-    title: 'Figura',
-    description: 'Imagem do projeto com legenda e numeração',
+    title: t('Figura'),
+    description: t('Imagem do projeto com legenda e numeração'),
     group: 'Inserir',
     keywords: ['imagem', 'foto', 'grafico', 'figure', 'image'],
     icon: Image,
@@ -82,8 +83,8 @@ const INSERT_COMMANDS: Command[] = [
   },
   {
     id: 'table',
-    title: 'Tabela',
-    description: 'Tabela com legenda, numeração e fonte',
+    title: t('Tabela'),
+    description: t('Tabela com legenda, numeração e fonte'),
     group: 'Inserir',
     keywords: ['dados', 'grade', 'table'],
     icon: Table2,
@@ -95,8 +96,8 @@ const INSERT_COMMANDS: Command[] = [
   },
   {
     id: 'chart',
-    title: 'Quadro',
-    description: 'Informações textuais em grade com bordas (ABNT)',
+    title: t('Quadro'),
+    description: t('Informações textuais em grade com bordas (ABNT)'),
     group: 'Inserir',
     keywords: ['quadro', 'grade', 'texto', 'comparativo', 'chart', 'frame', 'board'],
     icon: LayoutList,
@@ -108,8 +109,8 @@ const INSERT_COMMANDS: Command[] = [
   },
   {
     id: 'equation',
-    title: 'Equação',
-    description: 'Fórmula numerada em destaque',
+    title: t('Equação'),
+    description: t('Fórmula numerada em destaque'),
     group: 'Inserir',
     keywords: ['formula', 'latex', 'matematica', 'equation', 'math'],
     icon: Sigma,
@@ -119,8 +120,8 @@ const INSERT_COMMANDS: Command[] = [
   },
   {
     id: 'inlineEquation',
-    title: 'Equação em linha',
-    description: 'Fórmula curta dentro do parágrafo',
+    title: t('Equação em linha'),
+    description: t('Fórmula curta dentro do parágrafo'),
     group: 'Inserir',
     keywords: ['formula', 'latex', 'inline', 'math'],
     icon: SquareFunction,
@@ -130,10 +131,10 @@ const INSERT_COMMANDS: Command[] = [
   },
   {
     id: 'citation',
-    title: 'Citação bibliográfica',
-    description: 'Referência da bibliografia com autor e ano',
+    title: t('Citação bibliográfica'),
+    description: t('Referência da bibliografia com autor e ano'),
     group: 'Inserir',
-    keywords: ['referencia', 'autor', 'bib', 'cite', 'citation'],
+    keywords: ['referencia', t('autor'), 'bib', 'cite', 'citation'],
     shortcut: '@',
     icon: BookMarked,
     slash: true,
@@ -142,8 +143,8 @@ const INSERT_COMMANDS: Command[] = [
   },
   {
     id: 'crossref',
-    title: 'Referência cruzada',
-    description: 'Cita uma seção, figura, tabela ou equação com número automático',
+    title: t('Referência cruzada'),
+    description: t('Cita uma seção, figura, tabela ou equação com número automático'),
     group: 'Inserir',
     keywords: ['ref', 'secao', 'figura', 'tabela', 'equacao', 'crossref'],
     icon: BookOpen,
@@ -153,8 +154,8 @@ const INSERT_COMMANDS: Command[] = [
   },
   {
     id: 'footnote',
-    title: 'Nota de rodapé',
-    description: 'Observação no pé da página',
+    title: t('Nota de rodapé'),
+    description: t('Observação no pé da página'),
     group: 'Inserir',
     keywords: ['nota', 'rodape', 'footnote'],
     shortcut: 'Ctrl+Enter',
@@ -168,8 +169,8 @@ const INSERT_COMMANDS: Command[] = [
   },
   {
     id: 'acronym',
-    title: 'Sigla',
-    description: 'Sigla cadastrada no projeto, com a forma longa na primeira vez',
+    title: t('Sigla'),
+    description: t('Sigla cadastrada no projeto, com a forma longa na primeira vez'),
     group: 'Inserir',
     keywords: ['abreviacao', 'acronym', 'abreviatura', 'acronimo'],
     icon: Hash,
@@ -179,8 +180,8 @@ const INSERT_COMMANDS: Command[] = [
   },
   {
     id: 'separator',
-    title: 'Separador',
-    description: 'Linha horizontal entre partes do texto',
+    title: t('Separador'),
+    description: t('Linha horizontal entre partes do texto'),
     group: 'Inserir',
     keywords: ['linha', 'divisor', 'hr', 'separator'],
     icon: Minus,
@@ -192,8 +193,8 @@ const INSERT_COMMANDS: Command[] = [
   },
   {
     id: 'codeBlock',
-    title: 'Bloco de código',
-    description: 'Trecho de código com realce de sintaxe e numeração de linhas opcional',
+    title: t('Bloco de código'),
+    description: t('Trecho de código com realce de sintaxe e numeração de linhas opcional'),
     group: 'Inserir',
     keywords: ['codigo', 'code', 'programa', 'script', 'listagem', 'snippet', 'fonte'],
     icon: SquareCode,
@@ -234,13 +235,13 @@ function heading(
 }
 
 const FORMAT_COMMANDS: Command[] = [
-  heading(1, 'Título 1', 'Título de capítulo ou de seção principal', 'Ctrl+Alt+1', Heading1),
-  heading(2, 'Título 2', 'Subseção do texto', 'Ctrl+Alt+2', Heading2),
-  heading(3, 'Título 3', 'Subdivisão da subseção', 'Ctrl+Alt+3', Heading3),
+  heading(1, t('Título 1'), t('Título de capítulo ou de seção principal'), t('Ctrl+Alt+1'), Heading1),
+  heading(2, t('Título 2'), t('Subseção do texto'), t('Ctrl+Alt+2'), Heading2),
+  heading(3, t('Título 3'), t('Subdivisão da subseção'), t('Ctrl+Alt+3'), Heading3),
   {
     id: 'paragraph',
-    title: 'Texto',
-    description: 'Volta o parágrafo ao texto normal',
+    title: t('Texto'),
+    description: t('Volta o parágrafo ao texto normal'),
     group: 'Formatar',
     keywords: ['paragrafo', 'texto', 'normal', 'body'],
     icon: Pilcrow,
@@ -251,8 +252,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'bold',
-    title: 'Negrito',
-    description: 'Deixa o trecho em negrito',
+    title: t('Negrito'),
+    description: t('Deixa o trecho em negrito'),
     group: 'Formatar',
     keywords: ['negrito', 'bold', 'forte'],
     shortcut: 'Ctrl+B',
@@ -264,8 +265,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'italic',
-    title: 'Itálico',
-    description: 'Deixa o trecho em itálico',
+    title: t('Itálico'),
+    description: t('Deixa o trecho em itálico'),
     group: 'Formatar',
     keywords: ['italico', 'italic', 'enfase'],
     shortcut: 'Ctrl+I',
@@ -277,8 +278,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'underline',
-    title: 'Sublinhado',
-    description: 'Sublinha o trecho selecionado',
+    title: t('Sublinhado'),
+    description: t('Sublinha o trecho selecionado'),
     group: 'Formatar',
     keywords: ['sublinhado', 'underline'],
     shortcut: 'Ctrl+U',
@@ -290,8 +291,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'strike',
-    title: 'Tachado',
-    description: 'Risca o trecho selecionado',
+    title: t('Tachado'),
+    description: t('Risca o trecho selecionado'),
     group: 'Formatar',
     keywords: ['tachado', 'riscado', 'strikethrough'],
     icon: Strikethrough,
@@ -302,8 +303,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'bulletList',
-    title: 'Lista com marcadores',
-    description: 'Lista com marcadores',
+    title: t('Lista com marcadores'),
+    description: t('Lista com marcadores'),
     group: 'Formatar',
     keywords: ['lista', 'marcadores', 'bullets', 'list'],
     shortcut: 'Ctrl+Shift+8',
@@ -315,8 +316,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'orderedList',
-    title: 'Lista numerada',
-    description: 'Lista em ordem numérica',
+    title: t('Lista numerada'),
+    description: t('Lista em ordem numérica'),
     group: 'Formatar',
     keywords: ['lista', 'numeros', 'ordenada', 'list'],
     shortcut: 'Ctrl+Shift+7',
@@ -328,10 +329,10 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'blockquote',
-    title: 'Citação em bloco',
-    description: 'Trecho longo destacado, com recuo e itálico',
+    title: t('Citação em bloco'),
+    description: t('Trecho longo destacado, com recuo e itálico'),
     group: 'Formatar',
-    keywords: ['citacao longa', 'quote', 'bloco'],
+    keywords: [t('citacao longa'), 'quote', 'bloco'],
     icon: Quote,
     isAvailable: needsEditor,
     run: format((context) => {
@@ -340,8 +341,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'alignLeft',
-    title: 'Alinhar à esquerda',
-    description: 'Alinha o parágrafo à esquerda',
+    title: t('Alinhar à esquerda'),
+    description: t('Alinha o parágrafo à esquerda'),
     group: 'Formatar',
     keywords: ['alinhamento', 'alinhar', 'align', 'esquerda'],
     icon: AlignLeft,
@@ -352,8 +353,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'alignCenter',
-    title: 'Centralizar',
-    description: 'Centraliza o parágrafo',
+    title: t('Centralizar'),
+    description: t('Centraliza o parágrafo'),
     group: 'Formatar',
     keywords: ['alinhamento', 'alinhar', 'align', 'centro'],
     icon: AlignCenter,
@@ -364,8 +365,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'alignRight',
-    title: 'Alinhar à direita',
-    description: 'Alinha o parágrafo à direita',
+    title: t('Alinhar à direita'),
+    description: t('Alinha o parágrafo à direita'),
     group: 'Formatar',
     keywords: ['alinhamento', 'alinhar', 'align', 'direita'],
     icon: AlignRight,
@@ -376,8 +377,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'alignJustify',
-    title: 'Justificar',
-    description: 'Distribui o texto entre as margens',
+    title: t('Justificar'),
+    description: t('Distribui o texto entre as margens'),
     group: 'Formatar',
     keywords: ['alinhamento', 'alinhar', 'align', 'justificar'],
     icon: AlignJustify,
@@ -388,8 +389,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'clearFormatting',
-    title: 'Limpar formatação',
-    description: 'Remove negrito, itálico, títulos e demais estilos do trecho',
+    title: t('Limpar formatação'),
+    description: t('Remove negrito, itálico, títulos e demais estilos do trecho'),
     group: 'Formatar',
     keywords: ['limpar', 'remover', 'formatacao', 'clear'],
     icon: RemoveFormatting,
@@ -400,8 +401,8 @@ const FORMAT_COMMANDS: Command[] = [
   },
   {
     id: 'pending',
-    title: 'Marcar como pendente',
-    description: 'Marca o trecho para revisar depois',
+    title: t('Marcar como pendente'),
+    description: t('Marca o trecho para revisar depois'),
     group: 'Formatar',
     keywords: ['pendente', 'revisar', 'marcar', 'pending'],
     icon: Flag,
@@ -415,8 +416,8 @@ const FORMAT_COMMANDS: Command[] = [
 const OTHER_COMMANDS: Command[] = [
   {
     id: 'focus',
-    title: 'Modo foco',
-    description: 'Mostra só o texto, sem distrações',
+    title: t('Modo foco'),
+    description: t('Mostra só o texto, sem distrações'),
     group: 'Exibir',
     keywords: ['foco', 'concentracao', 'zen', 'focus'],
     shortcut: 'Ctrl+Shift+F',

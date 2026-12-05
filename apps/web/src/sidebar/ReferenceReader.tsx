@@ -6,6 +6,7 @@ import { citationLabel } from '../lib/citation';
 import { IconButton } from '../ui';
 import { requestInsert } from './events';
 import { READER_MAX_WIDTH, READER_MIN_WIDTH, clampReaderWidth, useUiStore } from './uiStore';
+import { t } from '@editmytex/shared';
 
 export interface ReferenceReaderProps {
   projectId: string;
@@ -56,14 +57,14 @@ export function ReferenceReader({ projectId, entry, onClose }: ReferenceReaderPr
   return (
     <aside
       className="reader"
-      aria-label={`Leitor da referência ${citationLabel(entry)}`}
+      aria-label={t('Leitor da referência {0}', { 0: citationLabel(entry) })}
       style={{ width, flexBasis: width }}
     >
       <div
         className="reader__resizer"
         role="separator"
         aria-orientation="vertical"
-        aria-label="Redimensionar leitor"
+        aria-label={t('Redimensionar leitor')}
         aria-valuemin={READER_MIN_WIDTH}
         aria-valuemax={READER_MAX_WIDTH}
         aria-valuenow={Math.round(width)}
@@ -87,7 +88,7 @@ export function ReferenceReader({ projectId, entry, onClose }: ReferenceReaderPr
             {entry.fields.title ?? entry.key}
           </span>
         </div>
-        <IconButton label="Fechar leitor" size="sm" onClick={onClose}>
+        <IconButton label={t('Fechar leitor')} size="sm" onClick={onClose}>
           <X size={17} />
         </IconButton>
       </header>
@@ -104,18 +105,18 @@ export function ReferenceReader({ projectId, entry, onClose }: ReferenceReaderPr
           }
         >
           <Quote size={15} aria-hidden="true" />
-          Citar esta referência
+          {t('Citar esta referência')}
         </button>
         <a className="reader__open" href={url} target="_blank" rel="noreferrer">
           <ArrowUpRight size={15} aria-hidden="true" />
-          Abrir em nova aba
+          {t('Abrir em nova aba')}
         </a>
       </div>
 
       {entry.attachment ? (
-        <iframe className="reader__frame" src={url} title={`PDF de ${citationLabel(entry)}`} />
+        <iframe className="reader__frame" src={url} title={t('PDF de {0}', { 0: citationLabel(entry) })} />
       ) : (
-        <p className="panel-empty">Esta referência não tem PDF anexado.</p>
+        <p className="panel-empty">{t('Esta referência não tem PDF anexado.')}</p>
       )}
     </aside>
   );

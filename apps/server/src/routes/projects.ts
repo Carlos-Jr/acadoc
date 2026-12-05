@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import {
+  t,
   defaultChapters,
   defaultSettings,
   type BibAttachment,
@@ -63,7 +64,7 @@ export function registerProjectsRoutes(app: FastifyInstance, deps: ProjectsRoute
 
   app.post('/api/projects', authenticated, async (request, reply) => {
     const user = currentUser(request);
-    const body = parseInput(createProjectSchema, request.body, 'Dados do projeto inválidos.');
+    const body = parseInput(createProjectSchema, request.body, t('Dados do projeto inválidos.'));
     const template: TemplateId = body.template;
     const language: DocumentLanguage = body.language ?? 'pt-BR';
     const settings = defaultSettings(template, body.title, language);
@@ -104,7 +105,7 @@ export function registerProjectsRoutes(app: FastifyInstance, deps: ProjectsRoute
     const user = currentUser(request);
     const { id } = request.params as { id: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(updateProjectSchema, request.body, 'Dados do projeto inválidos.');
+    const body = parseInput(updateProjectSchema, request.body, t('Dados do projeto inválidos.'));
 
     if (body.title === undefined) return { project };
     updateProjectTitle(db, project.id, body.title);
@@ -118,7 +119,7 @@ export function registerProjectsRoutes(app: FastifyInstance, deps: ProjectsRoute
     const body = parseInput(
       documentSettingsSchema,
       request.body,
-      'Configurações do documento inválidas.',
+      t('Configurações do documento inválidas.'),
     );
 
     const settings = applyDocumentSettings(project.settings, body);

@@ -8,6 +8,7 @@ import { formatRelativeDate } from '../lib/format';
 import { Button, IconButton, useToast } from '../ui';
 import { requestScrollTo } from './events';
 import { PanelSegmented } from './PanelControls';
+import { t } from '@editmytex/shared';
 
 export interface CommentsPanelProps {
   projectId: string;
@@ -22,8 +23,8 @@ export interface CommentsPanelProps {
 type CommentFilter = 'open' | 'resolved';
 
 const FILTER_OPTIONS: Array<{ value: CommentFilter; label: string }> = [
-  { value: 'open', label: 'Abertos' },
-  { value: 'resolved', label: 'Resolvidos' },
+  { value: 'open', label: t('Abertos') },
+  { value: 'resolved', label: t('Resolvidos') },
 ];
 
 /** Comentários do capítulo: responder, resolver/reabrir e navegar até o trecho. */
@@ -67,7 +68,7 @@ export function CommentsPanel({
       {
         onSuccess: () => {
           setReplyDraft((current) => ({ ...current, [comment.id]: '' }));
-          toast.push('Resposta enviada.');
+          toast.push(t('Resposta enviada.'));
         },
         onError: (error) => toast.push(errorMessage(error), 'error'),
       },
@@ -79,7 +80,7 @@ export function CommentsPanel({
       { commentId: comment.id, body: { resolved: !comment.resolved } },
       {
         onSuccess: () =>
-          toast.push(comment.resolved ? 'Comentário reaberto.' : 'Comentário resolvido.'),
+          toast.push(comment.resolved ? t('Comentário reaberto.') : t('Comentário resolvido.')),
         onError: (error) => toast.push(errorMessage(error), 'error'),
       },
     );
@@ -87,7 +88,7 @@ export function CommentsPanel({
 
   const remove = (comment: Comment) => {
     deleteComment.mutate(comment.id, {
-      onSuccess: () => toast.push('Comentário excluído.'),
+      onSuccess: () => toast.push(t('Comentário excluído.')),
       onError: (error) => toast.push(errorMessage(error), 'error'),
     });
   };
@@ -96,29 +97,29 @@ export function CommentsPanel({
     <>
       <div className="panel-toolbar panel-toolbar--compact">
         <PanelSegmented
-          label="Filtrar comentários"
+          label={t('Filtrar comentários')}
           options={FILTER_OPTIONS}
           value={filter}
           onChange={setFilter}
         />
         <span className="panel-toolbar__title">
-          {openCount === 1 ? '1 aberto' : `${openCount} abertos`}
+          {openCount === 1 ? t('1 aberto') : t('{openCount} abertos', { openCount })}
         </span>
       </div>
 
       {!chapterId ? (
-        <p className="panel-empty">Abra um capítulo para ver os comentários.</p>
+        <p className="panel-empty">{t('Abra um capítulo para ver os comentários.')}</p>
       ) : loading && comments.length === 0 ? (
-        <PanelLoading label="Carregando comentários…" />
+        <PanelLoading label={t('Carregando comentários…')} />
       ) : visible.length === 0 ? (
         <p className="panel-empty">
           <MessageSquare size={16} aria-hidden="true" />
           {filter === 'open'
-            ? 'Nenhum comentário aberto neste capítulo.'
-            : 'Nenhum comentário resolvido neste capítulo.'}
+            ? t('Nenhum comentário aberto neste capítulo.')
+            : t('Nenhum comentário resolvido neste capítulo.')}
         </p>
       ) : (
-        <ul className="panel-list comment-list" aria-label="Comentários do capítulo">
+        <ul className="panel-list comment-list" aria-label={t('Comentários do capítulo')}>
           {visible.map((comment) => {
             const canDelete = canModerate || comment.authorId === currentUserId;
             return (
@@ -147,7 +148,7 @@ export function CommentsPanel({
                 <p className="comment-item__body">{comment.body}</p>
 
                 {comment.replies.length > 0 ? (
-                  <ul className="comment-replies" aria-label="Respostas">
+                  <ul className="comment-replies" aria-label={t('Respostas')}>
                     {comment.replies.map((reply) => (
                       <li key={reply.id} className="comment-reply">
                         <span className="comment-reply__author">{reply.authorName}</span>
@@ -161,8 +162,8 @@ export function CommentsPanel({
                   <textarea
                     className="comment-item__input"
                     rows={2}
-                    aria-label={`Responder a ${comment.authorName}`}
-                    placeholder="Responder…"
+                    aria-label={t('Responder a {authorName}', { authorName: comment.authorName })}
+                    placeholder={t('Responder…')}
                     value={replyDraft[comment.id] ?? ''}
                     onChange={(event) =>
                       setReplyDraft((current) => ({
@@ -172,7 +173,7 @@ export function CommentsPanel({
                     }
                   />
                   <IconButton
-                    label="Enviar resposta"
+                    label={t('Enviar resposta')}
                     size="sm"
                     variant="soft"
                     disabled={!(replyDraft[comment.id] ?? '').trim()}
@@ -189,7 +190,7 @@ export function CommentsPanel({
                     iconLeft={comment.resolved ? <RotateCcw size={14} /> : <Check size={14} />}
                     onClick={() => toggleResolved(comment)}
                   >
-                    {comment.resolved ? 'Reabrir' : 'Resolver'}
+                    {comment.resolved ? t('Reabrir') : t('Resolver')}
                   </Button>
                   {canDelete ? (
                     <Button
@@ -198,7 +199,7 @@ export function CommentsPanel({
                       iconLeft={<Trash2 size={14} />}
                       onClick={() => remove(comment)}
                     >
-                      Excluir
+                      {t('Excluir')}
                     </Button>
                   ) : null}
                 </div>

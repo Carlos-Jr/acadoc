@@ -13,6 +13,7 @@ import {
   wordsOn,
 } from './statsData';
 import { useToast } from '../ui';
+import { intlLocale, t } from '@editmytex/shared';
 
 export interface StatsPanelProps {
   projectId: string;
@@ -22,7 +23,7 @@ const CHART_WIDTH = 300;
 const CHART_HEIGHT = 84;
 
 function wordsLabel(count: number): string {
-  return `${count.toLocaleString('pt-BR')} ${count === 1 ? 'palavra' : 'palavras'}`;
+  return `${count.toLocaleString(intlLocale())} ${count === 1 ? t('palavra') : t('palavras')}`;
 }
 
 /**
@@ -53,7 +54,7 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
       })
       .catch((cause: unknown) => {
         if (!active) return;
-        setError(cause instanceof Error ? cause.message : 'Não foi possível carregar as estatísticas.');
+        setError(cause instanceof Error ? cause.message : t('Não foi possível carregar as estatísticas.'));
         setLoading(false);
       });
     return () => {
@@ -82,7 +83,7 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
     stats?.dailyGoal ? `diaria:${projectId}:${todayKey}:${stats.dailyGoal}` : null,
     todayWords,
     stats?.dailyGoal,
-    () => toast.push(`Meta diária atingida: ${todayWords.toLocaleString('pt-BR')} palavras hoje. Parabéns!`),
+    () => toast.push(t('Meta diária atingida: {0} palavras hoje. Parabéns!', { 0: todayWords.toLocaleString(intlLocale()) })),
   );
 
   const submitGoal = async (value: number | null) => {
@@ -92,10 +93,10 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
     try {
       const next = await statsApi.setGoal(projectId, value);
       setStats(next);
-      setGoalStatus(value === null ? 'Meta removida.' : 'Meta atualizada.');
+      setGoalStatus(value === null ? t('Meta removida.') : t('Meta atualizada.'));
     } catch (cause) {
       setGoalError(
-        cause instanceof Error ? cause.message : 'Não foi possível salvar a meta diária.',
+        cause instanceof Error ? cause.message : t('Não foi possível salvar a meta diária.'),
       );
     } finally {
       setSavingGoal(false);
@@ -111,21 +112,21 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
     }
     const parsed = Number(trimmed);
     if (!Number.isInteger(parsed) || parsed < 0) {
-      setGoalError('Informe um número inteiro de palavras (ou deixe em branco para remover a meta).');
+      setGoalError(t('Informe um número inteiro de palavras (ou deixe em branco para remover a meta).'));
       return;
     }
     void submitGoal(parsed === 0 ? null : parsed);
   };
 
   return (
-    <section className="writing-panel stats" aria-label="Estatísticas de escrita">
+    <section className="writing-panel stats" aria-label={t('Estatísticas de escrita')}>
       <header className="writing-panel__header">
         <h2 className="writing-panel__title">
           <TrendingUp size={18} aria-hidden="true" />
-          Estatísticas
+          {t('Estatísticas')}
         </h2>
         <IconButton
-          label="Atualizar estatísticas"
+          label={t('Atualizar estatísticas')}
           size="sm"
           variant="ghost"
           onClick={() => setReloadToken((token) => token + 1)}
@@ -136,7 +137,7 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
 
       {loading && !stats ? (
         <p className="writing-panel__hint" role="status">
-          Carregando estatísticas…
+          {t('Carregando estatísticas…')}
         </p>
       ) : null}
 
@@ -144,7 +145,7 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
         <div className="stats__error" role="alert">
           <p>{error}</p>
           <Button size="sm" variant="outline" onClick={() => setReloadToken((token) => token + 1)}>
-            Tentar novamente
+            {t('Tentar novamente')}
           </Button>
         </div>
       ) : null}
@@ -153,47 +154,47 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
         <>
           <div className="stats__cards">
             <div className="stats__card">
-              <span className="stats__card-value" aria-label={`${wordsLabel(stats.totalWords)} no documento`}>
-                {stats.totalWords.toLocaleString('pt-BR')}
+              <span className="stats__card-value" aria-label={t('{0} no documento', { 0: wordsLabel(stats.totalWords) })}>
+                {stats.totalWords.toLocaleString(intlLocale())}
               </span>
               <span className="stats__card-label">
                 <FileText size={14} aria-hidden="true" />
-                palavras no documento
+                {t('palavras no documento')}
               </span>
             </div>
             <div className="stats__card">
-              <span className="stats__card-value" aria-label={`${formatSignedWords(todayWords)} palavras hoje`}>
+              <span className="stats__card-value" aria-label={t('{0} palavras hoje', { 0: formatSignedWords(todayWords) })}>
                 {formatSignedWords(todayWords)}
               </span>
               <span className="stats__card-label">
                 <Target size={14} aria-hidden="true" />
-                hoje
+                {t('hoje')}
               </span>
             </div>
             <div className="stats__card">
-              <span className="stats__card-value" aria-label={`${stats.streak} dias seguidos`}>
-                {stats.streak.toLocaleString('pt-BR')}
+              <span className="stats__card-value" aria-label={t('{streak} dias seguidos', { streak: stats.streak })}>
+                {stats.streak.toLocaleString(intlLocale())}
               </span>
               <span className="stats__card-label">
                 <CalendarCheck size={14} aria-hidden="true" />
-                {stats.streak === 1 ? 'dia seguido' : 'dias seguidos'}
+                {stats.streak === 1 ? t('dia seguido') : t('dias seguidos')}
               </span>
             </div>
           </div>
 
           <div className="stats__goal-progress">
             <div className="stats__goal-text">
-              <span>Meta diária</span>
+              <span>{t('Meta diária')}</span>
               <span>
                 {stats.dailyGoal == null
-                  ? 'sem meta'
-                  : `${todayWords.toLocaleString('pt-BR')} de ${stats.dailyGoal.toLocaleString('pt-BR')}`}
+                  ? t('sem meta')
+                  : t('{0} de {1}', { 0: todayWords.toLocaleString(intlLocale()), 1: stats.dailyGoal.toLocaleString(intlLocale()) })}
               </span>
             </div>
             <div
               className="stats__progress"
               role="progressbar"
-              aria-label="Progresso da meta diária"
+              aria-label={t('Progresso da meta diária')}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progress}
@@ -204,7 +205,7 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
 
           <form className="stats__goal" onSubmit={handleGoalSubmit}>
             <label className="field__label stats__goal-label" htmlFor={goalId}>
-              Meta diária (palavras)
+              {t('Meta diária (palavras)')}
             </label>
             <div className="stats__goal-row">
               <input
@@ -215,11 +216,11 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
                 inputMode="numeric"
                 className="field__input stats__goal-input"
                 value={goalInput}
-                placeholder="ex.: 500"
+                placeholder={t('ex.: 500')}
                 onChange={(event) => setGoalInput(event.target.value)}
               />
               <Button size="sm" variant="primary" type="submit" loading={savingGoal}>
-                Salvar
+                {t('Salvar')}
               </Button>
               {stats.dailyGoal != null ? (
                 <Button
@@ -229,7 +230,7 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
                   disabled={savingGoal}
                   onClick={() => void submitGoal(null)}
                 >
-                  Remover
+                  {t('Remover')}
                 </Button>
               ) : null}
             </div>
@@ -244,12 +245,12 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
           </form>
 
           <figure className="stats__chart">
-            <figcaption className="stats__chart-title">Últimos 30 dias</figcaption>
+            <figcaption className="stats__chart-title">{t('Últimos 30 dias')}</figcaption>
             <svg
               className="stats__chart-svg"
               viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
               role="img"
-              aria-label="Palavras escritas por dia nos últimos 30 dias"
+              aria-label={t('Palavras escritas por dia nos últimos 30 dias')}
               preserveAspectRatio="none"
             >
               {bars.map((bar) => (
@@ -262,13 +263,13 @@ export function StatsPanel({ projectId }: StatsPanelProps) {
                   height={bar.height}
                   rx={1.5}
                 >
-                  <title>{`${bar.date}: ${bar.words} palavras`}</title>
+                  <title>{t('{date}: {words} palavras', { date: bar.date, words: bar.words })}</title>
                 </rect>
               ))}
             </svg>
             <div className="stats__chart-labels" aria-hidden="true">
               <span>{days[0]?.label ?? ''}</span>
-              <span>hoje</span>
+              <span>{t('hoje')}</span>
             </div>
           </figure>
         </>

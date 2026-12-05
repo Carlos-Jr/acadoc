@@ -1,17 +1,18 @@
 /** Busca, ordenação e rótulos dos cartões de projeto. */
 import type { ProjectRole, ProjectSummary } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 export type ProjectSort = 'recent' | 'title';
 
 export const PROJECT_SORT_OPTIONS: Array<{ value: ProjectSort; label: string }> = [
-  { value: 'recent', label: 'Mais recentes' },
-  { value: 'title', label: 'Título (A–Z)' },
+  { value: 'recent', label: t('Mais recentes') },
+  { value: 'title', label: t('Título (A–Z)') },
 ];
 
 export const PROJECT_ROLE_LABELS: Record<ProjectRole, string> = {
-  owner: 'Dono',
-  editor: 'Editor',
-  reviewer: 'Revisor',
+  owner: t('Dono'),
+  editor: t('Editor'),
+  reviewer: t('Revisor'),
 };
 
 /** Remove acentos e caixa para comparar títulos. */
@@ -55,8 +56,8 @@ export function isSharedProject(project: ProjectSummary): boolean {
 export type ProjectsTab = 'mine' | 'shared';
 
 export const PROJECT_TAB_LABELS: Record<ProjectsTab, string> = {
-  mine: 'Meus documentos',
-  shared: 'Compartilhados comigo',
+  mine: t('Meus documentos'),
+  shared: t('Compartilhados comigo'),
 };
 
 /** Separa os projetos pela aba a que pertencem. */

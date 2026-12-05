@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
+import { t } from '@editmytex/shared';
 
 export interface InfoTipProps {
   /** Explicação curta: aparece ao passar o mouse ou ao focar o ícone. */
@@ -33,7 +34,7 @@ const HOVER_DELAY = 120;
  * e é desenhada em um portal com posição fixa: não é cortada pela rolagem nem
  * pelo `overflow` do painel.
  */
-export function InfoTip({ children, label = 'Mais informações', className }: InfoTipProps) {
+export function InfoTip({ children, label = t('Mais informações'), className }: InfoTipProps) {
   const tipId = useId();
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const tipRef = useRef<HTMLDivElement | null>(null);

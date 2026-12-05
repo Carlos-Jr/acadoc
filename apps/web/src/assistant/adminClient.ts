@@ -5,6 +5,7 @@
  * `hasApiKey` e `apiKeyHint` (ex.: "sk-…a1b2").
  */
 import type { AdminSettings, UpdateAdminSettingsRequest } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 const API_BASE = '/api';
 
@@ -20,7 +21,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       ...options,
     });
   } catch {
-    throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
+    throw new Error(t('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'));
   }
 
   if (!response.ok) {
@@ -34,10 +35,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     if (!message) {
       message =
         response.status === 401
-          ? 'Sua sessão expirou. Entre novamente.'
+          ? t('Sua sessão expirou. Entre novamente.')
           : response.status === 403
-            ? 'Apenas administradores podem alterar estas configurações.'
-            : 'Não foi possível concluir a operação. Tente novamente.';
+            ? t('Apenas administradores podem alterar estas configurações.')
+            : t('Não foi possível concluir a operação. Tente novamente.');
     }
     throw new Error(message);
   }

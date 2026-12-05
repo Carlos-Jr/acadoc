@@ -23,6 +23,7 @@ import {
 import { requestInsert } from './events';
 import { filterAcronyms } from './panelFilters';
 import { PanelSearch } from './PanelControls';
+import { t } from '@editmytex/shared';
 
 export interface AcronymsPanelProps {
   projectId: string;
@@ -33,7 +34,7 @@ export interface AcronymsPanelProps {
 
 function usageLabel(count: number): string | null {
   if (count <= 0) return null;
-  return count === 1 ? '1 uso' : `${count} usos`;
+  return count === 1 ? t('1 uso') : `${count} usos`;
 }
 
 /** Siglas: busca, edição, uso no documento e inserção no texto. */
@@ -76,18 +77,18 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
     const trimmedKey = key.trim();
     const trimmedLong = long.trim();
     if (!trimmedKey) {
-      setError('Informe a sigla.');
+      setError(t('Informe a sigla.'));
       return;
     }
     if (!trimmedLong) {
-      setError('Informe a forma por extenso.');
+      setError(t('Informe a forma por extenso.'));
       return;
     }
     const payload = { key: trimmedKey, long: trimmedLong };
     if (editing === 'new') {
       createAcronym.mutate(payload, {
         onSuccess: () => {
-          toast.push('Sigla adicionada.');
+          toast.push(t('Sigla adicionada.'));
           setEditing(null);
         },
         onError: (mutationError) => setError(errorMessage(mutationError)),
@@ -99,7 +100,7 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
       { id: editing.id, body: payload },
       {
         onSuccess: () => {
-          toast.push('Sigla atualizada.');
+          toast.push(t('Sigla atualizada.'));
           setEditing(null);
         },
         onError: (mutationError) => setError(errorMessage(mutationError)),
@@ -114,9 +115,9 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
   return (
     <>
       <div className="panel-toolbar">
-        <PanelSearch label="Buscar siglas" value={query} onChange={setQuery} />
+        <PanelSearch label={t('Buscar siglas')} value={query} onChange={setQuery} />
         {canWrite ? (
-          <IconButton label="Adicionar sigla" size="sm" variant="outline" onClick={openCreate}>
+          <IconButton label={t('Adicionar sigla')} size="sm" variant="outline" onClick={openCreate}>
             <Plus size={17} />
           </IconButton>
         ) : null}
@@ -126,29 +127,29 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
         <p className="panel-warning" role="status">
           <TriangleAlert size={15} aria-hidden="true" />
           {unused.length === 1
-            ? '1 sigla não aparece no texto.'
-            : `${unused.length} siglas não aparecem no texto.`}
+            ? t('1 sigla não aparece no texto.')
+            : t('{length} siglas não aparecem no texto.', { length: unused.length })}
         </p>
       ) : null}
 
       {acronymsQuery.isLoading ? (
-        <PanelLoading label="Carregando siglas…" />
+        <PanelLoading label={t('Carregando siglas…')} />
       ) : acronyms.length === 0 ? (
-        <p className="panel-empty">Nenhuma sigla cadastrada.</p>
+        <p className="panel-empty">{t('Nenhuma sigla cadastrada.')}</p>
       ) : visible.length === 0 ? (
-        <p className="panel-empty">Nenhuma sigla encontrada.</p>
+        <p className="panel-empty">{t('Nenhuma sigla encontrada.')}</p>
       ) : (
-        <ul className="panel-list" aria-label="Siglas do projeto">
+        <ul className="panel-list" aria-label={t('Siglas do projeto')}>
           {visible.map((acronym) => {
             const count = usage.get(acronym.key) ?? 0;
             const usageText = usageLabel(count);
-            const optionsLabel = `Opções da sigla ${acronym.key}`;
+            const optionsLabel = t('Opções da sigla {key}', { key: acronym.key });
             return (
               <li key={acronym.id} className="panel-item acronym-item">
                 <button
                   type="button"
                   className="panel-item__main acronym-item__main"
-                  aria-label={`Inserir sigla ${acronym.key}`}
+                  aria-label={t('Inserir sigla {key}', { key: acronym.key })}
                   title={usageText ? `${acronym.long} — ${usageText}` : acronym.long}
                   onClick={() => insert(acronym)}
                 >
@@ -179,7 +180,7 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
                             openEdit(acronym);
                           }}
                         >
-                          Editar sigla
+                          {t('Editar sigla')}
                         </MenuItem>
                         <MenuItem
                           icon={<Trash2 size={16} />}
@@ -189,7 +190,7 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
                             setDeleteTarget(acronym);
                           }}
                         >
-                          Excluir sigla
+                          {t('Excluir sigla')}
                         </MenuItem>
                       </Menu>
                     )}
@@ -203,41 +204,40 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
 
       <p className="panel-hint">
         <ALargeSmall size={14} aria-hidden="true" />
-        Clique numa sigla para inseri-la na posição do cursor. A primeira ocorrência no texto é
-        expandida automaticamente.
+        {t('Clique numa sigla para inseri-la na posição do cursor. A primeira ocorrência no texto é expandida automaticamente.')}
       </p>
 
       <Dialog
         open={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing === 'new' ? 'Adicionar sigla' : 'Editar sigla'}
+        title={editing === 'new' ? t('Adicionar sigla') : t('Editar sigla')}
         size="sm"
         footer={
           <>
             <Button variant="ghost" onClick={() => setEditing(null)}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button
               variant="primary"
               onClick={submit}
               loading={createAcronym.isPending || updateAcronym.isPending}
             >
-              Salvar sigla
+              {t('Salvar sigla')}
             </Button>
           </>
         }
       >
         <div className="panel-dialog-form">
           <TextField
-            label="Sigla"
-            placeholder="Ex.: LLM"
+            label={t('Sigla')}
+            placeholder={t('Ex.: LLM')}
             autoFocus
             value={key}
             onChange={(event) => setKey(event.target.value)}
           />
           <TextField
-            label="Forma por extenso"
-            placeholder="Ex.: Large Language Model"
+            label={t('Forma por extenso')}
+            placeholder={t('Ex.: Large Language Model')}
             value={long}
             onChange={(event) => setLong(event.target.value)}
             error={error || undefined}
@@ -253,16 +253,16 @@ export function AcronymsPanel({ projectId, usage, canWrite }: AcronymsPanelProps
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Excluir sigla"
-        message={`A sigla “${deleteTarget?.key ?? ''}” será excluída. As ocorrências no texto aparecerão como sigla não cadastrada.`}
-        confirmLabel="Excluir sigla"
+        title={t('Excluir sigla')}
+        message={t('A sigla “{0}” será excluída. As ocorrências no texto aparecerão como sigla não cadastrada.', { 0: deleteTarget?.key ?? '' })}
+        confirmLabel={t('Excluir sigla')}
         danger
         loading={deleteAcronym.isPending}
         onConfirm={() => {
           if (!deleteTarget) return;
           deleteAcronym.mutate(deleteTarget.id, {
             onSuccess: () => {
-              toast.push('Sigla excluída.');
+              toast.push(t('Sigla excluída.'));
               setDeleteTarget(null);
             },
             onError: (mutationError) => toast.push(errorMessage(mutationError), 'error'),

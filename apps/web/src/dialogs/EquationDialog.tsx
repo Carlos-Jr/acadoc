@@ -8,6 +8,7 @@ import { useProjectData } from '../editor/projectStore';
 import { buildEquationRequest } from '../assistant/request';
 import { useAssistantStatus } from '../assistant/status';
 import { useAssistant } from '../assistant/useAssistant';
+import { t } from '@editmytex/shared';
 
 const GREEK_LETTERS: Array<{ latex: string; label: string }> = [
   { latex: '\\alpha', label: 'alfa' },
@@ -20,9 +21,9 @@ const GREEK_LETTERS: Array<{ latex: string; label: string }> = [
   { latex: '\\pi', label: 'pi' },
   { latex: '\\sigma', label: 'sigma' },
   { latex: '\\phi', label: 'fi' },
-  { latex: '\\omega', label: 'ômega' },
-  { latex: '\\Delta', label: 'delta maiúsculo' },
-  { latex: '\\Omega', label: 'ômega maiúsculo' },
+  { latex: '\\omega', label: t('ômega') },
+  { latex: '\\Delta', label: t('delta maiúsculo') },
+  { latex: '\\Omega', label: t('ômega maiúsculo') },
 ];
 
 export interface EquationValue {
@@ -50,7 +51,7 @@ interface PaletteButton {
 const PALETTE: PaletteButton[] = [
   {
     key: 'fraction',
-    ariaLabel: 'Fração',
+    ariaLabel: t('Fração'),
     latex: '\\frac{}{}',
     icon: (
       <span className="palette-fraction" aria-hidden="true">
@@ -59,10 +60,10 @@ const PALETTE: PaletteButton[] = [
       </span>
     ),
   },
-  { key: 'sqrt', ariaLabel: 'Raiz quadrada', latex: '\\sqrt{}', icon: <Radical size={18} /> },
+  { key: 'sqrt', ariaLabel: t('Raiz quadrada'), latex: '\\sqrt{}', icon: <Radical size={18} /> },
   {
     key: 'integral',
-    ariaLabel: 'Integral',
+    ariaLabel: t('Integral'),
     latex: '\\int_{}^{}',
     icon: (
       <span className="palette-symbol" aria-hidden="true">
@@ -72,13 +73,13 @@ const PALETTE: PaletteButton[] = [
   },
   {
     key: 'sum',
-    ariaLabel: 'Somatório',
+    ariaLabel: t('Somatório'),
     latex: '\\sum_{i=1}^{n}',
     icon: <Sigma size={18} />,
   },
   {
     key: 'matrix',
-    ariaLabel: 'Matriz',
+    ariaLabel: t('Matriz'),
     latex: '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}',
     icon: (
       <span className="palette-matrix" aria-hidden="true">
@@ -88,20 +89,20 @@ const PALETTE: PaletteButton[] = [
       </span>
     ),
   },
-  { key: 'superscript', ariaLabel: 'Sobrescrito', latex: '^{}', icon: <span className="palette-glyph">x²</span> },
-  { key: 'subscript', ariaLabel: 'Subscrito', latex: '_{}', icon: <span className="palette-glyph">xₙ</span> },
+  { key: 'superscript', ariaLabel: t('Sobrescrito'), latex: '^{}', icon: <span className="palette-glyph">x²</span> },
+  { key: 'subscript', ariaLabel: t('Subscrito'), latex: '_{}', icon: <span className="palette-glyph">xₙ</span> },
 ];
 
 const EXTRA_SYMBOLS: Array<{ latex: string; label: string }> = [
-  { latex: '\\left( \\right)', label: 'Parênteses' },
-  { latex: '\\cdot', label: 'Multiplicação' },
-  { latex: '\\leq', label: 'Menor ou igual' },
-  { latex: '\\geq', label: 'Maior ou igual' },
-  { latex: '\\neq', label: 'Diferente' },
-  { latex: '\\approx', label: 'Aproximadamente' },
-  { latex: '\\infty', label: 'Infinito' },
-  { latex: '\\partial', label: 'Derivada parcial' },
-  { latex: '\\rightarrow', label: 'Seta' },
+  { latex: '\\left( \\right)', label: t('Parênteses') },
+  { latex: '\\cdot', label: t('Multiplicação') },
+  { latex: '\\leq', label: t('Menor ou igual') },
+  { latex: '\\geq', label: t('Maior ou igual') },
+  { latex: '\\neq', label: t('Diferente') },
+  { latex: '\\approx', label: t('Aproximadamente') },
+  { latex: '\\infty', label: t('Infinito') },
+  { latex: '\\partial', label: t('Derivada parcial') },
+  { latex: '\\rightarrow', label: t('Seta') },
 ];
 
 export function EquationDialog({
@@ -144,11 +145,11 @@ export function EquationDialog({
 
   const generateFromDescription = () => {
     if (!description.trim()) {
-      setAssistantError('Descreva a fórmula em palavras.');
+      setAssistantError(t('Descreva a fórmula em palavras.'));
       return;
     }
     if (!storeProjectId || !storeChapterId) {
-      setAssistantError('Abra um capítulo para usar o Assistente.');
+      setAssistantError(t('Abra um capítulo para usar o Assistente.'));
       return;
     }
     setAssistantError('');
@@ -180,7 +181,7 @@ export function EquationDialog({
 
   const submit = () => {
     if (!latex.trim()) {
-      setError('Digite uma equação.');
+      setError(t('Digite uma equação.'));
       return;
     }
     const normalizedLabel = label.trim() ? ensureLabelPrefix(label, 'eq') : null;
@@ -191,20 +192,20 @@ export function EquationDialog({
     <FloatingPanel
       open={open}
       onClose={onClose}
-      title="Equação"
+      title={t('Equação')}
       className="equation-panel"
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button variant="primary" onClick={submit}>
-            {mode === 'insert' ? 'Inserir equação' : 'Salvar equação'}
+            {mode === 'insert' ? t('Inserir equação') : t('Salvar equação')}
           </Button>
         </>
       }
     >
-      <div className="equation-panel__palette" role="toolbar" aria-label="Paleta de símbolos">
+      <div className="equation-panel__palette" role="toolbar" aria-label={t('Paleta de símbolos')}>
         {PALETTE.map((item) => (
           <button
             key={item.key}
@@ -219,13 +220,13 @@ export function EquationDialog({
         ))}
         <Popover
           align="end"
-          ariaLabel="Mais símbolos"
+          ariaLabel={t('Mais símbolos')}
           trigger={(props) => (
             <button
               type="button"
               className="palette-button"
-              aria-label="Mais símbolos"
-              title="Mais símbolos"
+              aria-label={t('Mais símbolos')}
+              title={t('Mais símbolos')}
               {...props}
             >
               <span className="palette-glyph">αβ</span>
@@ -235,7 +236,7 @@ export function EquationDialog({
         >
           {(close) => (
             <div className="symbol-menu">
-              <div className="greek-grid" role="group" aria-label="Letras gregas">
+              <div className="greek-grid" role="group" aria-label={t('Letras gregas')}>
                 {GREEK_LETTERS.map((letter) => (
                   <button
                     key={letter.latex}
@@ -252,7 +253,7 @@ export function EquationDialog({
                   </button>
                 ))}
               </div>
-              <div className="greek-grid" role="group" aria-label="Símbolos extras">
+              <div className="greek-grid" role="group" aria-label={t('Símbolos extras')}>
                 {EXTRA_SYMBOLS.map((symbol) => (
                   <button
                     key={symbol.latex}
@@ -282,7 +283,7 @@ export function EquationDialog({
             setLatex(value);
             setError('');
           }}
-          ariaLabel="Expressão da equação"
+          ariaLabel={t('Expressão da equação')}
         />
       </div>
 
@@ -295,7 +296,7 @@ export function EquationDialog({
             onClick={() => setDescribeOpen((value) => !value)}
           >
             <Sparkles size={15} aria-hidden="true" />
-            Descrever em palavras
+            {t('Descrever em palavras')}
             {describeOpen ? (
               <ChevronUp size={15} aria-hidden="true" style={{ marginLeft: 'auto' }} />
             ) : (
@@ -305,14 +306,14 @@ export function EquationDialog({
           {describeOpen ? (
             <div className="equation-describe__body">
               <TextField
-                label="Descreva a fórmula"
-                placeholder="ex.: integral de 0 a infinito de e elevado a menos x ao quadrado"
+                label={t('Descreva a fórmula')}
+                placeholder={t('ex.: integral de 0 a infinito de e elevado a menos x ao quadrado')}
                 value={description}
                 onChange={(event) => {
                   setDescription(event.target.value);
                   setAssistantError('');
                 }}
-                hint="Descreva em palavras; a fórmula é gerada e pode ser ajustada antes de inserir."
+                hint={t('Descreva em palavras; a fórmula é gerada e pode ser ajustada antes de inserir.')}
               />
               <div className="assistant-actions">
                 <Button
@@ -321,11 +322,11 @@ export function EquationDialog({
                   loading={assistant.phase === 'running'}
                   onClick={generateFromDescription}
                 >
-                  Gerar fórmula
+                  {t('Gerar fórmula')}
                 </Button>
                 {assistant.phase === 'running' ? (
                   <Button variant="ghost" size="sm" onClick={assistant.stop}>
-                    Parar
+                    {t('Parar')}
                   </Button>
                 ) : null}
               </div>
@@ -349,7 +350,7 @@ export function EquationDialog({
                   ) : null}
                   <div className="assistant-actions">
                     <Button variant="primary" size="sm" onClick={useSuggestedFormula}>
-                      Usar esta fórmula
+                      {t('Usar esta fórmula')}
                     </Button>
                   </div>
                 </div>
@@ -373,17 +374,17 @@ export function EquationDialog({
         >
           <ChevronUp size={15} aria-hidden="true" style={{ display: previewOpen ? undefined : 'none' }} />
           <ChevronDown size={15} aria-hidden="true" style={{ display: previewOpen ? 'none' : undefined }} />
-          Pré-visualização
+          {t('Pré-visualização')}
         </button>
         {previewOpen ? (
           <div className="equation-preview__body">
             {!latex.trim() ? (
               <p className="equation-preview__empty">
-                A pré-visualização da equação aparece aqui.
+                {t('A pré-visualização da equação aparece aqui.')}
               </p>
             ) : preview.error ? (
               <p className="equation-preview__error" role="alert">
-                Não foi possível pré-visualizar: {preview.error}
+                {t('Não foi possível pré-visualizar:')} {preview.error}
               </p>
             ) : (
               <Katex latex={latex} display />
@@ -394,9 +395,9 @@ export function EquationDialog({
 
       {allowLabel ? (
         <TextField
-          label="Rótulo (opcional)"
+          label={t('Rótulo (opcional)')}
           placeholder="eq-energia"
-          hint="Permite citar a equação no texto com “Equação (1)”."
+          hint={t('Permite citar a equação no texto com “Equação (1)”.')}
           value={label}
           onChange={(event) => {
             setLabel(event.target.value);
@@ -412,7 +413,7 @@ export function EquationDialog({
 
       {allowLabel ? (
         <p className="equation-panel__hint">
-          <SquareFunction size={14} aria-hidden="true" /> Equações com rótulo recebem numeração automática.
+          <SquareFunction size={14} aria-hidden="true" /> {t('Equações com rótulo recebem numeração automática.')}
         </p>
       ) : null}
     </FloatingPanel>

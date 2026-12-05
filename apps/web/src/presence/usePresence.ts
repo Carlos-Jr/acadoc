@@ -30,6 +30,7 @@ import type { ChapterLock } from '@editmytex/shared';
 import { presenceApi } from './api';
 import { presenceSessionKey } from './session';
 import { usePresenceStore } from './store';
+import { t } from '@editmytex/shared';
 
 /** Cor de reserva quando a pessoa não está na lista de presença (aba do mesmo usuário). */
 const FALLBACK_COLOR = '#5b4bdb';
@@ -38,7 +39,7 @@ const HEARTBEAT_MS = 4_000;
 const HEARTBEAT_HIDDEN_MS = 10_000;
 const ACTIVITY_DEBOUNCE_MS = 500;
 const GRANT_NOTICE_MS = 4_000;
-const GRANT_NOTICE_TEXT = 'Agora você pode editar';
+const GRANT_NOTICE_TEXT = t('Agora você pode editar');
 
 /**
  * Situação do bloqueio de escrita do capítulo aberto. `pendente` é o estado

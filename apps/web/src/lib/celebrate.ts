@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { t } from '@editmytex/shared';
 
 /**
  * Comemoração discreta quando o usuário atinge uma meta de escrita: confetes
@@ -16,7 +17,7 @@ export function crossedGoal(previous: number, current: number, goal: number | nu
 
 function prefersReducedMotion(): boolean {
   try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return window.matchMedia(t('(prefers-reduced-motion: reduce)')).matches;
   } catch {
     return false;
   }

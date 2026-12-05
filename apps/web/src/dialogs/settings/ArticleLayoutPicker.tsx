@@ -1,4 +1,5 @@
 import type { ArticleLayout } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 interface LayoutOption {
   id: ArticleLayout;
@@ -10,17 +11,17 @@ export const ARTICLE_LAYOUTS: LayoutOption[] = [
   {
     id: 'abnt',
     label: 'ABNT',
-    description: 'Uma coluna, margens generosas. Padrão para trabalhos brasileiros.',
+    description: t('Uma coluna, margens generosas. Padrão para trabalhos brasileiros.'),
   },
   {
     id: 'sbc',
     label: 'SBC',
-    description: 'Uma coluna no formato da Sociedade Brasileira de Computação.',
+    description: t('Uma coluna no formato da Sociedade Brasileira de Computação.'),
   },
   {
     id: 'ieee',
     label: 'IEEE',
-    description: 'Duas colunas, citações numéricas. Para artigos internacionais.',
+    description: t('Duas colunas, citações numéricas. Para artigos internacionais.'),
   },
 ];
 
@@ -74,8 +75,8 @@ export interface ArticleLayoutPickerProps {
 export function ArticleLayoutPicker({ value, onChange }: ArticleLayoutPickerProps) {
   return (
     <fieldset className="layout-fieldset">
-      <legend className="field__label">Layout do artigo</legend>
-      <div className="layout-grid" role="radiogroup" aria-label="Layout do artigo">
+      <legend className="field__label">{t('Layout do artigo')}</legend>
+      <div className="layout-grid" role="radiogroup" aria-label={t('Layout do artigo')}>
         {ARTICLE_LAYOUTS.map((option) => {
           const selected = option.id === value;
           return (

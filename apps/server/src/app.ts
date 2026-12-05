@@ -11,6 +11,7 @@ import type { Config } from './config.js';
 import { createGuards } from './auth/guard.js';
 import { LoginRateLimiter } from './auth/rate-limit.js';
 import { HttpError, toApiError } from './http/errors.js';
+import { registerRequestLocale } from './i18n.js';
 import { MAX_IMAGE_BYTES, registerImagesRoutes } from './routes/images.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerUsersRoutes } from './routes/users.js';
@@ -33,6 +34,7 @@ import { PresenceRegistry } from './presence/index.js';
 import { registerAssistantAdminRoutes } from './assistant/admin-routes.js';
 import { AssistantRateLimiter } from './assistant/rate-limit.js';
 import { createAssistantSettingsStore } from './assistant/settings.js';
+import { currentLocale, t, translateMessage } from '@editmytex/shared';
 
 export type NotFoundHandler = (request: FastifyRequest, reply: FastifyReply) => void;
 
@@ -79,6 +81,7 @@ export async function buildApp({
   }
 
   await app.register(cookie);
+  registerRequestLocale(app);
   await app.register(multipart, {
     limits: {
       fileSize: MAX_IMAGE_BYTES,
@@ -108,14 +111,19 @@ export async function buildApp({
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof HttpError) {
-      return reply.status(error.statusCode).send(toApiError(error));
+      // Mensagens montadas fora do pedido (validações definidas no carregamento
+      // do módulo) chegam em português: traduz no idioma do pedido.
+      const body = toApiError(error);
+      return reply
+        .status(error.statusCode)
+        .send({ ...body, message: translateMessage(currentLocale(), body.message) });
     }
 
     const cause = error as { code?: string; statusCode?: number };
     if (cause.code === 'FST_REQ_FILE_TOO_LARGE') {
       return reply.status(413).send({
         error: 'file_too_large',
-        message: 'O arquivo excede o limite de 15 MB.',
+        message: t('O arquivo excede o limite de 15 MB.'),
       } satisfies { error: string; message: string });
     }
 
@@ -123,14 +131,14 @@ export async function buildApp({
     if (statusCode >= 400 && statusCode < 500) {
       return reply.status(statusCode).send({
         error: 'bad_request',
-        message: 'Requisição inválida.',
+        message: t('Requisição inválida.'),
       });
     }
 
     request.log.error(error);
     return reply.status(500).send({
       error: 'internal',
-      message: 'Erro interno do servidor.',
+      message: t('Erro interno do servidor.'),
     });
   });
 
@@ -141,7 +149,7 @@ export async function buildApp({
     }
     reply.status(404).send({
       error: 'not_found',
-      message: 'Recurso não encontrado.',
+      message: t('Recurso não encontrado.'),
     });
   });
 

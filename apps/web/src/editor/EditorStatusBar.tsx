@@ -4,6 +4,7 @@ import type { Chapter } from '@editmytex/shared';
 import { computeTextStats, readingMinutes, wordGoalProgress } from './stats';
 import { useGoalCelebration } from '../lib/celebrate';
 import { useToast } from '../ui';
+import { intlLocale, t } from '@editmytex/shared';
 
 export interface EditorStatusBarProps {
   editor: Editor;
@@ -11,7 +12,7 @@ export interface EditorStatusBarProps {
 }
 
 function formatNumber(value: number): string {
-  return value.toLocaleString('pt-BR');
+  return value.toLocaleString(intlLocale());
 }
 
 /**
@@ -39,35 +40,35 @@ export function EditorStatusBar({ editor, chapter }: EditorStatusBarProps) {
     chapter.wordGoal,
     () =>
       toast.push(
-        `Meta atingida: ${formatNumber(chapter.wordGoal ?? 0)} palavras${chapter.title ? ` em “${chapter.title}”` : ''}. Parabéns!`,
+        t('Meta atingida: {0} palavras{1}. Parabéns!', { 0: formatNumber(chapter.wordGoal ?? 0), 1: chapter.title ? t(' em “{title}”', { title: chapter.title }) : '' }),
       ),
   );
   const minutes = readingMinutes(stats.words);
 
   return (
-    <div className="editor-status" role="status" aria-label="Estatísticas do capítulo">
+    <div className="editor-status" role="status" aria-label={t('Estatísticas do capítulo')}>
       <div className="editor-status__counts">
         <span>
           <strong>{formatNumber(stats.words)}</strong>{' '}
-          {stats.words === 1 ? 'palavra' : 'palavras'}
+          {stats.words === 1 ? t('palavra') : t('palavras')}
         </span>
         <span className="editor-status__separator" aria-hidden="true">
           ·
         </span>
         <span>
           <strong>{formatNumber(stats.characters)}</strong>{' '}
-          {stats.characters === 1 ? 'caractere' : 'caracteres'}
+          {stats.characters === 1 ? t('caractere') : t('caracteres')}
         </span>
         <span className="editor-status__separator" aria-hidden="true">
           ·
         </span>
-        <span>{minutes === 0 ? 'menos de 1 min de leitura' : `~${minutes} min de leitura`}</span>
+        <span>{minutes === 0 ? t('menos de 1 min de leitura') : t('~{minutes} min de leitura', { minutes })}</span>
       </div>
 
       {goal ? (
-        <div className="editor-status__goal" aria-label="Meta de palavras do capítulo">
+        <div className="editor-status__goal" aria-label={t('Meta de palavras do capítulo')}>
           <span className="editor-status__goal-label">
-            Meta: {formatNumber(goal.words)} de {formatNumber(goal.goal)} palavras ({goal.percent}%)
+            {t('Meta:')} {formatNumber(goal.words)} {t('de')} {formatNumber(goal.goal)} {t('palavras (')}{goal.percent}%)
           </span>
           <span
             className={[

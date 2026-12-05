@@ -35,6 +35,7 @@ import {
   PanelSelect,
 } from './PanelControls';
 import { filterBibliography, groupByType, type BibFilter, type BibSort } from './panelFilters';
+import { t } from '@editmytex/shared';
 
 export interface BibliographyPanelProps {
   projectId: string;
@@ -47,15 +48,15 @@ export interface BibliographyPanelProps {
 }
 
 const SORT_OPTIONS: Array<{ value: BibSort; label: string }> = [
-  { value: 'author', label: 'Autor' },
-  { value: 'year', label: 'Ano' },
-  { value: 'recent', label: 'Recentes' },
+  { value: 'author', label: t('Autor') },
+  { value: 'year', label: t('Ano') },
+  { value: 'recent', label: t('Recentes') },
 ];
 
 const FILTER_OPTIONS: Array<{ value: BibFilter; label: string }> = [
-  { value: 'all', label: 'Todas' },
-  { value: 'cited', label: 'Citadas' },
-  { value: 'uncited', label: 'Não citadas' },
+  { value: 'all', label: t('Todas') },
+  { value: 'cited', label: t('Citadas') },
+  { value: 'uncited', label: t('Não citadas') },
 ];
 
 /** Bibliografia: busca, filtros, uso, citação por clique/arrasto e PDF anexado. */
@@ -114,9 +115,9 @@ export function BibliographyPanel({
     setExporting(true);
     try {
       await exportBibtex(projectId, projectTitle);
-      toast.push('Arquivo .bib exportado.');
+      toast.push(t('Arquivo .bib exportado.'));
     } catch (error) {
-      toast.push(errorMessage(error, 'Não foi possível exportar as referências.'), 'error');
+      toast.push(errorMessage(error, t('Não foi possível exportar as referências.')), 'error');
     } finally {
       setExporting(false);
     }
@@ -131,9 +132,9 @@ export function BibliographyPanel({
     if (!attachTarget) return;
     try {
       await uploadAttachment.mutateAsync({ entryId: attachTarget.id, file });
-      toast.push('PDF anexado à referência.');
+      toast.push(t('PDF anexado à referência.'));
     } catch (error) {
-      toast.push(errorMessage(error, 'Não foi possível anexar o PDF.'), 'error');
+      toast.push(errorMessage(error, t('Não foi possível anexar o PDF.')), 'error');
     } finally {
       setAttachTarget(null);
     }
@@ -142,13 +143,13 @@ export function BibliographyPanel({
   const renderItem = (entry: BibEntry) => {
     const count = citationCounts.get(entry.key) ?? 0;
     const title = entry.fields.title?.trim() || entry.key;
-    const optionsLabel = `Opções da referência ${entry.key}`;
+    const optionsLabel = t('Opções da referência {key}', { key: entry.key });
     return (
       <li key={entry.id} className="panel-item bib-item">
         <button
           type="button"
           className="panel-item__main bib-item__main"
-          aria-label={`Citar ${citationLabel(entry)}`}
+          aria-label={t('Citar {0}', { 0: citationLabel(entry) })}
           title={title}
           draggable
           onDragStart={(event) => {
@@ -165,7 +166,7 @@ export function BibliographyPanel({
             </span>
             <span className="bib-item__meta">
               {count > 0 ? (
-                <span className="bib-item__citations">citada {count}×</span>
+                <span className="bib-item__citations">{t('citada')} {count}{t('×')}</span>
               ) : null}
             </span>
           </span>
@@ -175,8 +176,8 @@ export function BibliographyPanel({
           <button
             type="button"
             className="bib-item__clip"
-            aria-label={`Abrir PDF de ${citationLabel(entry)}`}
-            title={`Abrir PDF anexado (${entry.attachment.filename})`}
+            aria-label={t('Abrir PDF de {0}', { 0: citationLabel(entry) })}
+            title={t('Abrir PDF anexado ({filename})', { filename: entry.attachment.filename })}
             onClick={() => openReader(entry.id)}
           >
             <Paperclip size={14} />
@@ -202,7 +203,7 @@ export function BibliographyPanel({
                     openEdit(entry);
                   }}
                 >
-                  Editar referência
+                  {t('Editar referência')}
                 </MenuItem>
               ) : null}
               {canWrite ? (
@@ -213,7 +214,7 @@ export function BibliographyPanel({
                     pickAttachment(entry);
                   }}
                 >
-                  Anexar PDF
+                  {t('Anexar PDF')}
                 </MenuItem>
               ) : null}
               {entry.attachment ? (
@@ -224,7 +225,7 @@ export function BibliographyPanel({
                     openReader(entry.id);
                   }}
                 >
-                  Abrir PDF
+                  {t('Abrir PDF')}
                 </MenuItem>
               ) : null}
               {canWrite && entry.attachment ? (
@@ -233,12 +234,12 @@ export function BibliographyPanel({
                   onSelect={() => {
                     close();
                     removeAttachment.mutate(entry.id, {
-                      onSuccess: () => toast.push('PDF removido da referência.'),
+                      onSuccess: () => toast.push(t('PDF removido da referência.')),
                       onError: (error) => toast.push(errorMessage(error), 'error'),
                     });
                   }}
                 >
-                  Remover PDF
+                  {t('Remover PDF')}
                 </MenuItem>
               ) : null}
               {canWrite ? (
@@ -250,7 +251,7 @@ export function BibliographyPanel({
                     setDeleteTarget(entry);
                   }}
                 >
-                  Excluir referência
+                  {t('Excluir referência')}
                 </MenuItem>
               ) : null}
             </Menu>
@@ -263,13 +264,13 @@ export function BibliographyPanel({
   return (
     <>
       <div className="panel-toolbar">
-        <PanelSearch label="Buscar referências" value={query} onChange={setQuery} />
+        <PanelSearch label={t('Buscar referências')} value={query} onChange={setQuery} />
         <Popover
           align="end"
-          ariaLabel="Adicionar à bibliografia"
+          ariaLabel={t('Adicionar à bibliografia')}
           trigger={(props) => (
             <IconButton
-              label="Adicionar referência"
+              label={t('Adicionar referência')}
               size="sm"
               variant="outline"
               disabled={exporting}
@@ -280,7 +281,7 @@ export function BibliographyPanel({
           )}
         >
           {(close) => (
-            <Menu label="Adicionar à bibliografia" className="bibliography-menu">
+            <Menu label={t('Adicionar à bibliografia')} className="bibliography-menu">
               {canWrite ? (
                 <MenuItem
                   icon={<Pencil size={16} />}
@@ -289,7 +290,7 @@ export function BibliographyPanel({
                     openCreate();
                   }}
                 >
-                  Adicionar manualmente
+                  {t('Adicionar manualmente')}
                 </MenuItem>
               ) : null}
               {canWrite ? (
@@ -300,7 +301,7 @@ export function BibliographyPanel({
                     setDoiOpen(true);
                   }}
                 >
-                  Adicionar por DOI
+                  {t('Adicionar por DOI')}
                 </MenuItem>
               ) : null}
               {canWrite ? (
@@ -311,7 +312,7 @@ export function BibliographyPanel({
                     setImportOpen(true);
                   }}
                 >
-                  Importar BibTeX
+                  {t('Importar BibTeX')}
                 </MenuItem>
               ) : null}
               <MenuItem
@@ -322,7 +323,7 @@ export function BibliographyPanel({
                   void handleExport();
                 }}
               >
-                Exportar .bib
+                {t('Exportar .bib')}
               </MenuItem>
             </Menu>
           )}
@@ -330,8 +331,8 @@ export function BibliographyPanel({
       </div>
 
       <div className="panel-toolbar panel-toolbar--compact">
-        <PanelSegmented label="Filtrar referências" options={FILTER_OPTIONS} value={filter} onChange={setFilter} />
-        <PanelSelect label="Ordenar referências" options={SORT_OPTIONS} value={sort} onChange={setSort} />
+        <PanelSegmented label={t('Filtrar referências')} options={FILTER_OPTIONS} value={filter} onChange={setFilter} />
+        <PanelSelect label={t('Ordenar referências')} options={SORT_OPTIONS} value={sort} onChange={setSort} />
       </div>
 
       <div className="panel-toolbar panel-toolbar--compact">
@@ -341,10 +342,10 @@ export function BibliographyPanel({
           aria-pressed={grouped}
           onClick={() => setGrouped((value) => !value)}
         >
-          Agrupar por tipo
+          {t('Agrupar por tipo')}
         </button>
         <span className="panel-toolbar__title">
-          {visible.length} de {entries.length}
+          {visible.length} {t('de')} {entries.length}
         </span>
       </div>
 
@@ -353,7 +354,7 @@ export function BibliographyPanel({
         type="file"
         accept="application/pdf"
         className="visually-hidden"
-        aria-label="PDF da referência"
+        aria-label={t('PDF da referência')}
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) void sendAttachment(file);
@@ -362,11 +363,11 @@ export function BibliographyPanel({
       />
 
       {loading && entries.length === 0 ? (
-        <PanelLoading label="Carregando referências…" />
+        <PanelLoading label={t('Carregando referências…')} />
       ) : entries.length === 0 ? (
-        <p className="panel-empty">Nenhuma referência ainda.</p>
+        <p className="panel-empty">{t('Nenhuma referência ainda.')}</p>
       ) : visible.length === 0 ? (
-        <p className="panel-empty">Nenhuma referência encontrada.</p>
+        <p className="panel-empty">{t('Nenhuma referência encontrada.')}</p>
       ) : grouped ? (
         groupByType(visible).map((group) => (
           <section key={group.type} className="panel-section" aria-label={bibTypeLabel(group.type)}>
@@ -377,7 +378,7 @@ export function BibliographyPanel({
           </section>
         ))
       ) : (
-        <ul className="panel-list" aria-label="Referências do projeto">
+        <ul className="panel-list" aria-label={t('Referências do projeto')}>
           {visible.map(renderItem)}
         </ul>
       )}
@@ -391,10 +392,10 @@ export function BibliographyPanel({
         onSubmit={async (input) => {
           if (editing) {
             await updateEntry.mutateAsync({ entryId: editing.id, body: input });
-            toast.push('Referência atualizada.');
+            toast.push(t('Referência atualizada.'));
           } else {
             await createEntry.mutateAsync(input);
-            toast.push('Referência adicionada.');
+            toast.push(t('Referência adicionada.'));
           }
           setDialogOpen(false);
         }}
@@ -412,16 +413,16 @@ export function BibliographyPanel({
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Excluir referência"
-        message={`A referência “${deleteTarget ? citationLabel(deleteTarget) : ''}” será excluída. Citações no texto que usam essa chave aparecerão como não encontradas.`}
-        confirmLabel="Excluir referência"
+        title={t('Excluir referência')}
+        message={t('A referência “{0}” será excluída. Citações no texto que usam essa chave aparecerão como não encontradas.', { 0: deleteTarget ? citationLabel(deleteTarget) : '' })}
+        confirmLabel={t('Excluir referência')}
         danger
         loading={deleteEntry.isPending}
         onConfirm={() => {
           if (!deleteTarget) return;
           deleteEntry.mutate(deleteTarget.id, {
             onSuccess: () => {
-              toast.push('Referência excluída.');
+              toast.push(t('Referência excluída.'));
               setDeleteTarget(null);
             },
             onError: (error) => toast.push(errorMessage(error), 'error'),

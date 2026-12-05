@@ -4,7 +4,7 @@ import { projectsApi } from '../../api/client';
 import { queryKeys } from '../../api/keys';
 
 export interface DocumentContext {
-  /** Idioma do texto do documento (a interface continua em português). */
+  /** Idioma do texto do documento (independe do idioma da interface). */
   language: DocumentLanguage;
   /** Papel do usuário no projeto; `reviewer` abre o editor somente leitura. */
   role: ProjectRole;

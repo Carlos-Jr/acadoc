@@ -15,6 +15,7 @@ import {
   useToast,
 } from '../ui';
 import { formatReference } from '../sidebar/referenceFormat';
+import { t } from '@editmytex/shared';
 
 export interface DoiDialogProps {
   open: boolean;
@@ -36,15 +37,15 @@ interface DoiResult {
 }
 
 const DOI_FIELDS: Array<{ name: string; label: string; wide?: boolean; placeholder?: string }> = [
-  { name: 'title', label: 'Título', wide: true },
-  { name: 'author', label: 'Autores', wide: true, placeholder: 'Sobrenome, Nome and Sobrenome, Nome' },
-  { name: 'journal', label: 'Periódico', wide: true },
-  { name: 'booktitle', label: 'Evento / livro', wide: true },
-  { name: 'volume', label: 'Volume' },
-  { name: 'number', label: 'Número' },
-  { name: 'pages', label: 'Páginas', placeholder: '10--20' },
-  { name: 'publisher', label: 'Editora' },
-  { name: 'year', label: 'Ano' },
+  { name: 'title', label: t('Título'), wide: true },
+  { name: 'author', label: t('Autores'), wide: true, placeholder: t('Sobrenome, Nome and Sobrenome, Nome') },
+  { name: 'journal', label: t('Periódico'), wide: true },
+  { name: 'booktitle', label: t('Evento / livro'), wide: true },
+  { name: 'volume', label: t('Volume') },
+  { name: 'number', label: t('Número') },
+  { name: 'pages', label: t('Páginas'), placeholder: '10--20' },
+  { name: 'publisher', label: t('Editora') },
+  { name: 'year', label: t('Ano') },
   { name: 'doi', label: 'DOI', wide: true },
 ];
 
@@ -131,7 +132,7 @@ export function DoiDialog({
       .filter(Boolean);
     const unique = [...new Set(list)];
     if (unique.length === 0) {
-      setError('Informe ao menos um DOI.');
+      setError(t('Informe ao menos um DOI.'));
       return;
     }
 
@@ -147,7 +148,7 @@ export function DoiDialog({
           doi,
           status: 'duplicate',
           entry: null,
-          message: 'Este DOI já está na bibliografia.',
+          message: t('Este DOI já está na bibliografia.'),
         });
         continue;
       }
@@ -159,7 +160,7 @@ export function DoiDialog({
           doi,
           status: 'error',
           entry: null,
-          message: errorMessage(lookupError, 'Não foi possível consultar este DOI.'),
+          message: errorMessage(lookupError, t('Não foi possível consultar este DOI.')),
         });
       }
       setResults([...fetched, ...unique.slice(fetched.length).map((pending) => ({ doi: pending, status: 'loading' as const, entry: null }))]);
@@ -170,7 +171,7 @@ export function DoiDialog({
     const firstReady = fetched.findIndex((result) => result.status === 'ready');
     setSelected(firstReady >= 0 ? firstReady : 0);
     if (fetched.every((result) => result.status !== 'ready')) {
-      setError('Nenhum DOI pôde ser consultado. Confira os códigos e tente novamente.');
+      setError(t('Nenhum DOI pôde ser consultado. Confira os códigos e tente novamente.'));
     }
   };
 
@@ -195,7 +196,7 @@ export function DoiDialog({
       .filter((entry): entry is BibEntryInput => Boolean(entry));
 
     if (toSave.length === 0) {
-      setError('Não há referências prontas para adicionar.');
+      setError(t('Não há referências prontas para adicionar.'));
       return;
     }
 
@@ -210,12 +211,12 @@ export function DoiDialog({
         await createEntry.mutateAsync({ ...entry, key });
       }
       toast.push(
-        toSave.length === 1 ? 'Referência adicionada.' : `${toSave.length} referências adicionadas.`,
+        toSave.length === 1 ? t('Referência adicionada.') : t('{length} referências adicionadas.', { length: toSave.length }),
       );
       onSaved?.();
       onClose();
     } catch (saveError) {
-      setError(errorMessage(saveError, 'Não foi possível salvar as referências.'));
+      setError(errorMessage(saveError, t('Não foi possível salvar as referências.')));
     } finally {
       setSaving(false);
     }
@@ -225,13 +226,13 @@ export function DoiDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Adicionar por DOI"
-      info="Cole um DOI por linha. O editMytex consulta o Crossref e mostra os dados antes de salvar."
+      title={t('Adicionar por DOI')}
+      info={t('Cole um DOI por linha. O editMytex consulta o Crossref e mostra os dados antes de salvar.')}
       size="lg"
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={saving}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button
             variant="primary"
@@ -240,8 +241,8 @@ export function DoiDialog({
             disabled={readyResults.length === 0}
           >
             {readyResults.length > 1
-              ? `Adicionar ${readyResults.length} referências`
-              : 'Adicionar à bibliografia'}
+              ? t('Adicionar {length} referências', { length: readyResults.length })
+              : t('Adicionar à bibliografia')}
           </Button>
         </>
       }
@@ -250,10 +251,10 @@ export function DoiDialog({
         <TextArea
           label="DOI"
           rows={3}
-          placeholder={'10.1145/3292500.3330701\nhttps://doi.org/10.1000/xyz123'}
+          placeholder={t('10.1145/3292500.3330701\nhttps://doi.org/10.1000/xyz123')}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          hint="Um DOI por linha; links doi.org também são aceitos."
+          hint={t('Um DOI por linha; links doi.org também são aceitos.')}
         />
         <div className="doi-dialog__lookup">
           <Button
@@ -262,7 +263,7 @@ export function DoiDialog({
             onClick={() => void lookup()}
             loading={searching}
           >
-            Buscar DOI
+            {t('Buscar DOI')}
           </Button>
         </div>
 
@@ -273,7 +274,7 @@ export function DoiDialog({
         ) : null}
 
         {results.length > 0 ? (
-          <ul className="doi-results" aria-label="Resultados da busca por DOI">
+          <ul className="doi-results" aria-label={t('Resultados da busca por DOI')}>
             {results.map((result, index) => (
               <li key={result.doi} className="doi-result">
                 <button
@@ -290,10 +291,10 @@ export function DoiDialog({
                   <span className="doi-result__doi">{result.doi}</span>
                   <span className={`doi-status doi-status--${result.status}`}>
                     {result.status === 'loading'
-                      ? 'Consultando…'
+                      ? t('Consultando…')
                       : result.status === 'ready'
-                        ? (result.entry?.fields.title ?? 'Pronto')
-                        : (result.message ?? 'Não encontrado')}
+                        ? (result.entry?.fields.title ?? t('Pronto'))
+                        : (result.message ?? t('Não encontrado'))}
                   </span>
                 </button>
                 {result.status === 'duplicate' || result.status === 'error' ? (
@@ -308,9 +309,9 @@ export function DoiDialog({
 
         {draft ? (
           <div className="doi-preview">
-            <h3 className="doi-preview__title">Pré-visualização</h3>
+            <h3 className="doi-preview__title">{t('Pré-visualização')}</h3>
             <Select
-              label="Tipo de referência"
+              label={t('Tipo de referência')}
               value={draft.type}
               options={BIB_TYPE_OPTIONS}
               onChange={(event) =>
@@ -330,8 +331,8 @@ export function DoiDialog({
               ))}
             </div>
 
-            <div className="reference-preview" aria-label="Referência formatada">
-              <span className="reference-preview__label">Como sairá nas referências</span>
+            <div className="reference-preview" aria-label={t('Referência formatada')}>
+              <span className="reference-preview__label">{t('Como sairá nas referências')}</span>
               <p className="reference-preview__text">{preview}</p>
             </div>
           </div>
@@ -339,7 +340,7 @@ export function DoiDialog({
 
         {readyResults.length === 0 && results.length > 0 && !searching ? (
           <p className="panel-empty">
-            <Plus size={14} aria-hidden="true" /> Nenhuma referência pronta para adicionar.
+            <Plus size={14} aria-hidden="true" /> {t('Nenhuma referência pronta para adicionar.')}
           </p>
         ) : null}
       </div>

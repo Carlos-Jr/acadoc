@@ -11,6 +11,7 @@ import { Search } from 'lucide-react';
 import { citationDisplay, entrySummary, type CitationMode } from '../../lib/citation';
 import { normalizeTerm } from './slashCommands';
 import { useActiveOptionIntoView } from './useActiveOptionIntoView';
+import { t } from '@editmytex/shared';
 
 export interface CitationChoice {
   keys: string[];
@@ -135,7 +136,7 @@ export const CitationList = forwardRef<CitationListHandle, CitationListProps>(
     return (
       <div className="selector">
         <div className="selector__header">
-          <span>Citação bibliográfica</span>
+          <span>{t('Citação bibliográfica')}</span>
           {query ? <span className="selector__query">“{query}”</span> : null}
         </div>
 
@@ -145,8 +146,8 @@ export const CitationList = forwardRef<CitationListHandle, CitationListProps>(
             <input
               ref={inputRef}
               type="search"
-              aria-label="Buscar referência"
-              placeholder="Buscar por autor, título ou ano"
+              aria-label={t('Buscar referência')}
+              placeholder={t('Buscar por autor, título ou ano')}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -172,14 +173,14 @@ export const CitationList = forwardRef<CitationListHandle, CitationListProps>(
 
         {entries.length === 0 ? (
           <p className="selector__empty">
-            Nenhuma referência cadastrada. Adicione na seção Bibliografia.
+            {t('Nenhuma referência cadastrada. Adicione na seção Bibliografia.')}
           </p>
         ) : filtered.length === 0 ? (
           <p className="selector__empty">
-            {emptyMessage ?? `Nenhuma referência encontrada para “${query}”.`}
+            {emptyMessage ?? t('Nenhuma referência encontrada para “{query}”.', { query })}
           </p>
         ) : (
-          <div className="selector__list" ref={listRef} role="listbox" aria-label="Referências">
+          <div className="selector__list" ref={listRef} role="listbox" aria-label={t('Referências')}>
             {filtered.map((entry, index) => (
               <div
                 key={entry.id}
@@ -210,8 +211,8 @@ export const CitationList = forwardRef<CitationListHandle, CitationListProps>(
                     type="button"
                     tabIndex={-1}
                     className="selector__citation-form"
-                    aria-label={`Citar entre parênteses: ${formatted(entry.key, 'parenthetical')}`}
-                    title="Entre parênteses (Enter)"
+                    aria-label={t('Citar entre parênteses: {0}', { 0: formatted(entry.key, 'parenthetical') })}
+                    title={t('Entre parênteses (Enter)')}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -224,8 +225,8 @@ export const CitationList = forwardRef<CitationListHandle, CitationListProps>(
                     type="button"
                     tabIndex={-1}
                     className="selector__citation-form selector__citation-form--narrative"
-                    aria-label={`Citar no texto: ${formatted(entry.key, 'narrative')}`}
-                    title="No texto, ex.: “Segundo Silva (2024)” (Shift+Enter)"
+                    aria-label={t('Citar no texto: {0}', { 0: formatted(entry.key, 'narrative') })}
+                    title={t('No texto, ex.: “Segundo Silva (2024)” (Shift+Enter)')}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -241,11 +242,11 @@ export const CitationList = forwardRef<CitationListHandle, CitationListProps>(
         )}
 
         <label className="selector__locator">
-          <span>Página (opcional)</span>
+          <span>{t('Página (opcional)')}</span>
           <input
             type="text"
-            aria-label="Página ou localização da citação"
-            placeholder="p. 10"
+            aria-label={t('Página ou localização da citação')}
+            placeholder={t('p. 10')}
             value={locator}
             onChange={(event) => setLocator(event.target.value)}
             onKeyDown={(event) => {
@@ -266,7 +267,7 @@ export const CitationList = forwardRef<CitationListHandle, CitationListProps>(
         </label>
 
         <div className="selector__preview" aria-live="polite">
-          <span className="selector__preview-label">Pré-visualização</span>
+          <span className="selector__preview-label">{t('Pré-visualização')}</span>
           {filtered[selected] ? (
             <>
               <span className="selector__preview-chip">
@@ -277,18 +278,18 @@ export const CitationList = forwardRef<CitationListHandle, CitationListProps>(
               </span>
             </>
           ) : (
-            <span className="selector__preview-empty">Nenhuma referência selecionada</span>
+            <span className="selector__preview-empty">{t('Nenhuma referência selecionada')}</span>
           )}
         </div>
 
         <div className="selector__hint">
-          <kbd>Enter</kbd> entre parênteses
+          <kbd>Enter</kbd> {t('entre parênteses')}
           <span aria-hidden="true">·</span>
-          <kbd>Shift</kbd>+<kbd>Enter</kbd> no texto
+          <kbd>Shift</kbd>+<kbd>Enter</kbd> {t('no texto')}
           {searchable ? (
             <>
               <span aria-hidden="true">·</span>
-              <kbd>Esc</kbd> fechar
+              <kbd>{t('Esc')}</kbd> {t('fechar')}
             </>
           ) : null}
         </div>

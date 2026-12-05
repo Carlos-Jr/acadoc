@@ -23,6 +23,7 @@ import {
   type AssistantDocumentContext,
   type PromptImage,
 } from './prompts.js';
+import { t } from '@editmytex/shared';
 
 /** Parâmetros de geração por modo (temperatura baixa evita invenções). */
 export const MODE_PARAMETERS: Record<AssistantMode, { temperature: number; maxTokens: number }> = {
@@ -79,33 +80,33 @@ function validateSuggestion(
     // O multiconjunto de marcadores é a regra mais específica: uma resposta
     // vazia também perde todos os marcadores do trecho.
     if (!markersPreserved(request.text, value)) {
-      throw new SuggestionError('markers', 'Os marcadores do trecho não foram preservados.');
+      throw new SuggestionError('markers', t('Os marcadores do trecho não foram preservados.'));
     }
     if (value.trim() === '') {
-      throw new SuggestionError('field', 'O Assistente devolveu um trecho vazio.');
+      throw new SuggestionError('field', t('O Assistente devolveu um trecho vazio.'));
     }
     return;
   }
 
   if (request.mode === 'continue') {
     if (value.trim() === '') {
-      throw new SuggestionError('field', 'O Assistente devolveu uma continuação vazia.');
+      throw new SuggestionError('field', t('O Assistente devolveu uma continuação vazia.'));
     }
     if (!markersKnown(request.text, value)) {
-      throw new SuggestionError('markers', 'A continuação criou ou renumerou marcadores.');
+      throw new SuggestionError('markers', t('A continuação criou ou renumerou marcadores.'));
     }
     return;
   }
 
   if (request.mode === 'caption') {
     if (value.trim() === '') {
-      throw new SuggestionError('field', 'O Assistente devolveu uma legenda vazia.');
+      throw new SuggestionError('field', t('O Assistente devolveu uma legenda vazia.'));
     }
     return;
   }
 
   if (!isValidLatex(value)) {
-    throw new SuggestionError('latex', 'A expressão LaTeX devolvida não é válida.');
+    throw new SuggestionError('latex', t('A expressão LaTeX devolvida não é válida.'));
   }
 }
 

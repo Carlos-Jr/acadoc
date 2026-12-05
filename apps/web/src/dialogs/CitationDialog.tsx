@@ -7,6 +7,7 @@ import {
   citationLabel,
   type CitationMode,
 } from '../lib/citation';
+import { t } from '@editmytex/shared';
 
 export interface CitationValue {
   keys: string[];
@@ -97,12 +98,12 @@ export function CitationDialog({
     hasSelection
       ? citationDisplay(keys, entries, form, locator, citationStyle, citationNumbers).text
       : form === 'parenthetical'
-        ? '(Autor, ano)'
-        : 'Autor (ano)';
+        ? t('(Autor, ano)')
+        : t('Autor (ano)');
 
   const submit = () => {
     if (!hasSelection) {
-      setError('Selecione pelo menos uma referência.');
+      setError(t('Selecione pelo menos uma referência.'));
       return;
     }
     onSubmit({ keys, mode: citationMode, locator: locator.trim() || null });
@@ -112,26 +113,26 @@ export function CitationDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={mode === 'insert' ? 'Inserir citação' : 'Editar citação'}
+      title={mode === 'insert' ? t('Inserir citação') : t('Editar citação')}
       size="md"
       footer={
         <div className="dialog__footer-row">
           {onDelete ? (
             <Button variant="danger" iconLeft={<Trash2 size={16} />} onClick={onDelete}>
-              Remover citação
+              {t('Remover citação')}
             </Button>
           ) : null}
           <div className="dialog__footer-actions">
             <Button variant="ghost" onClick={onClose}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button
               variant="primary"
               onClick={submit}
               disabled={!hasSelection}
-              title={hasSelection ? undefined : 'Selecione pelo menos uma referência'}
+              title={hasSelection ? undefined : t('Selecione pelo menos uma referência')}
             >
-              {mode === 'insert' ? 'Inserir citação' : 'Salvar citação'}
+              {mode === 'insert' ? t('Inserir citação') : t('Salvar citação')}
             </Button>
           </div>
         </div>
@@ -142,8 +143,8 @@ export function CitationDialog({
           <Search size={16} aria-hidden="true" />
           <input
             className="citation-dialog__search-input"
-            placeholder="Buscar por autor, título ou chave"
-            aria-label="Buscar referência"
+            placeholder={t('Buscar por autor, título ou chave')}
+            aria-label={t('Buscar referência')}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -151,12 +152,12 @@ export function CitationDialog({
 
         {entries.length === 0 ? (
           <p className="empty-note">
-            Nenhuma referência cadastrada. Adicione uma referência na seção Bibliografia.
+            {t('Nenhuma referência cadastrada. Adicione uma referência na seção Bibliografia.')}
           </p>
         ) : filtered.length === 0 ? (
-          <p className="empty-note">Nenhuma referência encontrada para “{search}”.</p>
+          <p className="empty-note">{t('Nenhuma referência encontrada para “')}{search}”.</p>
         ) : (
-          <div className="citation-list" role="group" aria-label="Referências disponíveis">
+          <div className="citation-list" role="group" aria-label={t('Referências disponíveis')}>
             {filtered.map((entry) => {
               const checked = keys.includes(entry.key);
               return (
@@ -184,16 +185,16 @@ export function CitationDialog({
         )}
 
         <div className="citation-dialog__row">
-          <div className="segmented" role="radiogroup" aria-label="Modo da citação">
+          <div className="segmented" role="radiogroup" aria-label={t('Modo da citação')}>
             <button
               type="button"
               role="radio"
               aria-checked={citationMode === 'parenthetical'}
               className={citationMode === 'parenthetical' ? 'segmented__item--active' : undefined}
               onClick={() => setCitationMode('parenthetical')}
-              aria-label="Entre parênteses"
+              aria-label={t('Entre parênteses')}
             >
-              Entre parênteses: <span className="citation-dialog__example">{example('parenthetical')}</span>
+              {t('Entre parênteses:')} <span className="citation-dialog__example">{example('parenthetical')}</span>
             </button>
             <button
               type="button"
@@ -201,31 +202,31 @@ export function CitationDialog({
               aria-checked={citationMode === 'narrative'}
               className={citationMode === 'narrative' ? 'segmented__item--active' : undefined}
               onClick={() => setCitationMode('narrative')}
-              aria-label="No texto"
-              title="Citação direta no texto, ex.: “Segundo Silva (2024)”"
+              aria-label={t('No texto')}
+              title={t('Citação direta no texto, ex.: “Segundo Silva (2024)”')}
             >
-              No texto: <span className="citation-dialog__example">{example('narrative')}</span>
+              {t('No texto:')} <span className="citation-dialog__example">{example('narrative')}</span>
             </button>
           </div>
         </div>
 
         <TextField
-          label="Página ou localização (opcional)"
-          placeholder="p. 10"
+          label={t('Página ou localização (opcional)')}
+          placeholder={t('p. 10')}
           value={locator}
           onChange={(event) => setLocator(event.target.value)}
         />
 
         <div className="citation-preview" aria-live="polite">
-          <span className="citation-preview__label">Pré-visualização</span>
+          <span className="citation-preview__label">{t('Pré-visualização')}</span>
           {hasSelection ? (
             <span className="citation-chip citation-chip--preview">{preview.text}</span>
           ) : (
-            <span className="citation-preview__empty">Nenhuma referência selecionada</span>
+            <span className="citation-preview__empty">{t('Nenhuma referência selecionada')}</span>
           )}
           {preview.missingKeys.length > 0 ? (
             <span className="citation-preview__warning">
-              Chave não encontrada: {preview.missingKeys.join(', ')}
+              {t('Chave não encontrada:')} {preview.missingKeys.join(', ')}
             </span>
           ) : null}
         </div>

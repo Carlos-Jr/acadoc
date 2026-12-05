@@ -6,6 +6,7 @@
  * agrupados em blocos.
  */
 import type { ChapterContent, DocNode } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 export type DiffType = 'equal' | 'removed' | 'added';
 
@@ -148,7 +149,7 @@ function nodeText(node: DocNode): string {
       return keys.length > 0 ? `(${keys.join('; ')})` : '';
     }
     case 'crossRef':
-      return `[${String(node.attrs?.target ?? 'referência')}]`;
+      return `[${String(node.attrs?.target ?? t('referência'))}]`;
     case 'acronym':
       return String(node.attrs?.key ?? '');
     case 'mathInline':
@@ -184,12 +185,12 @@ function nodeText(node: DocNode): string {
     case 'table': {
       const caption = String(node.attrs?.caption ?? '').trim();
       const rows = (node.content ?? []).map(nodeText).join('\n');
-      const kind = node.attrs?.variant === 'chart' ? 'Quadro' : 'Tabela';
+      const kind = node.attrs?.variant === 'chart' ? t('Quadro') : t('Tabela');
       return caption ? `${rows}\n[${kind}: ${caption}]` : rows;
     }
     case 'figure': {
       const caption = String(node.attrs?.caption ?? '').trim();
-      return caption ? `[Figura: ${caption}]` : '[Figura]';
+      return caption ? t('[Figura: {caption}]', { caption }) : t('[Figura]');
     }
     case 'mathBlock': {
       const latex = String(node.attrs?.latex ?? '');

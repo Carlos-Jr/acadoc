@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { copyFile, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { safeImageFilename, type ImageAsset } from '@editmytex/shared';
+import { t, safeImageFilename, type ImageAsset } from '@editmytex/shared';
 import type { CompileInput } from './types.js';
 
 const execFileAsync = promisify(execFile);
@@ -38,7 +38,7 @@ export async function prepareImages(
     if (!(await isReadableFile(image.path))) {
       return {
         ok: false,
-        message: `Imagem não encontrada: "${image.filename}". Verifique se o arquivo ainda está disponível.`,
+        message: t('Imagem não encontrada: "{filename}". Verifique se o arquivo ainda está disponível.', { filename: image.filename }),
       };
     }
 
@@ -49,7 +49,7 @@ export async function prepareImages(
     if (!isInside(imagesDir, destination)) {
       return {
         ok: false,
-        message: `O nome da imagem "${image.filename}" não é válido. Renomeie o arquivo e tente novamente.`,
+        message: t('O nome da imagem "{filename}" não é válido. Renomeie o arquivo e tente novamente.', { filename: image.filename }),
       };
     }
 
@@ -59,7 +59,7 @@ export async function prepareImages(
       if (!(await isReadableFile(destination))) {
         return {
           ok: false,
-          message: `Não foi possível converter a imagem "${image.filename}" (SVG) para PNG. Converta-a para PNG ou JPG e envie novamente.`,
+          message: t('Não foi possível converter a imagem "{filename}" (SVG) para PNG. Converta-a para PNG ou JPG e envie novamente.', { filename: image.filename }),
         };
       }
     } else {
@@ -68,7 +68,7 @@ export async function prepareImages(
       } catch {
         return {
           ok: false,
-          message: `Não foi possível copiar a imagem "${image.filename}". Tente enviá-la novamente.`,
+          message: t('Não foi possível copiar a imagem "{filename}". Tente enviá-la novamente.', { filename: image.filename }),
         };
       }
     }
@@ -148,13 +148,13 @@ async function convertSvg(
     if (code === 'ENOENT') {
       return {
         ok: false,
-        message: `A imagem "${image.filename}" está em SVG, que não é suportado diretamente. Converta-a para PNG ou JPG e envie novamente.`,
+        message: t('A imagem "{filename}" está em SVG, que não é suportado diretamente. Converta-a para PNG ou JPG e envie novamente.', { filename: image.filename }),
       };
     }
 
     return {
       ok: false,
-      message: `Não foi possível converter a imagem "${image.filename}" (SVG) para PNG. Converta-a para PNG ou JPG e envie novamente.`,
+      message: t('Não foi possível converter a imagem "{filename}" (SVG) para PNG. Converta-a para PNG ou JPG e envie novamente.', { filename: image.filename }),
     };
   }
 }

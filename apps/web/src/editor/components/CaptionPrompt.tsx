@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Editor } from '@tiptap/core';
-import { DOCUMENT_TERMS } from '@editmytex/shared';
+import { t, DOCUMENT_TERMS } from '@editmytex/shared';
 import { useEditorMenu } from '../menus/editorMenuStore';
 import { FloatingMenu } from '../menus/FloatingMenu';
 import { documentRect } from '../menus/anchor';
@@ -45,19 +45,19 @@ export function CaptionPrompt({ editor }: { editor: Editor }) {
     <FloatingMenu
       anchor={anchor}
       role="dialog"
-      ariaLabel={`Legenda da ${label.toLowerCase()}`}
+      ariaLabel={t('Legenda da {0}', { 0: label.toLowerCase() })}
       className="caption-prompt"
       minWidth={320}
       scrollTarget={editor.view.dom}
       onClose={() => setPrompt(null)}
     >
       <div className="caption-prompt__header">
-        {label}: qual é a legenda?
+        {label}{t(': qual é a legenda?')}
       </div>
       <input
         type="text"
         className="caption-prompt__input"
-        aria-label={`Legenda da ${label.toLowerCase()}`}
+        aria-label={t('Legenda da {0}', { 0: label.toLowerCase() })}
         placeholder={`${label} 1. …`}
         autoFocus
         value={caption}
@@ -74,10 +74,10 @@ export function CaptionPrompt({ editor }: { editor: Editor }) {
       />
       <div className="caption-prompt__actions">
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPrompt(null)}>
-          Agora não
+          {t('Agora não')}
         </button>
         <button type="button" className="btn btn--primary btn--sm" onClick={submit}>
-          Salvar legenda
+          {t('Salvar legenda')}
         </button>
       </div>
     </FloatingMenu>

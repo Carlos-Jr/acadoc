@@ -23,6 +23,7 @@ import { listImages, toImageAsset } from '../db/images.js';
 import { HttpError, validationError } from '../http/errors.js';
 import { imageFilePath } from '../storage/image-files.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 export type ExportFormat = 'docx' | 'zip' | 'md';
 
@@ -110,7 +111,7 @@ async function readExportOutput(output: unknown): Promise<Buffer> {
         'export_failed',
         typeof result.message === 'string' && result.message
           ? result.message
-          : 'Não foi possível gerar o arquivo de exportação.',
+          : t('Não foi possível gerar o arquivo de exportação.'),
       );
     }
     if (Buffer.isBuffer(result.buffer)) return result.buffer;
@@ -125,7 +126,7 @@ async function readExportOutput(output: unknown): Promise<Buffer> {
   throw new HttpError(
     500,
     'export_failed',
-    'Não foi possível gerar o arquivo de exportação.',
+    t('Não foi possível gerar o arquivo de exportação.'),
   );
 }
 
@@ -142,7 +143,7 @@ export function registerExportRoutes(app: FastifyInstance, deps: ExportRoutesDep
     const query = (request.query ?? {}) as { format?: unknown };
     const format = query.format;
     if (format !== 'docx' && format !== 'zip' && format !== 'md') {
-      throw validationError('Formato de exportação inválido. Use "docx", "zip" ou "md".');
+      throw validationError(t('Formato de exportação inválido. Use "docx", "zip" ou "md".'));
     }
 
     const chapters = listChapters(db, project.id).filter((chapter) => chapter.included);
@@ -174,7 +175,7 @@ export function registerExportRoutes(app: FastifyInstance, deps: ExportRoutesDep
         throw new HttpError(
           500,
           'export_failed',
-          'Não foi possível gerar o arquivo de exportação.',
+          t('Não foi possível gerar o arquivo de exportação.'),
         );
       }
 
@@ -186,7 +187,7 @@ export function registerExportRoutes(app: FastifyInstance, deps: ExportRoutesDep
         throw new HttpError(
           500,
           'export_failed',
-          'Não foi possível gerar o arquivo de exportação.',
+          t('Não foi possível gerar o arquivo de exportação.'),
         );
       }
 

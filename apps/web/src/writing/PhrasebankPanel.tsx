@@ -12,6 +12,7 @@ import {
   phraseCount,
 } from './phrasebank';
 import { useDocumentLanguage } from './useDocumentLanguage';
+import { t } from '@editmytex/shared';
 
 export interface PhrasebankPanelProps {
   projectId: string;
@@ -61,30 +62,30 @@ export function PhrasebankPanel({ projectId, chapterId, language }: PhrasebankPa
   const handleInsert = (phrase: string) => {
     const inserted = insertAcademicText(phrase, chapterId, editor);
     if (!inserted) {
-      setStatus('Abra um capítulo para inserir a frase no texto.');
+      setStatus(t('Abra um capítulo para inserir a frase no texto.'));
       return;
     }
     setStatus(
       hasGap(phrase)
-        ? 'Frase inserida. Preencha a lacuna selecionada.'
-        : 'Frase inserida no cursor.',
+        ? t('Frase inserida. Preencha a lacuna selecionada.')
+        : t('Frase inserida no cursor.'),
     );
   };
 
   return (
-    <section className="writing-panel phrasebank" aria-label="Banco de frases">
+    <section className="writing-panel phrasebank" aria-label={t('Banco de frases')}>
       <header className="writing-panel__header">
         <div className="writing-panel__heading">
           <h2 className="writing-panel__title">
             <Library size={18} aria-hidden="true" />
-            Banco de frases
+            {t('Banco de frases')}
           </h2>
-          <InfoTip label="Sobre o banco de frases">
-            {`Clique para inserir no cursor. As lacunas ${GAP_MARKER} ficam selecionadas para você preencher.`}
+          <InfoTip label={t('Sobre o banco de frases')}>
+            {t('Clique para inserir no cursor. As lacunas {GAP_MARKER} ficam selecionadas para você preencher.', { GAP_MARKER })}
           </InfoTip>
         </div>
-        <span className="writing-panel__count" aria-label={`${total} frases disponíveis`}>
-          {total} frases
+        <span className="writing-panel__count" aria-label={t('{total} frases disponíveis', { total })}>
+          {t('{total} frases', { total })}
         </span>
       </header>
 
@@ -93,8 +94,8 @@ export function PhrasebankPanel({ projectId, chapterId, language }: PhrasebankPa
         <input
           type="search"
           className="phrasebank__search-input"
-          aria-label="Buscar frases"
-          placeholder="Buscar por tema, verbo ou expressão…"
+          aria-label={t('Buscar frases')}
+          placeholder={t('Buscar por tema, verbo ou expressão…')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -102,7 +103,7 @@ export function PhrasebankPanel({ projectId, chapterId, language }: PhrasebankPa
           <button
             type="button"
             className="phrasebank__search-clear"
-            aria-label="Limpar busca"
+            aria-label={t('Limpar busca')}
             onClick={() => setQuery('')}
           >
             <X size={14} aria-hidden="true" />
@@ -111,7 +112,7 @@ export function PhrasebankPanel({ projectId, chapterId, language }: PhrasebankPa
       </div>
 
       {filtered.length === 0 ? (
-        <p className="phrasebank__empty">Nenhuma frase encontrada para “{query}”.</p>
+        <p className="phrasebank__empty">{t('Nenhuma frase encontrada para “')}{query}”.</p>
       ) : (
         <div className="phrasebank__groups">
           {filtered.map((category) => {
@@ -131,7 +132,7 @@ export function PhrasebankPanel({ projectId, chapterId, language }: PhrasebankPa
                       <button
                         type="button"
                         className="phrasebank__phrase"
-                        aria-label={`Inserir frase: ${phrase}`}
+                        aria-label={t('Inserir frase: {phrase}', { phrase })}
                         onClick={() => handleInsert(phrase)}
                       >
                         <PhraseText phrase={phrase} />

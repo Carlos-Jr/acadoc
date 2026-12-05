@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import katex from 'katex';
+import { t } from '@editmytex/shared';
 
 export interface LatexRender {
   html: string;
@@ -21,7 +22,7 @@ export function renderLatex(latex: string, displayMode = false): LatexRender {
       error:
         error instanceof Error
           ? error.message.replace(/^KaTeX parse error:\s*/i, '')
-          : 'Não foi possível exibir a equação.',
+          : t('Não foi possível exibir a equação.'),
     };
   }
 }
@@ -41,7 +42,7 @@ export function Katex({ latex, display = false, className }: KatexProps) {
         className={['katex-error-text', className ?? ''].filter(Boolean).join(' ')}
         title={rendered.error}
       >
-        {latex || 'equação vazia'}
+        {latex || t('equação vazia')}
       </span>
     );
   }

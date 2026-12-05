@@ -39,6 +39,7 @@ import { useLastPdf } from '../pdf/lastPdfStore';
 import { Button, IconButton, Menu, MenuItem, MenuSeparator, Popover } from '../ui';
 import { Logo } from './Logo';
 import { UserMenu } from './UserMenu';
+import { t } from '@editmytex/shared';
 
 export type { SaveState };
 
@@ -99,11 +100,11 @@ function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: () => v
       <span
         className="save-indicator save-indicator--pending"
         role="status"
-        aria-label="Alterações ainda não salvas"
-        title="Alterações serão salvas após uma pausa na digitação"
+        aria-label={t('Alterações ainda não salvas')}
+        title={t('Alterações serão salvas após uma pausa na digitação')}
       >
         <PencilLine size={16} aria-hidden="true" />
-        <span className="save-indicator__text">Editando</span>
+        <span className="save-indicator__text">{t('Editando')}</span>
       </span>
     );
   }
@@ -112,11 +113,11 @@ function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: () => v
       <span
         className="save-indicator save-indicator--saving"
         role="status"
-        aria-label="Salvando"
-        title="Salvando…"
+        aria-label={t('Salvando')}
+        title={t('Salvando…')}
       >
         <Loader2 size={16} className="spin" aria-hidden="true" />
-        <span className="save-indicator__text">Salvando…</span>
+        <span className="save-indicator__text">{t('Salvando…')}</span>
       </span>
     );
   }
@@ -126,19 +127,19 @@ function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: () => v
         type="button"
         className="save-indicator save-indicator--error"
         role="status"
-        aria-label="Erro ao salvar"
+        aria-label={t('Erro ao salvar')}
         onClick={onRetry}
-        title="Tentar salvar novamente"
+        title={t('Tentar salvar novamente')}
       >
         <AlertCircle size={16} aria-hidden="true" />
-        <span className="save-indicator__text">Erro ao salvar</span>
+        <span className="save-indicator__text">{t('Erro ao salvar')}</span>
       </button>
     );
   }
   return (
-    <span className="save-indicator" role="status" aria-label="Salvo" title="Salvo">
+    <span className="save-indicator" role="status" aria-label={t('Salvo')} title={t('Salvo')}>
       <Check size={17} aria-hidden="true" />
-      <span className="save-indicator__text">Salvo</span>
+      <span className="save-indicator__text">{t('Salvo')}</span>
     </span>
   );
 }
@@ -164,11 +165,11 @@ function HistorySaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: 
       <span
         className="save-indicator save-indicator--saving"
         role="status"
-        aria-label="Salvando"
-        title="Salvando…"
+        aria-label={t('Salvando')}
+        title={t('Salvando…')}
       >
         <Loader2 size={16} className="spin" aria-hidden="true" />
-        <span className="save-indicator__text">Salvando…</span>
+        <span className="save-indicator__text">{t('Salvando…')}</span>
       </span>
     );
   }
@@ -179,12 +180,12 @@ function HistorySaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: 
         type="button"
         className="save-indicator save-indicator--error"
         role="status"
-        aria-label="Erro ao salvar"
+        aria-label={t('Erro ao salvar')}
         onClick={onRetry}
-        title="Tentar salvar novamente"
+        title={t('Tentar salvar novamente')}
       >
         <AlertCircle size={16} aria-hidden="true" />
-        <span className="save-indicator__text">Erro ao salvar</span>
+        <span className="save-indicator__text">{t('Erro ao salvar')}</span>
       </button>
     );
   }
@@ -194,11 +195,11 @@ function HistorySaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: 
       <span
         className="save-indicator save-indicator--pending"
         role="status"
-        aria-label="Alterações ainda não salvas"
-        title="Alterações serão salvas após uma pausa na digitação"
+        aria-label={t('Alterações ainda não salvas')}
+        title={t('Alterações serão salvas após uma pausa na digitação')}
       >
         <PencilLine size={16} aria-hidden="true" />
-        <span className="save-indicator__text">Editando</span>
+        <span className="save-indicator__text">{t('Editando')}</span>
       </span>
     );
   }
@@ -209,21 +210,21 @@ function HistorySaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: 
         type="button"
         className="save-indicator save-indicator--error"
         role="status"
-        aria-label="Histórico do projeto: não foi possível salvar o ponto"
+        aria-label={t('Histórico do projeto: não foi possível salvar o ponto')}
         onClick={openTimeline}
-        title="Ver histórico do projeto"
+        title={t('Ver histórico do projeto')}
       >
         <AlertCircle size={16} aria-hidden="true" />
-        <span className="save-indicator__text">Ponto não salvo</span>
+        <span className="save-indicator__text">{t('Ponto não salvo')}</span>
       </button>
     );
   }
 
   if (!lastCommit) {
     return (
-      <span className="save-indicator" role="status" aria-label="Salvo" title="Salvo">
+      <span className="save-indicator" role="status" aria-label={t('Salvo')} title={t('Salvo')}>
         <Check size={17} aria-hidden="true" />
-        <span className="save-indicator__text">Salvo</span>
+        <span className="save-indicator__text">{t('Salvo')}</span>
       </span>
     );
   }
@@ -233,13 +234,13 @@ function HistorySaveIndicator({ state, onRetry }: { state: SaveState; onRetry?: 
     <button
       type="button"
       className="save-indicator save-indicator--link"
-      aria-label={`Salvo · ponto ${relative}`}
-      title="Ver histórico do projeto (Ctrl+Alt+H)"
+      aria-label={t('Salvo · ponto {relative}', { relative })}
+      title={t('Ver histórico do projeto (Ctrl+Alt+H)')}
       onClick={openTimeline}
     >
       <Check size={17} aria-hidden="true" />
-      <span className="save-indicator__text">Salvo</span>
-      <span className="save-indicator__detail">· ponto {relative}</span>
+      <span className="save-indicator__text">{t('Salvo')}</span>
+      <span className="save-indicator__detail">{t('· ponto')} {relative}</span>
     </button>
   );
 }
@@ -311,7 +312,7 @@ export function AppHeader({
     if (!editingTitle || committingRef.current) return;
     const next = titleDraft.trim();
     if (!next) {
-      setRenameError('Dê um nome ao projeto.');
+      setRenameError(t('Dê um nome ao projeto.'));
       return;
     }
     if (next === title) {
@@ -337,7 +338,7 @@ export function AppHeader({
         },
         onError: (error) => {
           committingRef.current = false;
-          setRenameError(errorMessage(error, 'Não foi possível renomear o projeto.'));
+          setRenameError(errorMessage(error, t('Não foi possível renomear o projeto.')));
         },
       },
     );
@@ -348,7 +349,7 @@ export function AppHeader({
       <div className="app-header__left">
         {onToggleSidebar ? (
           <IconButton
-            label={sidebarOpen ? 'Fechar menu' : 'Abrir menu'}
+            label={sidebarOpen ? t('Fechar menu') : t('Abrir menu')}
             className="app-header__menu"
             aria-expanded={sidebarOpen}
             onClick={onToggleSidebar}
@@ -367,7 +368,7 @@ export function AppHeader({
           >
             <input
               className="app-header__rename-input"
-              aria-label="Nome do projeto"
+              aria-label={t('Nome do projeto')}
               value={titleDraft}
               autoFocus
               onChange={(event) => {
@@ -392,8 +393,8 @@ export function AppHeader({
           <button
             type="button"
             className="app-header__project app-header__project--editable"
-            aria-label={`Renomear projeto: ${title}`}
-            title={`${title} — clique para renomear`}
+            aria-label={t('Renomear projeto: {title}', { title })}
+            title={t('{title} — clique para renomear', { title })}
             onClick={startRename}
           >
             <span className="app-header__project-name">{title}</span>
@@ -418,10 +419,10 @@ export function AppHeader({
         {role === 'reviewer' ? (
           <span
             className="app-header__role"
-            title="Você pode ler e comentar, mas não editar o conteúdo."
+            title={t('Você pode ler e comentar, mas não editar o conteúdo.')}
           >
             <Eye size={13} aria-hidden="true" />
-            Modo revisão
+            {t('Modo revisão')}
           </span>
         ) : null}
 
@@ -430,33 +431,33 @@ export function AppHeader({
             variant="outline"
             size="sm"
             className="app-header__action app-header__settings"
-            aria-label="Configurações do documento"
-            title="Configurações do documento"
+            aria-label={t('Configurações do documento')}
+            title={t('Configurações do documento')}
             iconLeft={<Settings size={16} aria-hidden="true" />}
             onClick={onOpenSettings}
           >
-            Configurações do documento
+            {t('Configurações do documento')}
           </Button>
         ) : null}
 
         {routeProjectId ? (
           <Popover
             align="end"
-            ariaLabel="Mais ações"
+            ariaLabel={t('Mais ações')}
             trigger={(props) => (
               <Button
                 variant="outline"
                 size="sm"
                 className="app-header__action app-header__more"
-                aria-label="Mais ações"
-                title="Mais ações"
+                aria-label={t('Mais ações')}
+                title={t('Mais ações')}
                 iconLeft={<MoreHorizontal size={18} aria-hidden="true" />}
                 {...props}
               />
             )}
           >
             {(close) => (
-              <Menu label="Mais ações">
+              <Menu label={t('Mais ações')}>
                 <MenuItem
                   icon={<ShieldCheck size={16} />}
                   onSelect={() => {
@@ -464,7 +465,7 @@ export function AppHeader({
                     openReview();
                   }}
                 >
-                  Verificar documento
+                  {t('Verificar documento')}
                 </MenuItem>
                 <MenuItem
                   icon={<Clock size={16} />}
@@ -473,7 +474,7 @@ export function AppHeader({
                     openHistory();
                   }}
                 >
-                  Histórico
+                  {t('Histórico')}
                 </MenuItem>
                 {role === 'owner' ? (
                   <MenuItem
@@ -483,7 +484,7 @@ export function AppHeader({
                       openShare();
                     }}
                   >
-                    Compartilhar
+                    {t('Compartilhar')}
                   </MenuItem>
                 ) : null}
               </Menu>
@@ -497,24 +498,24 @@ export function AppHeader({
               variant="primary"
               size="sm"
               className="app-header__action split-button__main"
-              aria-label="Gerar PDF"
-              title="Gerar PDF"
+              aria-label={t('Gerar PDF')}
+              title={t('Gerar PDF')}
               iconLeft={<Download size={17} aria-hidden="true" />}
               onClick={onGeneratePdf}
               loading={generatingPdf}
             >
-              Gerar PDF
+              {t('Gerar PDF')}
             </Button>
             <Popover
               align="end"
-              ariaLabel="PDF e exportação"
+              ariaLabel={t('PDF e exportação')}
               className="split-button__popover"
               trigger={(props) => (
                 <button
                   type="button"
                   className="split-button__toggle"
-                  aria-label="PDF e exportação"
-                  title="PDF e exportação"
+                  aria-label={t('PDF e exportação')}
+                  title={t('PDF e exportação')}
                   {...props}
                 >
                   <ChevronDown size={15} aria-hidden="true" />
@@ -522,7 +523,7 @@ export function AppHeader({
               )}
             >
               {(close) => (
-                <Menu label="PDF e exportação">
+                <Menu label={t('PDF e exportação')}>
                   <MenuItem
                     icon={<FileDown size={16} />}
                     disabled={generatingPdf}
@@ -531,7 +532,7 @@ export function AppHeader({
                       onGeneratePdf();
                     }}
                   >
-                    Gerar PDF
+                    {t('Gerar PDF')}
                   </MenuItem>
                   {onGeneratePdfDraft ? (
                     <MenuItem
@@ -542,7 +543,7 @@ export function AppHeader({
                         onGeneratePdfDraft();
                       }}
                     >
-                      PDF rápido (rascunho)
+                      {t('PDF rápido (rascunho)')}
                     </MenuItem>
                   ) : null}
                   {routeProjectId && lastPdf ? (
@@ -556,7 +557,7 @@ export function AppHeader({
                       <span className="menu__icon">
                         <Download size={16} />
                       </span>
-                      <span className="menu__label">Baixar último PDF</span>
+                      <span className="menu__label">{t('Baixar último PDF')}</span>
                     </a>
                   ) : null}
                   {routeProjectId ? (
@@ -572,7 +573,7 @@ export function AppHeader({
                         <span className="menu__icon">
                           <FileText size={16} />
                         </span>
-                        <span className="menu__label">Exportar Word (.docx)</span>
+                        <span className="menu__label">{t('Exportar Word (.docx)')}</span>
                       </a>
                       <a
                         className="menu__item"
@@ -584,7 +585,7 @@ export function AppHeader({
                         <span className="menu__icon">
                           <FileCode size={16} />
                         </span>
-                        <span className="menu__label">Exportar Markdown (.md)</span>
+                        <span className="menu__label">{t('Exportar Markdown (.md)')}</span>
                       </a>
                       <a
                         className="menu__item"
@@ -596,7 +597,7 @@ export function AppHeader({
                         <span className="menu__icon">
                           <FileArchive size={16} />
                         </span>
-                        <span className="menu__label">Exportar pacote (.zip)</span>
+                        <span className="menu__label">{t('Exportar pacote (.zip)')}</span>
                       </a>
                       <a
                         className="menu__item"
@@ -608,7 +609,7 @@ export function AppHeader({
                         <span className="menu__icon">
                           <BookOpen size={16} />
                         </span>
-                        <span className="menu__label">Exportar referências (.bib)</span>
+                        <span className="menu__label">{t('Exportar referências (.bib)')}</span>
                       </a>
                     </>
                   ) : null}

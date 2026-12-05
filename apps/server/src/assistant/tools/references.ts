@@ -7,6 +7,7 @@
  */
 import type { DatabaseSync } from 'node:sqlite';
 import {
+  t,
   citationLabel,
   type BibEntry,
   type BibEntryType,
@@ -204,12 +205,12 @@ export async function searchReferences(
     try {
       payload = await response.json();
     } catch {
-      throw new ReferenceSearchError('O Crossref devolveu uma resposta inválida. Tente novamente.');
+      throw new ReferenceSearchError(t('O Crossref devolveu uma resposta inválida. Tente novamente.'));
     }
 
     const items = isRecord(payload) && isRecord(payload.message) ? payload.message.items : null;
     if (!Array.isArray(items)) {
-      throw new ReferenceSearchError('O Crossref devolveu uma resposta inválida. Tente novamente.');
+      throw new ReferenceSearchError(t('O Crossref devolveu uma resposta inválida. Tente novamente.'));
     }
 
     const candidates: ReferenceCandidate[] = [];

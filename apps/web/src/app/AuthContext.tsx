@@ -6,6 +6,7 @@ import { UNAUTHORIZED_EVENT } from '../api/client';
 import { useMe } from '../api/hooks';
 import { useProjectData } from '../editor/projectStore';
 import { loginPathWithReturn } from './returnPath';
+import { t } from '@editmytex/shared';
 
 interface AuthContextValue {
   user: User | null;
@@ -59,6 +60,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth precisa estar dentro de AuthProvider.');
+  if (!context) throw new Error(t('useAuth precisa estar dentro de AuthProvider.'));
   return context;
 }

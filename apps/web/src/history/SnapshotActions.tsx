@@ -16,6 +16,7 @@ import { Button, ConfirmDialog, Dialog, TextField, useToast } from '../ui';
 import { commitsApi, historyKeys } from './api';
 import { useHistory } from './context';
 import { formatSnapshotStamp } from './summary';
+import { t } from '@editmytex/shared';
 
 export function SnapshotActions() {
   const {
@@ -45,7 +46,7 @@ export function SnapshotActions() {
 
   const commit = commits.find((item) => item.id === selectedCommitId) ?? null;
   const stamp = commit ? formatSnapshotStamp(commit.createdAt) : '';
-  const projectTitle = projectQuery.data?.title ?? 'Projeto';
+  const projectTitle = projectQuery.data?.title ?? t('Projeto');
 
   const openRename = () => {
     setRenameValue(commit?.label ?? '');
@@ -64,16 +65,16 @@ export function SnapshotActions() {
       // O ponto de segurança guarda o estado atual; nomeá-lo deixa o desfazer explícito.
       if (result.commit && result.commit.trigger === 'restore' && !result.commit.label) {
         try {
-          await commitsApi.rename(projectId, result.commit.id, 'Antes da restauração');
+          await commitsApi.rename(projectId, result.commit.id, t('Antes da restauração'));
         } catch {
           // Sem nome o ponto continua existindo; o aviso abaixo segue verdadeiro.
         }
       }
       setConfirmOpen(false);
       await afterRestore();
-      push("Restaurado. Para desfazer, restaure o ponto 'Antes da restauração'.", 'success');
+      push(t('Restaurado. Para desfazer, restaure o ponto \'Antes da restauração\'.'), 'success');
     } catch (error) {
-      push(errorMessage(error, 'Não foi possível restaurar este ponto.'), 'error');
+      push(errorMessage(error, t('Não foi possível restaurar este ponto.')), 'error');
     } finally {
       setBusy(false);
     }
@@ -84,10 +85,10 @@ export function SnapshotActions() {
     try {
       await commitsApi.rename(projectId, selectedCommitId, label);
       await client.invalidateQueries({ queryKey: historyKeys.all(projectId) });
-      push(label ? 'Ponto nomeado.' : 'Nome do ponto removido.', 'success');
+      push(label ? t('Ponto nomeado.') : t('Nome do ponto removido.'), 'success');
       setRenameOpen(false);
     } catch (error) {
-      push(errorMessage(error, 'Não foi possível nomear o ponto.'), 'error');
+      push(errorMessage(error, t('Não foi possível nomear o ponto.')), 'error');
     } finally {
       setBusy(false);
     }
@@ -105,14 +106,14 @@ export function SnapshotActions() {
       setForkOpen(false);
       navigate(`/projeto/${result.project.id}`);
     } catch (error) {
-      push(errorMessage(error, 'Não foi possível criar o projeto.'), 'error');
+      push(errorMessage(error, t('Não foi possível criar o projeto.')), 'error');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="history-actions" aria-label="Ações do ponto selecionado">
+    <div className="history-actions" aria-label={t('Ações do ponto selecionado')}>
       {canEdit ? (
         <Button
           variant="outline"
@@ -122,7 +123,7 @@ export function SnapshotActions() {
           disabled={busy}
           onClick={() => setConfirmOpen(true)}
         >
-          Restaurar projeto inteiro
+          {t('Restaurar projeto inteiro')}
         </Button>
       ) : null}
       {canEdit ? (
@@ -134,7 +135,7 @@ export function SnapshotActions() {
           disabled={busy}
           onClick={openRename}
         >
-          Nomear ponto
+          {t('Nomear ponto')}
         </Button>
       ) : null}
       <Button
@@ -145,14 +146,14 @@ export function SnapshotActions() {
         disabled={busy}
         onClick={openFork}
       >
-        Criar projeto a partir daqui
+        {t('Criar projeto a partir daqui')}
       </Button>
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Restaurar o projeto inteiro?"
-        message={`Todos os capítulos, as configurações e a bibliografia voltam para ${stamp}. O estado atual vira o ponto "Antes da restauração" e pode ser recuperado depois.`}
-        confirmLabel="Restaurar projeto"
+        title={t('Restaurar o projeto inteiro?')}
+        message={t('Todos os capítulos, as configurações e a bibliografia voltam para {stamp}. O estado atual vira o ponto "Antes da restauração" e pode ser recuperado depois.', { stamp })}
+        confirmLabel={t('Restaurar projeto')}
         loading={busy}
         onConfirm={() => void handleRestore()}
         onClose={closeConfirm}
@@ -161,8 +162,8 @@ export function SnapshotActions() {
       <Dialog
         open={renameOpen}
         onClose={closeRename}
-        title="Nomear ponto"
-        info="Pontos nomeados nunca são removidos automaticamente."
+        title={t('Nomear ponto')}
+        info={t('Pontos nomeados nunca são removidos automaticamente.')}
         size="sm"
         footer={
           <>
@@ -173,25 +174,25 @@ export function SnapshotActions() {
                 disabled={busy}
                 className="history-dialog__spacer"
               >
-                Remover nome
+                {t('Remover nome')}
               </Button>
             ) : null}
             <Button variant="ghost" onClick={closeRename}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button
               variant="primary"
               onClick={() => void handleRename(renameValue.trim() || null)}
               loading={busy}
             >
-              Salvar nome
+              {t('Salvar nome')}
             </Button>
           </>
         }
       >
         <TextField
-          label="Nome do ponto"
-          placeholder="Versão enviada ao orientador"
+          label={t('Nome do ponto')}
+          placeholder={t('Versão enviada ao orientador')}
           value={renameValue}
           onChange={(event) => setRenameValue(event.target.value)}
           maxLength={80}
@@ -202,22 +203,22 @@ export function SnapshotActions() {
       <Dialog
         open={forkOpen}
         onClose={closeFork}
-        title="Criar projeto a partir daqui"
-        info="O projeto atual não muda."
+        title={t('Criar projeto a partir daqui')}
+        info={t('O projeto atual não muda.')}
         size="sm"
         footer={
           <>
             <Button variant="ghost" onClick={closeFork}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button variant="primary" onClick={() => void handleFork()} loading={busy}>
-              Criar projeto
+              {t('Criar projeto')}
             </Button>
           </>
         }
       >
         <TextField
-          label="Título do novo projeto"
+          label={t('Título do novo projeto')}
           value={forkTitle}
           onChange={(event) => setForkTitle(event.target.value)}
           maxLength={120}

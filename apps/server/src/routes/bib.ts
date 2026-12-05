@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
-import { parseBibtex, toBibtex, type BibEntry, type BibEntryType } from '@editmytex/shared';
+import { t, parseBibtex, toBibtex, type BibEntry, type BibEntryType } from '@editmytex/shared';
 
 import type { Guards } from '../auth/guard.js';
 import {
@@ -45,10 +45,10 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
     const user = currentUser(request);
     const { id } = request.params as { id: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(bibEntryInputSchema, request.body, 'Dados da referência inválidos.');
+    const body = parseInput(bibEntryInputSchema, request.body, t('Dados da referência inválidos.'));
 
     if (findBibEntryByKey(db, project.id, body.key)) {
-      throw conflictError('duplicate_key', 'Já existe uma referência com essa chave.');
+      throw conflictError('duplicate_key', t('Já existe uma referência com essa chave.'));
     }
 
     try {
@@ -61,7 +61,7 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
       return reply.status(201).send({ entry });
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw conflictError('duplicate_key', 'Já existe uma referência com essa chave.');
+        throw conflictError('duplicate_key', t('Já existe uma referência com essa chave.'));
       }
       throw error;
     }
@@ -74,16 +74,16 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
     const body = parseInput(
       bibEntryUpdateSchema,
       request.body,
-      'Dados da referência inválidos.',
+      t('Dados da referência inválidos.'),
     );
 
     const existing = findBibEntry(db, project.id, bid);
-    if (!existing) throw notFoundError('Referência não encontrada.');
+    if (!existing) throw notFoundError(t('Referência não encontrada.'));
 
     if (body.key !== undefined && body.key !== existing.key) {
       const duplicate = findBibEntryByKey(db, project.id, body.key);
       if (duplicate && duplicate.id !== bid) {
-        throw conflictError('duplicate_key', 'Já existe uma referência com essa chave.');
+        throw conflictError('duplicate_key', t('Já existe uma referência com essa chave.'));
       }
     }
 
@@ -93,11 +93,11 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
         type: body.type as BibEntryType | undefined,
         fields: body.fields,
       });
-      if (!entry) throw notFoundError('Referência não encontrada.');
+      if (!entry) throw notFoundError(t('Referência não encontrada.'));
       return { entry };
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw conflictError('duplicate_key', 'Já existe uma referência com essa chave.');
+        throw conflictError('duplicate_key', t('Já existe uma referência com essa chave.'));
       }
       throw error;
     }
@@ -109,7 +109,7 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
     const { project } = loadProjectForUser(db, id, user, 'editor');
 
     const existing = findBibEntry(db, project.id, bid);
-    if (!existing) throw notFoundError('Referência não encontrada.');
+    if (!existing) throw notFoundError(t('Referência não encontrada.'));
 
     deleteBibEntry(db, project.id, bid);
     return reply.status(204).send();
@@ -119,7 +119,7 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
     const user = currentUser(request);
     const { id } = request.params as { id: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(bibImportSchema, request.body, 'Conteúdo BibTeX inválido.');
+    const body = parseInput(bibImportSchema, request.body, t('Conteúdo BibTeX inválido.'));
 
     let outcome: ReturnType<typeof parseBibtex>;
     try {
@@ -128,7 +128,7 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
       throw new HttpError(
         400,
         'invalid_bibtex',
-        'Não foi possível interpretar o conteúdo BibTeX.',
+        t('Não foi possível interpretar o conteúdo BibTeX.'),
       );
     }
 
@@ -141,7 +141,7 @@ export function registerBibRoutes(app: FastifyInstance, deps: BibRoutesDeps): vo
     withTransaction(db, () => {
       for (const entry of outcome.entries) {
         if (findBibEntryByKey(db, project.id, entry.key)) {
-          skipped.push({ key: entry.key, reason: 'Chave já existente no projeto.' });
+          skipped.push({ key: entry.key, reason: t('Chave já existente no projeto.') });
           continue;
         }
         const inserted = insertBibEntry(db, {

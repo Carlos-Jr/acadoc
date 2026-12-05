@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, Dialog, TextField, useToast } from '../ui';
 import { errorMessage } from '../api/client';
 import { useChangePassword } from '../api/hooks';
+import { t } from '@editmytex/shared';
 
 export interface ChangePasswordDialogProps {
   open: boolean;
@@ -30,22 +31,22 @@ export function ChangePasswordDialog({ open, onClose }: ChangePasswordDialogProp
   const submit = () => {
     setFormError('');
     if (!currentPassword || !newPassword) {
-      setFormError('Preencha a senha atual e a nova senha.');
+      setFormError(t('Preencha a senha atual e a nova senha.'));
       return;
     }
     if (newPassword.length < 6) {
-      setFormError('A nova senha deve ter pelo menos 6 caracteres.');
+      setFormError(t('A nova senha deve ter pelo menos 6 caracteres.'));
       return;
     }
     if (newPassword !== confirmation) {
-      setFormError('A confirmação não confere com a nova senha.');
+      setFormError(t('A confirmação não confere com a nova senha.'));
       return;
     }
     mutation.mutate(
       { currentPassword, newPassword },
       {
         onSuccess: () => {
-          toast.push('Senha alterada.');
+          toast.push(t('Senha alterada.'));
           onClose();
         },
         onError: (error) => setFormError(errorMessage(error)),
@@ -57,37 +58,37 @@ export function ChangePasswordDialog({ open, onClose }: ChangePasswordDialogProp
     <Dialog
       open={open}
       onClose={onClose}
-      title="Trocar senha"
+      title={t('Trocar senha')}
       size="sm"
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={mutation.isPending}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button variant="primary" onClick={submit} loading={mutation.isPending}>
-            Salvar senha
+            {t('Salvar senha')}
           </Button>
         </>
       }
     >
       <div className="form-stack">
         <TextField
-          label="Senha atual"
+          label={t('Senha atual')}
           type="password"
           autoComplete="current-password"
           value={currentPassword}
           onChange={(event) => setCurrentPassword(event.target.value)}
         />
         <TextField
-          label="Nova senha"
+          label={t('Nova senha')}
           type="password"
           autoComplete="new-password"
-          hint="Pelo menos 6 caracteres."
+          hint={t('Pelo menos 6 caracteres.')}
           value={newPassword}
           onChange={(event) => setNewPassword(event.target.value)}
         />
         <TextField
-          label="Repetir senha"
+          label={t('Repetir senha')}
           type="password"
           autoComplete="new-password"
           value={confirmation}

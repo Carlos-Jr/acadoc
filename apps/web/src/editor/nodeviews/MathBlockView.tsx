@@ -7,6 +7,7 @@ import { IconButton } from '../../ui';
 import { Katex } from '../katex';
 import { globalNumber, nodeNumberAtPosition } from '../numbering';
 import { useProjectData } from '../projectStore';
+import { t } from '@editmytex/shared';
 
 export function MathBlockView({ node, updateAttributes, deleteNode, getPos, editor }: NodeViewProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -33,7 +34,7 @@ export function MathBlockView({ node, updateAttributes, deleteNode, getPos, edit
         <button
           type="button"
           className="math-block__content"
-          aria-label="Editar equação"
+          aria-label={t('Editar equação')}
           onMouseDown={(event) => event.stopPropagation()}
           onClick={() => setDialogOpen(true)}
         >
@@ -45,10 +46,10 @@ export function MathBlockView({ node, updateAttributes, deleteNode, getPos, edit
         className="math-block__actions"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <IconButton label="Editar equação" size="sm" onClick={() => setDialogOpen(true)}>
+        <IconButton label={t('Editar equação')} size="sm" onClick={() => setDialogOpen(true)}>
           <Pencil size={15} />
         </IconButton>
-        <IconButton label="Excluir equação" size="sm" onClick={() => deleteNode()}>
+        <IconButton label={t('Excluir equação')} size="sm" onClick={() => deleteNode()}>
           <Trash2 size={15} />
         </IconButton>
       </div>

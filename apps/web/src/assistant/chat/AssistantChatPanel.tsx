@@ -49,6 +49,7 @@ import type { UseAssistantChatOptions } from './useAssistantChat';
 import { useAssistantChat } from './useAssistantChat';
 import '../../styles/assistant.css';
 import './chat.css';
+import { t } from '@editmytex/shared';
 
 export interface AssistantChatPanelProps {
   projectId: string;
@@ -63,10 +64,10 @@ export interface AssistantChatPanelProps {
 
 /** Sugestões iniciais: atalhos para o que o Assistente faz de melhor. */
 export const INITIAL_SUGGESTIONS = [
-  'Encontrar uma referência para o trecho selecionado',
-  'Adicionar referência pelo DOI…',
-  'Cadastrar as siglas deste capítulo',
-  'Verificar o documento',
+  t('Encontrar uma referência para o trecho selecionado'),
+  t('Adicionar referência pelo DOI…'),
+  t('Cadastrar as siglas deste capítulo'),
+  t('Verificar o documento'),
 ] as const;
 
 const TOOL_ICON = {
@@ -86,7 +87,7 @@ const TOOL_ICON = {
 
 function ProposalDiff({ parts }: { parts: AssistantDiffPart[] }) {
   return (
-    <div className="assistant-diff assistant-chat__diff" aria-label="Diferenças da proposta">
+    <div className="assistant-diff assistant-chat__diff" aria-label={t('Diferenças da proposta')}>
       {parts.map((part, index) => {
         if (part.kind === 'marker') {
           return (
@@ -137,9 +138,9 @@ function ProposalCard({
 }) {
   const { proposal, decision, error } = item;
   let status: string | null = null;
-  if (decision === 'applied') status = 'Texto aplicado no capítulo.';
-  if (decision === 'refused') status = 'Proposta descartada.';
-  if (decision === 'failed') status = 'A proposta não foi aplicada.';
+  if (decision === 'applied') status = t('Texto aplicado no capítulo.');
+  if (decision === 'refused') status = t('Proposta descartada.');
+  if (decision === 'failed') status = t('A proposta não foi aplicada.');
 
   return (
     <div
@@ -154,8 +155,8 @@ function ProposalCard({
         <PenLine size={14} aria-hidden="true" />
         <span>
           {proposal.placement === 'inserir_no_cursor'
-            ? 'Proposta para o cursor'
-            : 'Proposta para a seleção'}
+            ? t('Proposta para o cursor')
+            : t('Proposta para a seleção')}
         </span>
       </div>
 
@@ -176,7 +177,7 @@ function ProposalCard({
             disabled={running}
             onClick={() => onDecide('apply')}
           >
-            Aplicar
+            {t('Aplicar')}
           </Button>
           <Button
             variant="ghost"
@@ -185,7 +186,7 @@ function ProposalCard({
             disabled={running}
             onClick={() => onDecide('discard')}
           >
-            Descartar
+            {t('Descartar')}
           </Button>
         </div>
       ) : (
@@ -221,7 +222,7 @@ function ToolCard({ item }: { item: Extract<ChatItem, { kind: 'tool' }> }) {
       </span>
       <span className="assistant-chat__tool-state" aria-hidden="true">
         {item.status === 'running' ? (
-          <Spinner size="sm" label="Ferramenta em andamento" />
+          <Spinner size="sm" label={t('Ferramenta em andamento')} />
         ) : item.status === 'ok' ? (
           <Check size={15} />
         ) : (
@@ -311,7 +312,7 @@ export function AssistantChatPanel({
   };
 
   return (
-    <div className="assistant-chat" role="group" aria-label="Chat do Assistente">
+    <div className="assistant-chat" role="group" aria-label={t('Chat do Assistente')}>
       <div className="assistant-chat__scroll" ref={scrollRef}>
         {chat.items.length === 0 ? null : (
           <ul className="assistant-chat__list">
@@ -319,7 +320,7 @@ export function AssistantChatPanel({
               <li key={item.id} className="assistant-chat__item">
                 {item.kind === 'user' ? (
                   <div className="assistant-chat__message assistant-chat__message--user">
-                    <span className="assistant-chat__author">Você</span>
+                    <span className="assistant-chat__author">{t('Você')}</span>
                     <p>{item.text}</p>
                   </div>
                 ) : null}
@@ -327,7 +328,7 @@ export function AssistantChatPanel({
                 {item.kind === 'assistant' ? (
                   <div className="assistant-chat__message assistant-chat__message--assistant">
                     <span className="assistant-chat__author">
-                      <Sparkles size={13} aria-hidden="true" /> Assistente
+                      <Sparkles size={13} aria-hidden="true" /> {t('Assistente')}
                     </span>
                     <div className="assistant-chat__text">
                       <AssistantText text={item.text} />
@@ -356,7 +357,7 @@ export function AssistantChatPanel({
                       onClick={() => void chat.retry()}
                       disabled={chat.running}
                     >
-                      Tentar de novo
+                      {t('Tentar de novo')}
                     </Button>
                   </div>
                 ) : null}
@@ -372,7 +373,7 @@ export function AssistantChatPanel({
               <li className="assistant-chat__item">
                 <p className="assistant-chat__typing" role="status">
                   <span className="assistant-chat__typing-dot" aria-hidden="true" />
-                  Pensando…
+                  {t('Pensando…')}
                 </p>
               </li>
             ) : null}
@@ -381,7 +382,7 @@ export function AssistantChatPanel({
       </div>
 
       {chat.items.length === 0 ? (
-        <div className="assistant-chat__suggestions" role="group" aria-label="Sugestões">
+        <div className="assistant-chat__suggestions" role="group" aria-label={t('Sugestões')}>
           {INITIAL_SUGGESTIONS.map((suggestion) => (
             <button
               key={suggestion}
@@ -406,11 +407,11 @@ export function AssistantChatPanel({
           ref={textareaRef}
           rows={2}
           className="assistant-chat__input"
-          aria-label="Mensagem para o Assistente"
+          aria-label={t('Mensagem para o Assistente')}
           placeholder={
             pendingProposal
-              ? 'Decida a proposta acima para continuar…'
-              : 'Pergunte ou peça uma ação no capítulo…'
+              ? t('Decida a proposta acima para continuar…')
+              : t('Pergunte ou peça uma ação no capítulo…')
           }
           value={draft}
           disabled={pendingProposal}
@@ -421,8 +422,8 @@ export function AssistantChatPanel({
         <div className="assistant-chat__composer-actions">
           <span className="assistant-chat__shortcut">
             {pendingProposal
-              ? 'Aplique ou descarte a proposta'
-              : 'Enter envia · Shift+Enter quebra linha'}
+              ? t('Aplique ou descarte a proposta')
+              : t('Enter envia · Shift+Enter quebra linha')}
           </span>
           {chat.running ? (
             <Button
@@ -431,7 +432,7 @@ export function AssistantChatPanel({
               iconLeft={<Square size={13} aria-hidden="true" />}
               onClick={chat.stop}
             >
-              Parar
+              {t('Parar')}
             </Button>
           ) : (
             <Button
@@ -441,7 +442,7 @@ export function AssistantChatPanel({
               disabled={draft.trim() === '' || pendingProposal}
               iconRight={<Send size={14} aria-hidden="true" />}
             >
-              Enviar
+              {t('Enviar')}
             </Button>
           )}
         </div>

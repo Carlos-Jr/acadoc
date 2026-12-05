@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { t } from '@editmytex/shared';
 
 interface MathfieldLike extends HTMLElement {
   value: string;
@@ -32,8 +33,8 @@ export interface MathFieldProps {
 export function MathField({
   value,
   onChange,
-  ariaLabel = 'Campo da equação',
-  placeholder = 'Digite a equação',
+  ariaLabel = t('Campo da equação'),
+  placeholder = t('Digite a equação'),
   ref,
   className,
 }: MathFieldProps) {

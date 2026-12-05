@@ -7,6 +7,7 @@
  * bloco no editor. Todos os temas são para fundo claro.
  */
 import type { CodeTheme } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 export interface CodeThemeOption {
   value: CodeTheme;
@@ -19,33 +20,33 @@ export interface CodeThemeOption {
 export const CODE_THEME_OPTIONS: readonly CodeThemeOption[] = [
   {
     value: 'monochrome',
-    label: 'Preto e branco',
-    description: 'Sem cores; as palavras-chave ficam em negrito.',
+    label: t('Preto e branco'),
+    description: t('Sem cores; as palavras-chave ficam em negrito.'),
   },
   {
     value: 'gray',
-    label: 'Tons de cinza',
-    description: 'Cinzas neutros, com o mesmo contraste do texto.',
+    label: t('Tons de cinza'),
+    description: t('Cinzas neutros, com o mesmo contraste do texto.'),
   },
   {
     value: 'pygments',
-    label: 'Pygments',
-    description: 'Verde, azul e vinho, o estilo Pygments do Pandoc.',
+    label: t('Pygments'),
+    description: t('Verde, azul e vinho, o estilo Pygments do Pandoc.'),
   },
   {
     value: 'tango',
-    label: 'Tango',
-    description: 'Azul escuro e verde oliva, o estilo Tango do Pandoc.',
+    label: t('Tango'),
+    description: t('Azul escuro e verde oliva, o estilo Tango do Pandoc.'),
   },
   {
     value: 'kate',
-    label: 'Kate',
-    description: 'Azul e vermelho vivos, o estilo Kate do Pandoc.',
+    label: t('Kate'),
+    description: t('Azul e vermelho vivos, o estilo Kate do Pandoc.'),
   },
   {
     value: 'haddock',
-    label: 'Haddock',
-    description: 'Azul e verde suaves, o estilo Haddock do Pandoc.',
+    label: t('Haddock'),
+    description: t('Azul e verde suaves, o estilo Haddock do Pandoc.'),
   },
 ];
 
@@ -66,5 +67,5 @@ export function codeThemeLabel(value: unknown): string {
 
 /** Classes CSS do tema: `code-theme` traz os estilos comuns, a outra as cores. */
 export function codeThemeClass(value: unknown): string {
-  return `code-theme code-theme-${normalizeCodeTheme(value)}`;
+  return t('code-theme code-theme-{0}', { 0: normalizeCodeTheme(value) });
 }

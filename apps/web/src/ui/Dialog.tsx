@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
 import { InfoTip } from './InfoTip';
+import { t } from '@editmytex/shared';
 
 export interface DialogProps {
   open: boolean;
@@ -153,9 +154,9 @@ export function Dialog({
             <h2 className="dialog__title" id={titleId}>
               {title}
             </h2>
-            {info ? <InfoTip label={`Sobre ${title}`}>{info}</InfoTip> : null}
+            {info ? <InfoTip label={t('Sobre {title}', { title })}>{info}</InfoTip> : null}
           </div>
-          <IconButton label="Fechar" size="sm" onClick={onClose}>
+          <IconButton label={t('Fechar')} size="sm" onClick={onClose}>
             <X size={18} />
           </IconButton>
         </header>

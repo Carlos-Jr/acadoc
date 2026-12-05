@@ -1,4 +1,5 @@
 import type { WritingStats } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 /**
  * Cliente das rotas de estatísticas (`GET /stats` e `PUT /stats/goal`).
@@ -24,12 +25,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     });
   } catch {
     throw new Error(
-      'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.',
+      t('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'),
     );
   }
 
   if (!response.ok) {
-    let message = 'Não foi possível carregar as estatísticas. Tente novamente.';
+    let message = t('Não foi possível carregar as estatísticas. Tente novamente.');
     try {
       const body = (await response.json()) as { message?: string };
       if (body.message?.trim()) message = body.message;

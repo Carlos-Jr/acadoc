@@ -4,6 +4,7 @@ import { useEditorMenu } from '../menus/editorMenuStore';
 import { FloatingMenu } from '../menus/FloatingMenu';
 import { anchorAt } from '../menus/anchor';
 import { acceptAcronymSuggestion } from '../hooks/useEditorEvents';
+import { t } from '@editmytex/shared';
 
 /**
  * Sugestão discreta ("Converter em sigla") quando o autor digita uma sigla já
@@ -20,7 +21,7 @@ export function AcronymSuggestionPill({ editor }: { editor: Editor }) {
       anchor={anchorAt(editor, suggestion.to)}
       placement="top-start"
       role="dialog"
-      ariaLabel="Sugestão de sigla"
+      ariaLabel={t('Sugestão de sigla')}
       className="acronym-suggestion"
       minWidth={0}
       scrollTarget={editor.view.dom}
@@ -32,12 +33,12 @@ export function AcronymSuggestionPill({ editor }: { editor: Editor }) {
         onClick={() => acceptAcronymSuggestion(editor, suggestion)}
       >
         <Hash size={13} aria-hidden="true" />
-        Converter em sigla: {suggestion.acronym.key}
+        {t('Converter em sigla:')} {suggestion.acronym.key}
       </button>
       <button
         type="button"
         className="acronym-suggestion__dismiss"
-        aria-label="Dispensar sugestão de sigla"
+        aria-label={t('Dispensar sugestão de sigla')}
         onClick={() => setSuggestion(null)}
       >
         <X size={13} />

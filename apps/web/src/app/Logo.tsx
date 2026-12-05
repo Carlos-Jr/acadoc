@@ -1,5 +1,6 @@
 import { BookOpen } from 'lucide-react';
 import { Link } from 'react-router';
+import { t } from '@editmytex/shared';
 
 export interface LogoProps {
   link?: boolean;
@@ -25,7 +26,7 @@ export function Logo({ link = true, size = 'sm' }: LogoProps) {
 
   if (!link) return <div className="logo">{content}</div>;
   return (
-    <Link className="logo" to="/" aria-label="editMytex — ir para a lista de projetos">
+    <Link className="logo" to="/" aria-label={t('editMytex — ir para a lista de projetos')}>
       {content}
     </Link>
   );

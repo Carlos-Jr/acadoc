@@ -36,6 +36,7 @@ import {
   textWithoutHeadings,
   walkNodes,
 } from './traverse.js';
+import { t } from '../i18n/index.js';
 
 export interface CheckDocumentInput {
   project: Project;
@@ -157,7 +158,7 @@ export function checkDocument(input: CheckDocumentInput): DocumentIssue[] {
       makeIssue(
         'duplicate_label',
         'error',
-        `O rótulo "${label.label}" aparece em ${label.count} elementos; cada rótulo deve ser único no projeto.`,
+        t('O rótulo "{label}" aparece em {count} elementos; cada rótulo deve ser único no projeto.', { label: label.label, count: label.count }),
         { chapterId: label.chapterId, target: label.label },
       ),
     );
@@ -171,7 +172,7 @@ export function checkDocument(input: CheckDocumentInput): DocumentIssue[] {
       makeIssue(
         'acronym_unused',
         'info',
-        `A sigla "${acronym.key}" está cadastrada, mas não aparece no texto.`,
+        t('A sigla "{key}" está cadastrada, mas não aparece no texto.', { key: acronym.key }),
         { target: acronym.key },
       ),
     );
@@ -183,7 +184,7 @@ export function checkDocument(input: CheckDocumentInput): DocumentIssue[] {
       makeIssue(
         'image_unused',
         'info',
-        `A imagem "${image.filename}" não é usada em nenhuma figura.`,
+        t('A imagem "{filename}" não é usada em nenhuma figura.', { filename: image.filename }),
         { target: image.id },
       ),
     );
@@ -195,7 +196,7 @@ export function checkDocument(input: CheckDocumentInput): DocumentIssue[] {
       makeIssue(
         'no_bibliography_but_citations',
         'warning',
-        `Há citações no texto, mas a lista de ${terms.references} está desligada em Configurações do documento.`,
+        t('Há citações no texto, mas a lista de {references} está desligada em Configurações do documento.', { references: terms.references }),
         { settingsTab: 'elementos' },
       ),
     );
@@ -255,7 +256,7 @@ function checkAbstractText(
       makeIssue(
         'abstract_length',
         'warning',
-        `O campo "${label}" está vazio. Preencha-o em Configurações do documento.`,
+        t('O campo "{label}" está vazio. Preencha-o em Configurações do documento.', { label }),
         { settingsTab: 'informacoes' },
       ),
     );
@@ -268,7 +269,7 @@ function checkAbstractText(
       makeIssue(
         'abstract_length',
         'warning',
-        `O campo "${label}" tem ${words} palavras; o recomendado é entre ${limits.min} e ${limits.max}.`,
+        t('O campo "{label}" tem {words} palavras; o recomendado é entre {min} e {max}.', { label, words, min: limits.min, max: limits.max }),
         { settingsTab: 'informacoes' },
       ),
     );
@@ -287,7 +288,7 @@ function checkKeywords(
     makeIssue(
       'keywords_count',
       'warning',
-      `O campo "${label}" tem ${count} ${count === 1 ? 'item' : 'itens'}; o recomendado é entre ${limits.keywordsMin} e ${limits.keywordsMax}.`,
+      t('O campo "{label}" tem {count} {0}; o recomendado é entre {keywordsMin} e {keywordsMax}.', { label, count, 0: count === 1 ? t('item') : t('itens'), keywordsMin: limits.keywordsMin, keywordsMax: limits.keywordsMax }),
       { settingsTab: 'informacoes' },
     ),
   );
@@ -315,8 +316,8 @@ function checkRequiredInfo(settings: DocumentSettings, push: PushIssue): void {
   };
 
   if (isArticle) {
-    require(Boolean(field(info.title)), 'title', 'Informe o título do artigo.');
-    require(names.length > 0, 'authors', 'Informe ao menos um autor do artigo.');
+    require(Boolean(field(info.title)), 'title', t('Informe o título do artigo.'));
+    require(names.length > 0, 'authors', t('Informe ao menos um autor do artigo.'));
 
     if (settings.articleLayout === 'ieee' || settings.articleLayout === 'sbc') {
       for (const name of unique(names)) {
@@ -333,13 +334,13 @@ function checkRequiredInfo(settings: DocumentSettings, push: PushIssue): void {
     return;
   }
 
-  require(names.length > 0, 'authors', 'Informe o autor do trabalho.');
-  require(Boolean(field(info.title)), 'title', 'Informe o título do trabalho.');
-  require(Boolean(field(info.institution)), 'institution', 'Informe a instituição.');
-  require(Boolean(field(info.program)), 'program', 'Informe o programa de pós-graduação.');
-  require(Boolean(field(info.advisor)), 'advisor', 'Informe o orientador.');
-  require(Boolean(field(info.city)), 'city', 'Informe a cidade.');
-  require(Boolean(field(info.year)), 'year', 'Informe o ano.');
+  require(names.length > 0, 'authors', t('Informe o autor do trabalho.'));
+  require(Boolean(field(info.title)), 'title', t('Informe o título do trabalho.'));
+  require(Boolean(field(info.institution)), 'institution', t('Informe a instituição.'));
+  require(Boolean(field(info.program)), 'program', t('Informe o programa de pós-graduação.'));
+  require(Boolean(field(info.advisor)), 'advisor', t('Informe o orientador.'));
+  require(Boolean(field(info.city)), 'city', t('Informe a cidade.'));
+  require(Boolean(field(info.year)), 'year', t('Informe o ano.'));
 }
 
 function normalizeName(name: string): string {
@@ -496,7 +497,7 @@ function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIss
   // Sem texto e sem nenhum bloco de conteúdo: o capítulo está por começar.
   if (!body && !hasStructuredContent) {
     push(
-      makeIssue('empty_chapter', 'warning', 'Este capítulo ainda não tem texto.', {
+      makeIssue('empty_chapter', 'warning', t('Este capítulo ainda não tem texto.'), {
         chapterId: chapter.id,
       }),
     );
@@ -507,7 +508,7 @@ function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIss
         makeIssue(
           'chapter_without_text_after_heading',
           'info',
-          'O capítulo tem título, mas o corpo ainda não tem texto.',
+          t('O capítulo tem título, mas o corpo ainda não tem texto.'),
           { chapterId: chapter.id },
         ),
       );
@@ -521,7 +522,7 @@ function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIss
         makeIssue(
           'heading_skip',
           'warning',
-          `Título ${heading.level} aparece logo após o Título ${previousLevel}; falta o Título ${previousLevel + 1}.`,
+          t('Título {level} aparece logo após o Título {previousLevel}; falta o Título {0}.', { level: heading.level, previousLevel, 0: previousLevel + 1 }),
           { chapterId: chapter.id, target: heading.label || null },
         ),
       );
@@ -536,7 +537,7 @@ function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIss
       makeIssue(
         'very_long_paragraph',
         'info',
-        `O parágrafo tem ${words} palavras; o recomendado é no máximo ${LONG_PARAGRAPH_WORDS}. Começa com "${excerpt(paragraph)}".`,
+        t('O parágrafo tem {words} palavras; o recomendado é no máximo {LONG_PARAGRAPH_WORDS}. Começa com "{0}".', { words, LONG_PARAGRAPH_WORDS, 0: excerpt(paragraph) }),
         { chapterId: chapter.id },
       ),
     );
@@ -547,7 +548,7 @@ function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIss
       makeIssue(
         'pending_marker',
         'warning',
-        `Trecho marcado como pendente: "${excerpt(run)}".`,
+        t('Trecho marcado como pendente: "{0}".', { 0: excerpt(run) }),
         { chapterId: chapter.id },
       ),
     );
@@ -558,7 +559,7 @@ function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIss
       makeIssue(
         'hints_remaining',
         'info',
-        `Este capítulo ainda tem ${fact.hintCount} ${fact.hintCount === 1 ? 'dica' : 'dicas'} da estrutura guiada.`,
+        t('Este capítulo ainda tem {hintCount} {0} da estrutura guiada.', { hintCount: fact.hintCount, 0: fact.hintCount === 1 ? t('dica') : t('dicas') }),
         { chapterId: chapter.id },
       ),
     );
@@ -574,7 +575,7 @@ function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIss
 
     if (!target) {
       push(
-        makeIssue('broken_crossref', 'error', 'Há uma referência cruzada sem destino.', {
+        makeIssue('broken_crossref', 'error', t('Há uma referência cruzada sem destino.'), {
           chapterId: chapter.id,
         }),
       );
@@ -586,7 +587,7 @@ function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIss
       makeIssue(
         'broken_crossref',
         'error',
-        `A referência cruzada para "${target}" aponta para um rótulo que não existe mais.`,
+        t('A referência cruzada para "{target}" aponta para um rótulo que não existe mais.', { target }),
         { chapterId: chapter.id, target },
       ),
     );
@@ -600,7 +601,7 @@ function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIss
       makeIssue(
         'missing_bib_entry',
         'error',
-        `A citação "${key}" não tem entrada na bibliografia.`,
+        t('A citação "{key}" não tem entrada na bibliografia.', { key }),
         { chapterId: chapter.id, target: key },
       ),
     );
@@ -614,7 +615,7 @@ function checkChapter(fact: ChapterFacts, context: ChapterContext, push: PushIss
       makeIssue(
         'undefined_acronym',
         'error',
-        `A sigla "${key}" não está cadastrada no projeto.`,
+        t('A sigla "{key}" não está cadastrada no projeto.', { key }),
         { chapterId: chapter.id, target: key },
       ),
     );
@@ -635,14 +636,14 @@ function checkFigureAndTableIssues(
   for (const figure of fact.figures) {
     const subject = figure.label
       ? `${terms.figure} "${figure.label}"`
-      : `Esta ${terms.figure}`;
+      : t('Esta {figure}', { figure: terms.figure });
 
     if (!figure.imageId || !context.imageIds.has(figure.imageId)) {
       push(
         makeIssue(
           'figure_without_image',
           'error',
-          `${terms.figure} ${figure.number} sem imagem: envie o arquivo na própria figura.`,
+          t('{figure} {number} sem imagem: envie o arquivo na própria figura.', { figure: terms.figure, number: figure.number }),
           { chapterId, target: figure.label || null },
         ),
       );
@@ -650,7 +651,7 @@ function checkFigureAndTableIssues(
 
     if (!figure.caption) {
       push(
-        makeIssue('figure_without_caption', 'error', `${subject} está sem legenda.`, {
+        makeIssue('figure_without_caption', 'error', t('{subject} está sem legenda.', { subject }), {
           chapterId,
           target: figure.label || null,
         }),
@@ -662,7 +663,7 @@ function checkFigureAndTableIssues(
         makeIssue(
           'figure_without_source',
           'info',
-          `${subject} não tem fonte; o PDF usará "${terms.defaultSource}".`,
+          t('{subject} não tem fonte; o PDF usará "{defaultSource}".', { subject, defaultSource: terms.defaultSource }),
           { chapterId, target: figure.label || null },
         ),
       );
@@ -673,7 +674,7 @@ function checkFigureAndTableIssues(
         makeIssue(
           'figure_not_referenced',
           'warning',
-          `${subject} não é citada no texto; a ABNT recomenda citar cada uma no texto.`,
+          t('{subject} não é citada no texto; a ABNT recomenda citar cada uma no texto.', { subject }),
           { chapterId, target: figure.label || null },
         ),
       );
@@ -683,13 +684,13 @@ function checkFigureAndTableIssues(
   for (const table of fact.tables) {
     // Quadros seguem as mesmas regras da ABNT para tabelas (legenda, fonte, citação no texto).
     const name = table.chart ? terms.chart : terms.table;
-    const subject = table.label ? `${name} "${table.label}"` : `${table.chart ? 'Este' : 'Esta'} ${name}`;
-    const cited = table.chart ? 'citado' : 'citada';
-    const each = table.chart ? 'cada um' : 'cada uma';
+    const subject = table.label ? `${name} "${table.label}"` : `${table.chart ? t('Este') : t('Esta')} ${name}`;
+    const cited = table.chart ? t('citado') : t('citada');
+    const each = table.chart ? t('cada um') : t('cada uma');
 
     if (!table.caption) {
       push(
-        makeIssue('table_without_caption', 'error', `${subject} está sem legenda.`, {
+        makeIssue('table_without_caption', 'error', t('{subject} está sem legenda.', { subject }), {
           chapterId,
           target: table.label || null,
         }),
@@ -701,7 +702,7 @@ function checkFigureAndTableIssues(
         makeIssue(
           'table_without_source',
           'info',
-          `${subject} não tem fonte; o PDF usará "${terms.defaultSource}".`,
+          t('{subject} não tem fonte; o PDF usará "{defaultSource}".', { subject, defaultSource: terms.defaultSource }),
           { chapterId, target: table.label || null },
         ),
       );
@@ -712,7 +713,7 @@ function checkFigureAndTableIssues(
         makeIssue(
           'table_not_referenced',
           'warning',
-          `${subject} não é ${cited} no texto; a ABNT recomenda citar ${each} no texto.`,
+          t('{subject} não é {cited} no texto; a ABNT recomenda citar {each} no texto.', { subject, cited, each }),
           { chapterId, target: table.label || null },
         ),
       );
@@ -750,7 +751,7 @@ function checkBibliography(entryList: BibEntry[], citedKeys: Set<string>, push: 
         makeIssue(
           'unused_bib_entry',
           'info',
-          `A referência "${entry.key}" não é citada no texto.`,
+          t('A referência "{key}" não é citada no texto.', { key: entry.key }),
           { target: entry.key },
         ),
       );
@@ -763,7 +764,7 @@ function checkBibliography(entryList: BibEntry[], citedKeys: Set<string>, push: 
       makeIssue(
         'bib_missing_fields',
         'warning',
-        `A referência "${entry.key}" está sem campos obrigatórios: ${missing.join(', ')}.`,
+        t('A referência "{key}" está sem campos obrigatórios: {0}.', { key: entry.key, 0: missing.join(', ') }),
         { target: entry.key },
       ),
     );
@@ -786,7 +787,7 @@ function checkBibliography(entryList: BibEntry[], citedKeys: Set<string>, push: 
         makeIssue(
           'duplicate_bib_entry',
           'warning',
-          `As referências "${previous.key}" e "${entry.key}" parecem duplicadas (${reason}).`,
+          t('As referências "{key}" e "{0}" parecem duplicadas ({reason}).', { key: previous.key, 0: entry.key, reason }),
           { target: entry.key },
         ),
       );
@@ -798,7 +799,7 @@ function checkBibliography(entryList: BibEntry[], citedKeys: Set<string>, push: 
 function requiredFieldsFor(entry: BibEntry): string[] {
   if (entry.type === 'book') {
     const fields = ['title', 'publisher', 'year'];
-    if (!bibField(entry, 'author') && !bibField(entry, 'editor')) fields.unshift('author ou editor');
+    if (!bibField(entry, 'author') && !bibField(entry, 'editor')) fields.unshift(t('author ou editor'));
     return fields;
   }
   return BIB_REQUIRED_FIELDS[entry.type] ?? [];
@@ -808,7 +809,7 @@ function duplicateReason(previous: BibEntry, entry: BibEntry): string | null {
   const previousDoi = normalizeDoi(bibField(previous, 'doi'));
   const currentDoi = normalizeDoi(bibField(entry, 'doi'));
   if (previousDoi && currentDoi && previousDoi === currentDoi) {
-    return 'mesmo DOI';
+    return t('mesmo DOI');
   }
 
   const previousTitle = normalizeTitle(bibField(previous, 'title'));
@@ -822,7 +823,7 @@ function duplicateReason(previous: BibEntry, entry: BibEntry): string | null {
     previousYear &&
     previousYear === currentYear
   ) {
-    return 'mesmo título e ano';
+    return t('mesmo título e ano');
   }
 
   return null;
@@ -869,12 +870,12 @@ export function summarizeIssues(issues: DocumentIssue[]): IssueSummary {
 
 /** Texto do resumo no singular/plural correto. */
 export function summaryLabel(summary: IssueSummary): string {
-  if (summary.total === 0) return 'Nenhum problema encontrado';
+  if (summary.total === 0) return t('Nenhum problema encontrado');
   const parts: string[] = [];
   if (summary.errors > 0) parts.push(`${summary.errors} ${summary.errors === 1 ? 'erro' : 'erros'}`);
   if (summary.warnings > 0)
     parts.push(`${summary.warnings} ${summary.warnings === 1 ? 'aviso' : 'avisos'}`);
   if (summary.infos > 0)
-    parts.push(`${summary.infos} ${summary.infos === 1 ? 'sugestão' : 'sugestões'}`);
+    parts.push(`${summary.infos} ${summary.infos === 1 ? t('sugestão') : t('sugestões')}`);
   return parts.join(' · ');
 }

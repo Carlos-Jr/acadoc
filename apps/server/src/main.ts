@@ -8,9 +8,10 @@ import { migrate, openDatabase } from './db/index.js';
 import { failInterruptedCompileJobs } from './db/compile-jobs.js';
 import { pruneHistory } from './history/retention.js';
 import { HTML_CACHE, readWebVersion, registerWebStatic } from './web-static.js';
+import { t } from '@editmytex/shared';
 
 function notFoundJson(): Record<string, string> {
-  return { error: 'not_found', message: 'Recurso não encontrado.' };
+  return { error: 'not_found', message: t('Recurso não encontrado.') };
 }
 
 /** Handler que entrega o index.html do SPA fora das rotas /api. */

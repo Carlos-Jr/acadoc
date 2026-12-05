@@ -1,3 +1,4 @@
+import { t } from '@editmytex/shared';
 export interface TabItem {
   id: string;
   label: string;
@@ -13,7 +14,7 @@ export interface TabsProps {
   idPrefix?: string;
 }
 
-export function Tabs({ items, active, onChange, label = 'Seções', idPrefix = 'tab' }: TabsProps) {
+export function Tabs({ items, active, onChange, label = t('Seções'), idPrefix = 'tab' }: TabsProps) {
   return (
     <div className="tabs" role="tablist" aria-label={label}>
       {items.map((item) => {

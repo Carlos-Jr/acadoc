@@ -9,25 +9,26 @@
 import { useEffect, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { Dialog } from '../ui';
+import { t } from '@editmytex/shared';
 
 const TEXT_COLORS = [
-  { value: '#1b1b23', label: 'Preto' },
-  { value: '#6b6b7b', label: 'Cinza' },
-  { value: '#c0392b', label: 'Vermelho' },
-  { value: '#c97a1a', label: 'Laranja' },
-  { value: '#2f8f5b', label: 'Verde' },
-  { value: '#2f6fdb', label: 'Azul' },
-  { value: '#5b4bdb', label: 'Roxo' },
-  { value: '#b34b8e', label: 'Rosa' },
+  { value: '#1b1b23', label: t('Preto') },
+  { value: '#6b6b7b', label: t('Cinza') },
+  { value: '#c0392b', label: t('Vermelho') },
+  { value: '#c97a1a', label: t('Laranja') },
+  { value: '#2f8f5b', label: t('Verde') },
+  { value: '#2f6fdb', label: t('Azul') },
+  { value: '#5b4bdb', label: t('Roxo') },
+  { value: '#b34b8e', label: t('Rosa') },
 ];
 
 const HIGHLIGHT_COLORS = [
-  { value: '#fef08a', label: 'Amarelo' },
-  { value: '#bbf7d0', label: 'Verde' },
-  { value: '#bfdbfe', label: 'Azul' },
-  { value: '#fecdd3', label: 'Rosa' },
-  { value: '#e9d5ff', label: 'Lilás' },
-  { value: '#fed7aa', label: 'Laranja' },
+  { value: '#fef08a', label: t('Amarelo') },
+  { value: '#bbf7d0', label: t('Verde') },
+  { value: '#bfdbfe', label: t('Azul') },
+  { value: '#fecdd3', label: t('Rosa') },
+  { value: '#e9d5ff', label: t('Lilás') },
+  { value: '#fed7aa', label: t('Laranja') },
 ];
 
 export const TEXT_COLOR_EVENT = 'editmytex:open-text-color';
@@ -75,15 +76,15 @@ export function TextColorDialog() {
     <Dialog
       open={request !== null}
       onClose={close}
-      title={request?.mode === 'color' ? 'Cor do texto' : 'Realce'}
+      title={request?.mode === 'color' ? t('Cor do texto') : t('Realce')}
       size="sm"
       footer={
         <button type="button" className="btn btn--ghost btn--md" onClick={() => apply(null)}>
-          {request?.mode === 'color' ? 'Remover cor' : 'Remover realce'}
+          {request?.mode === 'color' ? t('Remover cor') : t('Remover realce')}
         </button>
       }
     >
-      <div className="color-palette" role="group" aria-label="Cores">
+      <div className="color-palette" role="group" aria-label={t('Cores')}>
         {colors.map((color) => (
           <button
             key={color.value}

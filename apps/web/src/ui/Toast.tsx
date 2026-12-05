@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { t } from '@editmytex/shared';
 
 export type ToastVariant = 'success' | 'error' | 'info';
 
@@ -48,7 +49,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: numbe
       <button
         type="button"
         className="toast__close"
-        aria-label="Fechar aviso"
+        aria-label={t('Fechar aviso')}
         onClick={() => onDismiss(item.id)}
       >
         <X size={16} />
@@ -90,6 +91,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
-  if (!context) throw new Error('useToast precisa estar dentro de ToastProvider.');
+  if (!context) throw new Error(t('useToast precisa estar dentro de ToastProvider.'));
   return context;
 }

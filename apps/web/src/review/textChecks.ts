@@ -8,6 +8,7 @@
  * protegidos não entram na checagem.
  */
 import type { Chapter, ChapterContent, DocNode, DocumentIssue } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 /** Sentinela no lugar de um nó que não deve ser lido como texto corrido. */
 const SENTINEL = '\u0000';
@@ -344,7 +345,7 @@ function checkSentenceStarts(text: string): FoundProblem[] {
     return {
       index,
       code: SENTENCE_START_CODE,
-      message: `A frase começa com letra minúscula: "${snippet(location)}".`,
+      message: t('A frase começa com letra minúscula: "{0}".', { 0: snippet(location) }),
     };
   });
 }
@@ -380,7 +381,7 @@ function checkMissingSpaces(text: string): FoundProblem[] {
     return {
       index,
       code: MISSING_SPACE_CODE,
-      message: `Falta espaço depois de "${text[index]}": "${snippet(location)}".`,
+      message: t('Falta espaço depois de "{0}": "{1}".', { 0: text[index], 1: snippet(location) }),
     };
   });
 }

@@ -11,11 +11,11 @@ import {
 import type { LoginRateLimiter } from '../auth/rate-limit.js';
 import type { Guards } from '../auth/guard.js';
 import {
-  SESSION_COOKIE,
   clearSessionCookie,
   createSession,
   destroyOtherSessions,
   destroySession,
+  sessionTokenFrom,
   setSessionCookie,
 } from '../auth/sessions.js';
 import { findUserById, findUserByUsername, toPublicUser, updateUser } from '../db/users.js';
@@ -23,6 +23,7 @@ import { HttpError, unauthorizedError, tooManyRequestsError } from '../http/erro
 import { changePasswordSchema, loginSchema } from '../http/schemas.js';
 import { parseInput } from '../http/validation.js';
 import { currentUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 export interface AuthRoutesDeps {
   db: DatabaseSync;
@@ -35,13 +36,13 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesDeps): 
   const { db, config, limiter, guards } = deps;
 
   app.post('/api/auth/login', async (request, reply) => {
-    const body = parseInput(loginSchema, request.body, 'Dados de login inválidos.');
+    const body = parseInput(loginSchema, request.body, t('Dados de login inválidos.'));
     const rateKey = `${body.username.toLowerCase()}|${request.ip}`;
 
     limiter.cleanup();
     if (limiter.isBlocked(rateKey)) {
       throw tooManyRequestsError(
-        'Muitas tentativas de login. Aguarde um minuto e tente novamente.',
+        t('Muitas tentativas de login. Aguarde um minuto e tente novamente.'),
       );
     }
 
@@ -52,7 +53,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesDeps): 
 
     if (!record || !valid) {
       limiter.recordFailure(rateKey);
-      throw new HttpError(401, 'invalid_credentials', 'Usuário ou senha incorretos.');
+      throw new HttpError(401, 'invalid_credentials', t('Usuário ou senha incorretos.'));
     }
 
     limiter.reset(rateKey);
@@ -62,7 +63,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesDeps): 
   });
 
   app.post('/api/auth/logout', async (request, reply) => {
-    const token = request.cookies[SESSION_COOKIE];
+    const token = sessionTokenFrom(request.cookies);
     if (token) destroySession(db, token);
     clearSessionCookie(reply);
     return reply.status(204).send();
@@ -80,7 +81,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesDeps): 
       const body = parseInput(
         changePasswordSchema,
         request.body,
-        'Dados de alteração de senha inválidos.',
+        t('Dados de alteração de senha inválidos.'),
       );
 
       const record = findUserById(db, user.id);
@@ -92,7 +93,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthRoutesDeps): 
         record.passwordSalt,
       );
       if (!valid) {
-        throw new HttpError(400, 'invalid_password', 'A senha atual está incorreta.');
+        throw new HttpError(400, 'invalid_password', t('A senha atual está incorreta.'));
       }
 
       const { hash, salt } = await hashPassword(body.newPassword);

@@ -21,6 +21,7 @@ import { useToast } from '../ui';
 import { useStyleReview } from '../writing';
 import { registerCommands } from '../commands/registry';
 import { createGotoCommands } from './commands/gotoCommands';
+import { t } from '@editmytex/shared';
 
 const OPEN_PANEL_EVENT = 'editmytex:open-panel';
 const TOGGLE_PANEL_EVENT = 'editmytex:toggle-panel';
@@ -104,11 +105,11 @@ export function EditorCommandBridge({ projectId, chapters, onGeneratePdf }: Edit
       .duplicate(projectId)
       .then(({ project }) => {
         void client.invalidateQueries({ queryKey: queryKeys.projects });
-        toast.push('Projeto duplicado.');
+        toast.push(t('Projeto duplicado.'));
         navigate(`/projeto/${project.id}`);
       })
       .catch((error: unknown) =>
-        toast.push(errorMessage(error, 'Não foi possível duplicar o projeto.'), 'error'),
+        toast.push(errorMessage(error, t('Não foi possível duplicar o projeto.')), 'error'),
       );
   }, [client, navigate, projectId, toast]);
 

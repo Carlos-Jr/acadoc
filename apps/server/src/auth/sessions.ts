@@ -13,6 +13,13 @@ import {
 } from '../db/sessions.js';
 
 export const SESSION_COOKIE = 'editmytex_session';
+/** Cookie usado antes da troca do nome do projeto; continua aceito. */
+export const LEGACY_SESSION_COOKIE = 'acadoc_session';
+
+/** Token da sessão no pedido, no cookie atual ou no anterior. */
+export function sessionTokenFrom(cookies: Record<string, string | undefined>): string | undefined {
+  return cookies[SESSION_COOKIE] || cookies[LEGACY_SESSION_COOKIE] || undefined;
+}
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface CreatedSession {
@@ -76,4 +83,5 @@ export function setSessionCookie(
 
 export function clearSessionCookie(reply: FastifyReply): void {
   reply.clearCookie(SESSION_COOKIE, { path: '/' });
+  reply.clearCookie(LEGACY_SESSION_COOKIE, { path: '/' });
 }

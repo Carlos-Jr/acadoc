@@ -1,12 +1,12 @@
 import type { DocumentLanguage, TemplateId } from '@editmytex/shared';
-import { LANGUAGE_LABELS, TEMPLATE_LABELS } from '@editmytex/shared';
+import { t, LANGUAGE_LABELS, TEMPLATE_LABELS } from '@editmytex/shared';
 import { Select } from '../../ui';
 
 const TEMPLATE_DESCRIPTIONS: Record<TemplateId, string> = {
-  artigo: 'Texto científico enxuto, sem capa, folha de rosto ou sumário por padrão.',
-  tcc: 'Trabalho de conclusão de curso com os elementos pré-textuais da ABNT.',
-  dissertacao: 'Dissertação de mestrado, com capa, folha de rosto e sumário.',
-  tese: 'Tese de doutorado, com capa, folha de rosto e sumário.',
+  artigo: t('Texto científico enxuto, sem capa, folha de rosto ou sumário por padrão.'),
+  tcc: t('Trabalho de conclusão de curso com os elementos pré-textuais da ABNT.'),
+  dissertacao: t('Dissertação de mestrado, com capa, folha de rosto e sumário.'),
+  tese: t('Tese de doutorado, com capa, folha de rosto e sumário.'),
 };
 
 export interface ModelPanelProps {
@@ -25,7 +25,7 @@ export function ModelPanel({
 }: ModelPanelProps) {
   return (
     <div className="settings-stack">
-      <div className="template-grid" role="radiogroup" aria-label="Modelo do documento">
+      <div className="template-grid" role="radiogroup" aria-label={t('Modelo do documento')}>
         {(Object.keys(TEMPLATE_LABELS) as TemplateId[]).map((id) => {
           const selected = template === id;
           return (
@@ -47,8 +47,8 @@ export function ModelPanel({
       </div>
 
       <Select
-        label="Idioma do documento"
-        hint="Muda o texto gerado no PDF: títulos de seções (Sumário, Referências), rótulos de figuras e tabelas e o idioma do resumo principal. A interface do editMytex continua em português."
+        label={t('Idioma do documento')}
+        hint={t('Muda o texto gerado no PDF: títulos de seções (Sumário, Referências), rótulos de figuras e tabelas e o idioma do resumo principal. Não muda o idioma da interface do editMytex.')}
         value={language}
         options={(Object.keys(LANGUAGE_LABELS) as DocumentLanguage[]).map((id) => ({
           value: id,

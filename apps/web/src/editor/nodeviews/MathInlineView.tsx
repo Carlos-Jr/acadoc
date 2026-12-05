@@ -3,6 +3,7 @@ import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewWrapper } from '@tiptap/react';
 import { EquationDialog, type EquationValue } from '../../dialogs/EquationDialog';
 import { Katex } from '../katex';
+import { t } from '@editmytex/shared';
 
 export function MathInlineView({ node, updateAttributes }: NodeViewProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -18,7 +19,7 @@ export function MathInlineView({ node, updateAttributes }: NodeViewProps) {
       <button
         type="button"
         className="math-inline__content"
-        aria-label="Editar equação no texto"
+        aria-label={t('Editar equação no texto')}
         onMouseDown={(event) => event.stopPropagation()}
         onClick={() => setDialogOpen(true)}
       >

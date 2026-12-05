@@ -5,7 +5,7 @@
  * aproximada para o usuário conferir os dados antes de salvar (Diálogo de DOI e
  * formulário manual). O texto é sempre em português.
  */
-import { decodeLatexText, type BibEntryInput } from '@editmytex/shared';
+import { t, decodeLatexText, type BibEntryInput } from '@editmytex/shared';
 import type { BibEntryType, CitationStyle } from '@editmytex/shared';
 
 interface Author {
@@ -131,7 +131,7 @@ function abntReference(type: BibEntryType, fields: Record<string, string>): stri
     const place = field(fields, 'address');
     const publisher = field(fields, 'publisher');
     const parts = [
-      container ? `In: ${container.toLocaleUpperCase('pt-BR')}` : '',
+      container ? t('In: {0}', { 0: container.toLocaleUpperCase('pt-BR') }) : '',
       place,
       publisher,
       y,
@@ -141,7 +141,7 @@ function abntReference(type: BibEntryType, fields: Record<string, string>): stri
   }
 
   if (type === 'mastersthesis' || type === 'phdthesis') {
-    const kind = type === 'mastersthesis' ? 'Dissertação (Mestrado)' : 'Tese (Doutorado)';
+    const kind = type === 'mastersthesis' ? t('Dissertação (Mestrado)') : t('Tese (Doutorado)');
     const school = field(fields, 'school') || field(fields, 'institution');
     const place = field(fields, 'address');
     return `${suffix} ${y}. ${kind} – ${school}${place ? `, ${place}` : ''}, ${y}.`.trim();
@@ -153,8 +153,8 @@ function abntReference(type: BibEntryType, fields: Record<string, string>): stri
     return [
       suffix,
       y ? `${y}.` : '',
-      url ? `Disponível em: ${url}.` : '',
-      accessed ? `Acesso em: ${accessed}.` : '',
+      url ? t('Disponível em: {url}.', { url }) : '',
+      accessed ? t('Acesso em: {accessed}.', { accessed }) : '',
     ]
       .filter(Boolean)
       .join(' ')
@@ -190,12 +190,12 @@ function apaReference(type: BibEntryType, fields: Record<string, string>): strin
 
   if (type === 'inproceedings' || type === 'incollection' || type === 'inbook') {
     const container = field(fields, 'booktitle');
-    return `${authors} (${y}). ${title}. In: ${container}${p ? ` (pp. ${p})` : ''}.${doi(fields) ? ` ${doi(fields)}` : ''}`.trim();
+    return t('{authors} ({y}). {title}. In: {container}{0}.{1}', { authors, y, title, container, 0: p ? t(' (pp. {p})', { p }) : '', 1: doi(fields) ? ` ${doi(fields)}` : '' }).trim();
   }
 
   if (type === 'mastersthesis' || type === 'phdthesis') {
     const school = field(fields, 'school') || field(fields, 'institution');
-    return `${authors} (${y}). ${title} [${type === 'mastersthesis' ? 'Dissertação' : 'Tese'}, ${school}].`.trim();
+    return `${authors} (${y}). ${title} [${type === 'mastersthesis' ? t('Dissertação') : t('Tese')}, ${school}].`.trim();
   }
 
   if (type === 'online') {
@@ -226,15 +226,15 @@ function ieeeReference(type: BibEntryType, fields: Record<string, string>): stri
   }
 
   if (type === 'inproceedings' || type === 'incollection' || type === 'inbook') {
-    return `${authors}, "${title}," in ${field(fields, 'booktitle')}${p ? `, pp. ${p}` : ''}, ${y}.`.trim();
+    return t('{authors}, "{title}," in {0}{1}, {y}.', { authors, title, 0: field(fields, 'booktitle'), 1: p ? t(', pp. {p}', { p }) : '', y }).trim();
   }
 
   if (type === 'mastersthesis' || type === 'phdthesis') {
-    return `${authors}, "${title}," ${type === 'mastersthesis' ? 'M.Sc. dissertation' : 'Ph.D. dissertation'}, ${field(fields, 'school') || field(fields, 'institution')}, ${y}.`.trim();
+    return `${authors}, "${title}," ${type === 'mastersthesis' ? t('M.Sc. dissertation') : t('Ph.D. dissertation')}, ${field(fields, 'school') || field(fields, 'institution')}, ${y}.`.trim();
   }
 
   if (type === 'online') {
-    return `${authors}, "${title}," ${y}. [Online]. Available: ${field(fields, 'url')}`.trim();
+    return t('{authors}, "{title}," {y}. [Online]. Available: {0}', { authors, title, y, 0: field(fields, 'url') }).trim();
   }
 
   return `${authors}, ${title}. ${field(fields, 'address') ? `${field(fields, 'address')}: ` : ''}${field(fields, 'publisher')}, ${y}.`.trim();

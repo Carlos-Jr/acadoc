@@ -8,6 +8,7 @@ import {
   useAppVersion,
 } from './appVersion';
 import { LoadingScreen } from './LoadingScreen';
+import { t } from '@editmytex/shared';
 
 /** Contagem antes de recarregar quando há um editor aberto. */
 export const EDITOR_COUNTDOWN_S = 10;
@@ -127,24 +128,24 @@ export function UpdateGate({ reload = () => window.location.reload() }: { reload
   if (phase === 'reloading') {
     return (
       <div className="update-overlay">
-        <LoadingScreen label="Atualizando o editMytex…" />
+        <LoadingScreen label={t('Atualizando o editMytex…')} />
       </div>
     );
   }
 
   const message =
     phase === 'countdown'
-      ? `Nova versão do editMytex. Atualizando em ${seconds} s…`
+      ? t('Nova versão do editMytex. Atualizando em {seconds} s…', { seconds })
       : phase === 'waiting'
-        ? 'Nova versão do editMytex. Salvando antes de atualizar…'
-        : 'Há uma nova versão do editMytex.';
+        ? t('Nova versão do editMytex. Salvando antes de atualizar…')
+        : t('Há uma nova versão do editMytex.');
 
   return (
     <div className="update-banner" role="status" aria-live="polite">
       <RefreshCw size={16} aria-hidden="true" />
       <span>{message}</span>
       <Button size="sm" variant={phase === 'blocked' ? 'primary' : 'outline'} onClick={updateNow}>
-        Atualizar agora
+        {t('Atualizar agora')}
       </Button>
     </div>
   );

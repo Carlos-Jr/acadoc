@@ -10,6 +10,7 @@ import { Check, ClipboardCopy, GitCompare, History, RotateCcw, X } from 'lucide-
 import type { ChapterContent } from '@editmytex/shared';
 import { Button } from '../../ui';
 import { chapterPlainText, type StoredConflict } from '../conflict';
+import { t } from '@editmytex/shared';
 
 export interface ConflictNoticeProps {
   conflict: StoredConflict;
@@ -47,23 +48,23 @@ export function ConflictNotice({
   };
 
   return (
-    <section className="conflict-notice" role="alert" aria-label="Conflito de versão">
+    <section className="conflict-notice" role="alert" aria-label={t('Conflito de versão')}>
       <div className="conflict-notice__head">
         <span className="conflict-notice__icon" aria-hidden="true">
           <History size={16} />
         </span>
         <div className="conflict-notice__text">
-          <p className="conflict-notice__title">Este capítulo foi alterado em outro lugar</p>
+          <p className="conflict-notice__title">{t('Este capítulo foi alterado em outro lugar')}</p>
           <p className="conflict-notice__message">
             {serverContent
-              ? 'Carregamos a versão mais recente do servidor. Sua versão local não foi salva e está guardada abaixo — copie ou reaplique antes de fechar.'
-              : 'Não foi possível carregar a versão do servidor agora. Sua versão local está guardada abaixo e continua no editor — copie antes de fechar.'}
+              ? t('Carregamos a versão mais recente do servidor. Sua versão local não foi salva e está guardada abaixo — copie ou reaplique antes de fechar.')
+              : t('Não foi possível carregar a versão do servidor agora. Sua versão local está guardada abaixo e continua no editor — copie antes de fechar.')}
           </p>
         </div>
         <button
           type="button"
           className="conflict-notice__close"
-          aria-label="Fechar aviso de conflito"
+          aria-label={t('Fechar aviso de conflito')}
           onClick={onDiscard}
         >
           <X size={15} aria-hidden="true" />
@@ -79,7 +80,7 @@ export function ConflictNotice({
           }
           onClick={() => void copy()}
         >
-          {copied ? 'Copiado' : 'Copiar minha versão'}
+          {copied ? t('Copiado') : t('Copiar minha versão')}
         </Button>
         <Button
           variant="ghost"
@@ -88,7 +89,7 @@ export function ConflictNotice({
           aria-expanded={comparing}
           onClick={() => setComparing((value) => !value)}
         >
-          Comparar versões
+          {t('Comparar versões')}
         </Button>
         <Button
           variant="outline"
@@ -96,20 +97,20 @@ export function ConflictNotice({
           iconLeft={<RotateCcw size={14} aria-hidden="true" />}
           onClick={onUseLocal}
         >
-          Usar minha versão
+          {t('Usar minha versão')}
         </Button>
       </div>
 
       {comparing ? (
-        <div className="conflict-compare" aria-label="Comparação de versões">
+        <div className="conflict-compare" aria-label={t('Comparação de versões')}>
           <div className="conflict-compare__side">
-            <h3 className="conflict-compare__title">Minha versão (não salva)</h3>
-            <pre className="conflict-compare__text">{localText || '(sem texto)'}</pre>
+            <h3 className="conflict-compare__title">{t('Minha versão (não salva)')}</h3>
+            <pre className="conflict-compare__text">{localText || t('(sem texto)')}</pre>
           </div>
           <div className="conflict-compare__side">
-            <h3 className="conflict-compare__title">Versão do servidor</h3>
+            <h3 className="conflict-compare__title">{t('Versão do servidor')}</h3>
             <pre className="conflict-compare__text">
-              {serverContent ? serverText || '(sem texto)' : '(versão do servidor não disponível)'}
+              {serverContent ? serverText || t('(sem texto)') : t('(versão do servidor não disponível)')}
             </pre>
           </div>
         </div>

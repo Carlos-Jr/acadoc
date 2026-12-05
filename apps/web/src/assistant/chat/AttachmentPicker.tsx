@@ -8,6 +8,7 @@
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import {
+  t,
   chapterSections,
   type AssistantAttachmentScope,
   type ChapterContent,
@@ -46,9 +47,9 @@ export function attachmentValue(scope: AssistantAttachmentScope | null): string 
 }
 
 const KIND_LABEL: Record<ChapterSummary['kind'], string> = {
-  chapter: 'Capítulo',
-  appendix: 'Apêndice',
-  annex: 'Anexo',
+  chapter: t('Capítulo'),
+  appendix: t('Apêndice'),
+  annex: t('Anexo'),
 };
 
 /** Um grupo por capítulo: o capítulo inteiro e cada seção, recuada pelo nível. */
@@ -61,7 +62,7 @@ export function buildAttachmentGroups(
       {
         value: `chapter:${chapter.id}`,
         // Com o seletor fechado, o rótulo precisa dizer qual capítulo é.
-        label: `${chapter.title} (${(KIND_LABEL[chapter.kind] ?? 'Capítulo').toLowerCase()} inteiro)`,
+        label: t('{title} ({0} inteiro)', { title: chapter.title, 0: (KIND_LABEL[chapter.kind] ?? t('Capítulo')).toLowerCase() }),
         scope: { kind: 'chapter', chapterId: chapter.id },
       },
     ];
@@ -69,7 +70,7 @@ export function buildAttachmentGroups(
       const indent = '  '.repeat(Math.max(0, section.level - 1));
       options.push({
         value: `section:${chapter.id}:${section.index}`,
-        label: `${indent}${section.title || '(título vazio)'}`,
+        label: `${indent}${section.title || t('(título vazio)')}`,
         scope: {
           kind: 'section',
           chapterId: chapter.id,
@@ -129,21 +130,21 @@ export function AttachmentPicker({ projectId }: { projectId: string }) {
   const missing = value !== '' && !byValue.has(value) && attach?.kind === 'section';
 
   return (
-    <div className="assistant-chat__attach" role="group" aria-label="Enviar junto com a mensagem">
+    <div className="assistant-chat__attach" role="group" aria-label={t('Enviar junto com a mensagem')}>
       <label className="assistant-chat__attach-scope">
         <Paperclip size={13} aria-hidden="true" />
-        <span>Enviar junto</span>
+        <span>{t('Enviar junto')}</span>
         <select
           value={value}
           onChange={(event) =>
             setChatAttachment(projectId, byValue.get(event.target.value) ?? null)
           }
-          title="Texto do documento enviado ao Assistente junto com cada mensagem. Quanto menor, mais focada a resposta e menor o uso da cota."
+          title={t('Texto do documento enviado ao Assistente junto com cada mensagem. Quanto menor, mais focada a resposta e menor o uso da cota.')}
         >
-          <option value="">Só a conversa e a seleção</option>
-          <option value="document">Documento inteiro</option>
+          <option value="">{t('Só a conversa e a seleção')}</option>
+          <option value="document">{t('Documento inteiro')}</option>
           {missing && attach?.kind === 'section' ? (
-            <option value={value}>{attach.title} (seção não encontrada)</option>
+            <option value={value}>{attach.title} {t('(seção não encontrada)')}</option>
           ) : null}
           {groups.map((group) => (
             <optgroup key={group.label + group.options[0]?.value} label={group.label}>
@@ -162,7 +163,7 @@ export function AttachmentPicker({ projectId }: { projectId: string }) {
           checked={attachCompileError}
           onChange={(event) => setChatAttachCompileError(projectId, event.target.checked)}
         />
-        Último erro do PDF
+        {t('Último erro do PDF')}
       </label>
     </div>
   );

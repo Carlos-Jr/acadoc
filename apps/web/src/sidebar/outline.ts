@@ -6,6 +6,7 @@
  * Anexo A). As subseções herdam o prefixo (3, 3.1, 3.1.1).
  */
 import type { ChapterContent, ChapterKind, ChapterSummary, DocNode } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 export interface ChapterNumbering {
   /** Prefixo curto: "3", "A"… (vazio quando o capítulo não entra no PDF). */
@@ -50,7 +51,7 @@ export function computeChapterNumbers(
       result.set(chapter.id, {
         prefix: String(chapterCount),
         kind: chapter.kind,
-        label: `Capítulo ${chapterCount}`,
+        label: t('Capítulo {chapterCount}', { chapterCount }),
       });
       continue;
     }
@@ -61,14 +62,14 @@ export function computeChapterNumbers(
       result.set(chapter.id, {
         prefix: value,
         kind: chapter.kind,
-        label: `Apêndice ${value}`,
+        label: t('Apêndice {value}', { value }),
       });
       continue;
     }
 
     const value = letter(annexCount);
     annexCount += 1;
-    result.set(chapter.id, { prefix: value, kind: chapter.kind, label: `Anexo ${value}` });
+    result.set(chapter.id, { prefix: value, kind: chapter.kind, label: t('Anexo {value}', { value }) });
   }
 
   return result;

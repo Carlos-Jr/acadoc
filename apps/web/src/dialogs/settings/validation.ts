@@ -7,7 +7,7 @@
  * aqui são puras para poderem ser testadas e reaproveitadas por outros
  * diálogos (aviso da geração do PDF, verificação do documento).
  */
-import { DOCUMENT_TERMS } from '@editmytex/shared';
+import { t, DOCUMENT_TERMS } from '@editmytex/shared';
 import type {
   AcademicInfo,
   DocumentLanguage,
@@ -74,7 +74,7 @@ export function primaryKeywords(info: AcademicInfo, language: DocumentLanguage):
 function titleField(): RequiredField {
   return {
     key: 'title',
-    label: 'Título do trabalho',
+    label: t('Título do trabalho'),
     tab: 'informacoes',
     filled: (settings) => settings.info.title.trim().length > 0,
   };
@@ -83,7 +83,7 @@ function titleField(): RequiredField {
 function authorField(): RequiredField {
   return {
     key: 'author',
-    label: 'Autor',
+    label: t('Autor'),
     tab: 'informacoes',
     filled: (settings) => hasAuthor(settings.info),
   };
@@ -92,7 +92,7 @@ function authorField(): RequiredField {
 function institutionField(): RequiredField {
   return {
     key: 'institution',
-    label: 'Instituição',
+    label: t('Instituição'),
     tab: 'informacoes',
     filled: (settings) => settings.info.institution.trim().length > 0,
   };
@@ -110,7 +110,7 @@ function programField(label: string): RequiredField {
 function cityField(): RequiredField {
   return {
     key: 'city',
-    label: 'Cidade',
+    label: t('Cidade'),
     tab: 'informacoes',
     filled: (settings) => settings.info.city.trim().length > 0,
   };
@@ -119,7 +119,7 @@ function cityField(): RequiredField {
 function yearField(): RequiredField {
   return {
     key: 'year',
-    label: 'Ano',
+    label: t('Ano'),
     tab: 'informacoes',
     filled: (settings) => settings.info.year.trim().length > 0,
   };
@@ -128,7 +128,7 @@ function yearField(): RequiredField {
 function advisorField(): RequiredField {
   return {
     key: 'advisor',
-    label: 'Orientador',
+    label: t('Orientador'),
     tab: 'informacoes',
     filled: (settings) => settings.info.advisor.trim().length > 0,
   };
@@ -171,7 +171,7 @@ export function requiredFieldsFor(
       return [
         authorField(),
         institutionField(),
-        programField('Curso'),
+        programField(t('Curso')),
         cityField(),
         advisorField(),
       ];
@@ -180,7 +180,7 @@ export function requiredFieldsFor(
       return [
         authorField(),
         institutionField(),
-        programField('Área de concentração'),
+        programField(t('Área de concentração')),
         cityField(),
         yearField(),
         advisorField(),
@@ -199,7 +199,7 @@ export function conditionalRequiredFields(settings: DocumentSettings): RequiredF
   ) {
     extras.push({
       key: 'epigraphAuthor',
-      label: 'Autor da epígrafe',
+      label: t('Autor da epígrafe'),
       tab: 'pretextuais',
       filled: (current) => current.pretextual.epigraphAuthor.trim().length > 0,
     });
@@ -237,7 +237,7 @@ export function pendingLabel(count: number): string {
 /** Texto da pendência de uma aba, ex.: "Faltam: Autor, Instituição". */
 export function missingFieldsMessage(fields: RequiredField[]): string {
   const labels = fields.map((field) => field.label);
-  return `Preencha: ${labels.join(', ')}.`;
+  return t('Preencha: {0}.', { 0: labels.join(', ') });
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -265,12 +265,12 @@ export function rangeState(count: number, min: number, max: number): RangeState 
 
 /** "120 de 250 palavras" não basta: mostra a faixa junto. */
 export function abstractCounterText(count: number, limits: AbstractLimits): string {
-  return `${count} ${count === 1 ? 'palavra' : 'palavras'} · recomendado: ${limits.min} a ${limits.max}`;
+  return t('{count} {0} · recomendado: {min} a {max}', { count, 0: count === 1 ? t('palavra') : t('palavras'), min: limits.min, max: limits.max });
 }
 
 /** "2 de 3 a 5 palavras-chave" → texto com a faixa recomendada. */
 export function keywordsCounterText(count: number, limits: AbstractLimits): string {
-  return `${count} de ${limits.keywordsMin} a ${limits.keywordsMax} palavras-chave`;
+  return t('{count} de {keywordsMin} a {keywordsMax} palavras-chave', { count, keywordsMin: limits.keywordsMin, keywordsMax: limits.keywordsMax });
 }
 
 /** Rótulo do resumo principal e do secundário conforme o idioma do documento. */
@@ -279,7 +279,7 @@ export function abstractLabels(language: DocumentLanguage): { primary: string; s
   if (language === 'en') {
     return {
       primary: `${terms.abstract} (principal)`,
-      secondary: 'Resumo em português (opcional)',
+      secondary: t('Resumo em português (opcional)'),
     };
   }
   return {
@@ -294,7 +294,7 @@ export function keywordLabels(language: DocumentLanguage): { primary: string; se
   if (language === 'en') {
     return {
       primary: `${terms.keywords} (principal)`,
-      secondary: 'Palavras-chave em português (opcional)',
+      secondary: t('Palavras-chave em português (opcional)'),
     };
   }
   return {

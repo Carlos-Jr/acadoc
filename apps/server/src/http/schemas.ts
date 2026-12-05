@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  t,
   CODE_THEMES,
   type ChangePasswordRequest,
   type CreateProjectRequest,
@@ -31,21 +32,21 @@ export const BIB_ENTRY_TYPES = [
 const usernameSchema = z
   .string()
   .trim()
-  .min(1, 'Informe o nome de usuário.')
-  .max(64, 'O nome de usuário deve ter no máximo 64 caracteres.');
+  .min(1, t('Informe o nome de usuário.'))
+  .max(64, t('O nome de usuário deve ter no máximo 64 caracteres.'));
 
 const passwordSchema = z
   .string()
-  .min(6, 'A senha deve ter pelo menos 6 caracteres.')
-  .max(200, 'A senha deve ter no máximo 200 caracteres.');
+  .min(6, t('A senha deve ter pelo menos 6 caracteres.'))
+  .max(200, t('A senha deve ter no máximo 200 caracteres.'));
 
 export const loginSchema = z.object({
-  username: z.string().trim().min(1, 'Informe o nome de usuário.'),
-  password: z.string().min(1, 'Informe a senha.'),
+  username: z.string().trim().min(1, t('Informe o nome de usuário.')),
+  password: z.string().min(1, t('Informe a senha.')),
 }) satisfies z.ZodType<LoginRequest>;
 
 export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'Informe a senha atual.'),
+  currentPassword: z.string().min(1, t('Informe a senha atual.')),
   newPassword: passwordSchema,
 }) satisfies z.ZodType<ChangePasswordRequest>;
 
@@ -54,8 +55,8 @@ export const createUserSchema = z.object({
   displayName: z
     .string()
     .trim()
-    .min(1, 'Informe o nome de exibição.')
-    .max(120, 'O nome de exibição deve ter no máximo 120 caracteres.'),
+    .min(1, t('Informe o nome de exibição.'))
+    .max(120, t('O nome de exibição deve ter no máximo 120 caracteres.')),
   password: passwordSchema,
   role: z.enum(['admin', 'user']),
 }) satisfies z.ZodType<CreateUserRequest>;
@@ -65,8 +66,8 @@ export const updateUserSchema = z
     displayName: z
       .string()
       .trim()
-      .min(1, 'Informe o nome de exibição.')
-      .max(120, 'O nome de exibição deve ter no máximo 120 caracteres.')
+      .min(1, t('Informe o nome de exibição.'))
+      .max(120, t('O nome de exibição deve ter no máximo 120 caracteres.'))
       .optional(),
     password: passwordSchema.optional(),
     role: z.enum(['admin', 'user']).optional(),
@@ -76,8 +77,8 @@ export const createProjectSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(1, 'Informe o título do projeto.')
-    .max(300, 'O título deve ter no máximo 300 caracteres.'),
+    .min(1, t('Informe o título do projeto.'))
+    .max(300, t('O título deve ter no máximo 300 caracteres.')),
   template: z.enum(TEMPLATE_IDS),
   language: z.enum(DOCUMENT_LANGUAGES).optional(),
 }) satisfies z.ZodType<CreateProjectRequest>;
@@ -88,8 +89,8 @@ export const updateProjectSchema = z
     title: z
       .string()
       .trim()
-      .min(1, 'Informe o título do projeto.')
-      .max(300, 'O título deve ter no máximo 300 caracteres.')
+      .min(1, t('Informe o título do projeto.'))
+      .max(300, t('O título deve ter no máximo 300 caracteres.'))
       .optional(),
   });
 
@@ -142,12 +143,12 @@ const pretextualSchema = z.object({
 });
 
 const footerPositionSchema = z.enum(['left', 'center', 'right'], {
-  message: 'Posição do rodapé inválida.',
+  message: t('Posição do rodapé inválida.'),
 });
 
 /** Item do rodapé: o interruptor e a posição podem vir separados no PUT. */
 const footerItemSchema = z.object({
-  enabled: z.boolean({ message: 'O interruptor do rodapé deve ser verdadeiro ou falso.' }).optional(),
+  enabled: z.boolean({ message: t('O interruptor do rodapé deve ser verdadeiro ou falso.') }).optional(),
   position: footerPositionSchema.optional(),
 });
 
@@ -159,7 +160,7 @@ export const footerSettingsSchema = z.object({
 
 /** Tema dos blocos de código: preto e branco, tons de cinza ou um dos coloridos. */
 const codeThemeSchema = z.enum(CODE_THEMES, {
-  message: 'Tema dos blocos de código inválido. Escolha preto e branco, tons de cinza ou um dos temas coloridos.',
+  message: t('Tema dos blocos de código inválido. Escolha preto e branco, tons de cinza ou um dos temas coloridos.'),
 });
 
 /**
@@ -185,15 +186,15 @@ export const documentSettingsSchema = z.object({
 
 /** O conteúdo do capítulo é validado apenas no nível superior: doc do TipTap. */
 export const chapterContentSchema = z
-  .object({ type: z.literal('doc', { message: 'O conteúdo do capítulo deve ser um documento.' }) })
+  .object({ type: z.literal('doc', { message: t('O conteúdo do capítulo deve ser um documento.') }) })
   .catchall(z.unknown());
 
 export const createChapterSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(1, 'Informe o título do capítulo.')
-    .max(300, 'O título deve ter no máximo 300 caracteres.'),
+    .min(1, t('Informe o título do capítulo.'))
+    .max(300, t('O título deve ter no máximo 300 caracteres.')),
   kind: z.enum(CHAPTER_KINDS).optional(),
 });
 
@@ -202,32 +203,32 @@ export const updateChapterSchema = z
     title: z
       .string()
       .trim()
-      .min(1, 'Informe o título do capítulo.')
-      .max(300, 'O título deve ter no máximo 300 caracteres.')
+      .min(1, t('Informe o título do capítulo.'))
+      .max(300, t('O título deve ter no máximo 300 caracteres.'))
       .optional(),
     content: chapterContentSchema.optional(),
     included: z.boolean().optional(),
     kind: z.enum(CHAPTER_KINDS).optional(),
     wordGoal: z
       .number()
-      .int('A meta deve ser um número inteiro de palavras.')
-      .min(0, 'A meta não pode ser negativa.')
-      .max(1_000_000, 'A meta deve ter no máximo 1.000.000 de palavras.')
+      .int(t('A meta deve ser um número inteiro de palavras.'))
+      .min(0, t('A meta não pode ser negativa.'))
+      .max(1_000_000, t('A meta deve ter no máximo 1.000.000 de palavras.'))
       .nullable()
       .optional(),
     notes: z
       .string()
-      .max(20_000, 'As notas devem ter no máximo 20.000 caracteres.')
+      .max(20_000, t('As notas devem ter no máximo 20.000 caracteres.'))
       .optional(),
     baseUpdatedAt: z
       .string()
       .trim()
-      .min(1, 'A versão de origem do capítulo é inválida.')
-      .max(64, 'A versão de origem do capítulo é inválida.')
+      .min(1, t('A versão de origem do capítulo é inválida.'))
+      .max(64, t('A versão de origem do capítulo é inválida.'))
       .optional(),
     baseContentHash: z
       .string()
-      .regex(/^[0-9a-f]{6,32}$/, 'A versão de origem do capítulo é inválida.')
+      .regex(/^[0-9a-f]{6,32}$/, t('A versão de origem do capítulo é inválida.'))
       .optional(),
   }) satisfies z.ZodType<UpdateChapterRequest>;
 
@@ -236,19 +237,19 @@ export const acronymInputSchema = z.object({
   key: z
     .string()
     .trim()
-    .min(1, 'Informe a sigla.')
-    .max(40, 'A sigla deve ter no máximo 40 caracteres.'),
+    .min(1, t('Informe a sigla.'))
+    .max(40, t('A sigla deve ter no máximo 40 caracteres.')),
   long: z
     .string()
     .trim()
-    .min(1, 'Informe a forma por extenso.')
-    .max(300, 'A forma por extenso deve ter no máximo 300 caracteres.'),
+    .min(1, t('Informe a forma por extenso.'))
+    .max(300, t('A forma por extenso deve ter no máximo 300 caracteres.')),
 });
 
 export const acronymUpdateSchema = acronymInputSchema.partial();
 
 export const addMemberSchema = z.object({
-  username: z.string().trim().min(1, 'Informe o nome de usuário.'),
+  username: z.string().trim().min(1, t('Informe o nome de usuário.')),
   role: z.enum(MEMBER_ROLES),
 });
 
@@ -258,35 +259,35 @@ export const updateMemberSchema = z.object({
 
 const anchorTextSchema = z
   .string()
-  .max(64, 'O trecho de contexto do comentário é muito longo.')
+  .max(64, t('O trecho de contexto do comentário é muito longo.'))
   .default('');
 
 export const textAnchorSchema = z.object({
   quote: z
     .string()
     .trim()
-    .min(1, 'Selecione o trecho que receberá o comentário.')
-    .max(5000, 'O trecho comentado é muito longo.'),
+    .min(1, t('Selecione o trecho que receberá o comentário.'))
+    .max(5000, t('O trecho comentado é muito longo.')),
   prefix: anchorTextSchema,
   suffix: anchorTextSchema,
 });
 
 export const createCommentSchema = z.object({
-  chapterId: z.string().min(1, 'Informe o capítulo do comentário.'),
+  chapterId: z.string().min(1, t('Informe o capítulo do comentário.')),
   anchor: textAnchorSchema,
   body: z
     .string()
     .trim()
-    .min(1, 'Escreva o comentário.')
-    .max(5000, 'O comentário deve ter no máximo 5.000 caracteres.'),
+    .min(1, t('Escreva o comentário.'))
+    .max(5000, t('O comentário deve ter no máximo 5.000 caracteres.')),
 });
 
 export const createReplySchema = z.object({
   body: z
     .string()
     .trim()
-    .min(1, 'Escreva a resposta.')
-    .max(5000, 'A resposta deve ter no máximo 5.000 caracteres.'),
+    .min(1, t('Escreva a resposta.'))
+    .max(5000, t('A resposta deve ter no máximo 5.000 caracteres.')),
 });
 
 export const updateCommentSchema = z
@@ -295,21 +296,21 @@ export const updateCommentSchema = z
     body: z
       .string()
       .trim()
-      .min(1, 'Escreva o comentário.')
-      .max(5000, 'O comentário deve ter no máximo 5.000 caracteres.')
+      .min(1, t('Escreva o comentário.'))
+      .max(5000, t('O comentário deve ter no máximo 5.000 caracteres.'))
       .optional(),
   })
   .refine(
     (value) => value.resolved !== undefined || value.body !== undefined,
-    'Informe o que deve ser alterado no comentário.',
+    t('Informe o que deve ser alterado no comentário.'),
   );
 
 export const writingGoalSchema = z.object({
   dailyGoal: z
     .number()
-    .int('A meta diária deve ser um número inteiro de palavras.')
-    .min(0, 'A meta diária não pode ser negativa.')
-    .max(1_000_000, 'A meta diária deve ter no máximo 1.000.000 de palavras.')
+    .int(t('A meta diária deve ser um número inteiro de palavras.'))
+    .min(0, t('A meta diária não pode ser negativa.'))
+    .max(1_000_000, t('A meta diária deve ter no máximo 1.000.000 de palavras.'))
     .nullable(),
 });
 
@@ -317,8 +318,8 @@ export const writingGoalSchema = z.object({
 export const chapterOrderSchema = z.object({
   ids: z
     .array(z.string().min(1))
-    .min(1, 'Informe a ordem dos capítulos.')
-    .refine((ids) => new Set(ids).size === ids.length, 'A ordem contém capítulos repetidos.'),
+    .min(1, t('Informe a ordem dos capítulos.'))
+    .refine((ids) => new Set(ids).size === ids.length, t('A ordem contém capítulos repetidos.')),
 });
 
 export const imageUpdateSchema = z
@@ -326,19 +327,19 @@ export const imageUpdateSchema = z
     defaultLabel: z
       .string()
       .trim()
-      .min(1, 'Informe o rótulo da figura.')
-      .max(200, 'O rótulo deve ter no máximo 200 caracteres.')
+      .min(1, t('Informe o rótulo da figura.'))
+      .max(200, t('O rótulo deve ter no máximo 200 caracteres.'))
       .optional(),
     defaultCaption: z
       .string()
       .trim()
-      .max(500, 'A legenda deve ter no máximo 500 caracteres.')
+      .max(500, t('A legenda deve ter no máximo 500 caracteres.'))
       .optional(),
     filename: z
       .string()
       .trim()
-      .min(1, 'Informe o nome do arquivo.')
-      .max(255, 'O nome do arquivo deve ter no máximo 255 caracteres.')
+      .min(1, t('Informe o nome do arquivo.'))
+      .max(255, t('O nome do arquivo deve ter no máximo 255 caracteres.'))
       .optional(),
   });
 
@@ -346,8 +347,8 @@ export const bibEntryInputSchema = z.object({
   key: z
     .string()
     .trim()
-    .min(1, 'Informe a chave de citação.')
-    .max(200, 'A chave deve ter no máximo 200 caracteres.'),
+    .min(1, t('Informe a chave de citação.'))
+    .max(200, t('A chave deve ter no máximo 200 caracteres.')),
   type: z.enum(BIB_ENTRY_TYPES),
   fields: z.record(z.string(), z.string()),
 });
@@ -357,13 +358,13 @@ export const bibEntryUpdateSchema = z
     key: z
       .string()
       .trim()
-      .min(1, 'Informe a chave de citação.')
-      .max(200, 'A chave deve ter no máximo 200 caracteres.')
+      .min(1, t('Informe a chave de citação.'))
+      .max(200, t('A chave deve ter no máximo 200 caracteres.'))
       .optional(),
     type: z.enum(BIB_ENTRY_TYPES).optional(),
     fields: z.record(z.string(), z.string()).optional(),
   });
 
 export const bibImportSchema = z.object({
-  bibtex: z.string().min(1, 'Cole o conteúdo BibTeX para importar.'),
+  bibtex: z.string().min(1, t('Cole o conteúdo BibTeX para importar.')),
 });

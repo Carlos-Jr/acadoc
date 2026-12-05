@@ -30,6 +30,7 @@ import {
   DEFAULT_REFERENCE_LIMIT,
   MAX_REFERENCE_LIMIT,
 } from './references.js';
+import { t } from '@editmytex/shared';
 
 export interface ServerToolContext {
   db: DatabaseSync;
@@ -87,59 +88,59 @@ const emptyArgsSchema = z.object({});
 
 const searchArgsSchema = z.object({
   consulta: z
-    .string({ message: 'Informe o que deve ser buscado (consulta).' })
+    .string({ message: t('Informe o que deve ser buscado (consulta).') })
     .trim()
-    .min(1, 'Informe o que deve ser buscado (consulta).')
-    .max(500, 'A consulta deve ter no máximo 500 caracteres.'),
+    .min(1, t('Informe o que deve ser buscado (consulta).'))
+    .max(500, t('A consulta deve ter no máximo 500 caracteres.')),
   limite: z
-    .number({ message: 'O limite deve ser um número entre 1 e 10.' })
-    .int('O limite deve ser um número inteiro entre 1 e 10.')
-    .min(1, 'O limite deve ser um número inteiro entre 1 e 10.')
-    .max(MAX_REFERENCE_LIMIT, 'O limite deve ser um número inteiro entre 1 e 10.')
+    .number({ message: t('O limite deve ser um número entre 1 e 10.') })
+    .int(t('O limite deve ser um número inteiro entre 1 e 10.'))
+    .min(1, t('O limite deve ser um número inteiro entre 1 e 10.'))
+    .max(MAX_REFERENCE_LIMIT, t('O limite deve ser um número inteiro entre 1 e 10.'))
     .optional(),
 });
 
 const listReferencesArgsSchema = z.object({
-  busca: z.string().trim().max(300, 'A busca deve ter no máximo 300 caracteres.').optional(),
+  busca: z.string().trim().max(300, t('A busca deve ter no máximo 300 caracteres.')).optional(),
 });
 
 const referenceDataSchema = z.object(
   {
-    key: z.string().trim().max(200, 'A chave deve ter no máximo 200 caracteres.').optional(),
+    key: z.string().trim().max(200, t('A chave deve ter no máximo 200 caracteres.')).optional(),
     type: z.enum(BIB_ENTRY_TYPES, {
-      message: 'Informe o tipo da referência (type): article, book, inproceedings…',
+      message: t('Informe o tipo da referência (type): article, book, inproceedings…'),
     }),
-    fields: z.record(z.string(), z.string({ message: 'Os campos devem ser textos.' }), {
-      message: 'Informe os campos da referência (fields).',
+    fields: z.record(z.string(), z.string({ message: t('Os campos devem ser textos.') }), {
+      message: t('Informe os campos da referência (fields).'),
     }),
   },
-  { message: 'Os dados da referência (dados) devem ser um objeto.' },
+  { message: t('Os dados da referência (dados) devem ser um objeto.') },
 );
 
 const addReferenceArgsSchema = z.object({
-  doi: z.string().trim().max(500, 'O DOI é longo demais.').optional(),
+  doi: z.string().trim().max(500, t('O DOI é longo demais.')).optional(),
   dados: referenceDataSchema.optional(),
 });
 
 const addAcronymArgsSchema = z.object({
   sigla: z
-    .string({ message: 'Informe a sigla (sigla).' })
+    .string({ message: t('Informe a sigla (sigla).') })
     .trim()
-    .min(1, 'Informe a sigla (sigla).')
-    .max(40, 'A sigla deve ter no máximo 40 caracteres.'),
+    .min(1, t('Informe a sigla (sigla).'))
+    .max(40, t('A sigla deve ter no máximo 40 caracteres.')),
   significado: z
-    .string({ message: 'Informe a forma por extenso (significado).' })
+    .string({ message: t('Informe a forma por extenso (significado).') })
     .trim()
-    .min(1, 'Informe a forma por extenso (significado).')
-    .max(300, 'A forma por extenso deve ter no máximo 300 caracteres.'),
+    .min(1, t('Informe a forma por extenso (significado).'))
+    .max(300, t('A forma por extenso deve ter no máximo 300 caracteres.')),
 });
 
 const readChapterArgsSchema = z.object({
   capituloId: z
-    .string({ message: 'Informe o identificador do capítulo (capituloId).' })
+    .string({ message: t('Informe o identificador do capítulo (capituloId).') })
     .trim()
-    .min(1, 'Informe o identificador do capítulo (capituloId).')
-    .max(200, 'O identificador do capítulo é inválido.'),
+    .min(1, t('Informe o identificador do capítulo (capituloId).'))
+    .max(200, t('O identificador do capítulo é inválido.')),
 });
 
 export interface ServerToolExecutorOptions {

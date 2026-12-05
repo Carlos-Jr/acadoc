@@ -12,6 +12,7 @@ import { Check, ClipboardCopy, Lock, MonitorSmartphone, X } from 'lucide-react';
 import { Button } from '../ui';
 import { presenceInitials } from './avatar';
 import { usePresenceStore } from './store';
+import { t } from '@editmytex/shared';
 
 export interface PresenceHolderBarProps {
   name: string;
@@ -31,11 +32,10 @@ export function PresenceHolderBar({ name, color }: PresenceHolderBarProps) {
           <MonitorSmartphone size={15} />
         </span>
         <p className="presence-bar__text">
-          <strong>Este capítulo está aberto em outra aba ou dispositivo seu.</strong> Você pode
-          ler; para escrever aqui, use “Editar aqui”.
+          <strong>{t('Este capítulo está aberto em outra aba ou dispositivo seu.')}</strong> {t('Você pode ler; para escrever aqui, use “Editar aqui”.')}
         </p>
         <Button variant="secondary" size="sm" onClick={() => takeOver?.()}>
-          Editar aqui
+          {t('Editar aqui')}
         </Button>
       </div>
     );
@@ -47,8 +47,7 @@ export function PresenceHolderBar({ name, color }: PresenceHolderBarProps) {
         {presenceInitials(name)}
       </span>
       <p className="presence-bar__text">
-        <strong>{name}</strong> está editando este capítulo. Você pode ler; a edição
-        libera quando essa pessoa sair.
+        <strong>{name}</strong> {t('está editando este capítulo. Você pode ler; a edição libera quando essa pessoa sair.')}
       </p>
     </div>
   );
@@ -81,14 +80,13 @@ export function PresenceLockedBar({
   copied = false,
 }: PresenceLockedBarProps) {
   return (
-    <div className="presence-bar presence-bar--locked" role="alert" aria-label="Edição bloqueada">
+    <div className="presence-bar presence-bar--locked" role="alert" aria-label={t('Edição bloqueada')}>
       <span className="presence-bar__icon" aria-hidden="true">
         <Lock size={15} />
       </span>
       <div className="presence-bar__text">
         <p>
-          <strong>{message}</strong> Suas alterações não foram salvas e continuam guardadas
-          neste navegador.
+          <strong>{message}</strong> {t('Suas alterações não foram salvas e continuam guardadas neste navegador.')}
         </p>
       </div>
       <Button
@@ -99,12 +97,12 @@ export function PresenceLockedBar({
         }
         onClick={onCopy}
       >
-        {copied ? 'Copiado' : 'Copiar minhas alterações'}
+        {copied ? t('Copiado') : t('Copiar minhas alterações')}
       </Button>
       <button
         type="button"
         className="presence-bar__close"
-        aria-label="Dispensar aviso de bloqueio"
+        aria-label={t('Dispensar aviso de bloqueio')}
         onClick={onDismiss}
       >
         <X size={15} aria-hidden="true" />

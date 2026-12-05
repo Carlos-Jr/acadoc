@@ -7,6 +7,7 @@
  */
 import type { ImageAsset } from '@editmytex/shared';
 import { ApiError } from './client';
+import { t } from '@editmytex/shared';
 
 const encode = encodeURIComponent;
 
@@ -29,7 +30,7 @@ export function uploadImageWithProgress(
 
     if (handlers.signal) {
       if (handlers.signal.aborted) {
-        reject(new ApiError(0, 'aborted', 'Envio cancelado.'));
+        reject(new ApiError(0, 'aborted', t('Envio cancelado.')));
         return;
       }
       handlers.signal.addEventListener('abort', () => request.abort(), { once: true });
@@ -53,7 +54,7 @@ export function uploadImageWithProgress(
         new ApiError(
           request.status,
           body?.error ?? 'upload_failed',
-          body?.message?.trim() || 'Não foi possível enviar a imagem.',
+          body?.message?.trim() || t('Não foi possível enviar a imagem.'),
         ),
       );
     });
@@ -63,13 +64,13 @@ export function uploadImageWithProgress(
         new ApiError(
           0,
           'network_error',
-          'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.',
+          t('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'),
         ),
       );
     });
 
     request.addEventListener('abort', () => {
-      reject(new ApiError(0, 'aborted', 'Envio cancelado.'));
+      reject(new ApiError(0, 'aborted', t('Envio cancelado.')));
     });
 
     const form = new FormData();

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantRequest, AssistantSuggestion } from '@editmytex/shared';
 import { streamAssistant } from './stream';
+import { t } from '@editmytex/shared';
 
 export type AssistantPhase = 'idle' | 'running' | 'stopped' | 'done' | 'error';
 
@@ -119,7 +120,7 @@ export function useAssistant(projectId: string): UseAssistantResult {
       await send({
         ...last,
         text,
-        instruction: `Refine a sugestão anterior: ${instruction.trim()}`,
+        instruction: t('Refine a sugestão anterior: {0}', { 0: instruction.trim() }),
       });
     },
     [send],

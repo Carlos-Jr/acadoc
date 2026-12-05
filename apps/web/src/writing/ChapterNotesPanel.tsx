@@ -3,6 +3,7 @@ import { NotebookPen } from 'lucide-react';
 import './writing.css';
 import { chaptersApi, errorMessage } from '../api/client';
 import { TextArea } from '../ui';
+import { t } from '@editmytex/shared';
 
 export interface ChapterNotesPanelProps {
   projectId: string;
@@ -49,7 +50,7 @@ export function ChapterNotesPanel({
       .catch((cause: unknown) => {
         if (!active) return;
         setState('error');
-        setError(errorMessage(cause, 'Não foi possível carregar as notas.'));
+        setError(errorMessage(cause, t('Não foi possível carregar as notas.')));
       });
 
     return () => {
@@ -82,7 +83,7 @@ export function ChapterNotesPanel({
     } catch (cause) {
       if (requestRef.current !== requestId) return;
       setState('error');
-      setError(errorMessage(cause, 'Não foi possível salvar as notas.'));
+      setError(errorMessage(cause, t('Não foi possível salvar as notas.')));
     }
   };
 
@@ -120,33 +121,33 @@ export function ChapterNotesPanel({
 
   const status =
     state === 'loading'
-      ? 'Carregando notas…'
+      ? t('Carregando notas…')
       : state === 'saving'
-        ? 'Salvando…'
+        ? t('Salvando…')
         : state === 'saved'
-          ? 'Notas salvas.'
+          ? t('Notas salvas.')
           : '';
 
   return (
     <section
       className="writing-panel chapter-notes"
-      aria-label="Painel de notas do capítulo"
+      aria-label={t('Painel de notas do capítulo')}
       data-chapter-id={chapterId}
     >
       <header className="writing-panel__header">
         <h2 className="writing-panel__title">
           <NotebookPen size={18} aria-hidden="true" />
-          Notas
+          {t('Notas')}
         </h2>
       </header>
 
       <TextArea
         className="chapter-notes__field"
-        label="Notas do capítulo"
-        hint="As notas não vão para o PDF."
+        label={t('Notas do capítulo')}
+        hint={t('As notas não vão para o PDF.')}
         rows={10}
         value={value}
-        placeholder="Anote referências, ideias e pendências deste capítulo…"
+        placeholder={t('Anote referências, ideias e pendências deste capítulo…')}
         disabled={state === 'loading'}
         onChange={handleChange}
         onBlur={flush}
@@ -154,7 +155,7 @@ export function ChapterNotesPanel({
 
       <div className="chapter-notes__footer">
         <span className="chapter-notes__counter">
-          {value.length} {value.length === 1 ? 'caractere' : 'caracteres'}
+          {value.length} {value.length === 1 ? t('caractere') : t('caracteres')}
         </span>
         <span
           className={[

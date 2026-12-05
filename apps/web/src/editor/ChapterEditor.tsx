@@ -53,6 +53,7 @@ import { useUploadImage } from '../api/hooks';
 import { errorMessage } from '../api/client';
 import { useToast } from '../ui';
 import './editor-extras.css';
+import { t } from '@editmytex/shared';
 
 export interface ChapterEditorHandle {
   getEditor: () => Editor | null;
@@ -203,7 +204,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
       editorProps: {
         attributes: {
           class: 'editmytex-editor',
-          'aria-label': 'Conteúdo do capítulo',
+          'aria-label': t('Conteúdo do capítulo'),
           spellcheck: 'true',
           lang: language,
         },
@@ -224,7 +225,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
 
     const handleUploadError = useCallback(
       (error: unknown) =>
-        toast.push(errorMessage(error, 'Não foi possível enviar a imagem.'), 'error'),
+        toast.push(errorMessage(error, t('Não foi possível enviar a imagem.')), 'error'),
       [toast],
     );
 
@@ -334,10 +335,10 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
         clearConflict(projectId, chapter.id);
         setConflict(null);
         schedule(local);
-        toast.push('Sua versão local foi reaplicada no editor.', 'success');
+        toast.push(t('Sua versão local foi reaplicada no editor.'), 'success');
       } catch (error) {
         toast.push(
-          errorMessage(error, 'Não foi possível recuperar sua versão local.'),
+          errorMessage(error, t('Não foi possível recuperar sua versão local.')),
           'error',
         );
       }
@@ -373,7 +374,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, ChapterEditorProps>
         window.setTimeout(() => setCopiedLocked(false), 1_800);
       } catch {
         toast.push(
-          'Não foi possível copiar automaticamente. Selecione o texto do editor e copie.',
+          t('Não foi possível copiar automaticamente. Selecione o texto do editor e copie.'),
           'error',
         );
       }

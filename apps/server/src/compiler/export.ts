@@ -1,6 +1,7 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  t,
   collectLabels,
   DOCUMENT_TERMS,
   docToMarkdown,
@@ -33,7 +34,7 @@ export async function exportDocx(input: CompileInput): Promise<ExportResult> {
   try {
     await mkdir(workDir, { recursive: true });
   } catch {
-    return { ok: false, message: 'Não foi possível preparar o diretório de exportação. Tente novamente.' };
+    return { ok: false, message: t('Não foi possível preparar o diretório de exportação. Tente novamente.') };
   }
 
   const prepared = await prepareImages(input.images, workDir);
@@ -102,16 +103,16 @@ export async function exportDocx(input: CompileInput): Promise<ExportResult> {
 
   if (!outcome.ok) {
     if (outcome.spawnFailed) {
-      return { ok: false, message: 'O Pandoc não foi encontrado. Verifique a instalação do Pandoc.' };
+      return { ok: false, message: t('O Pandoc não foi encontrado. Verifique a instalação do Pandoc.') };
     }
     if (outcome.timedOut) {
-      return { ok: false, message: 'A exportação demorou demais e foi interrompida. Tente novamente.' };
+      return { ok: false, message: t('A exportação demorou demais e foi interrompida. Tente novamente.') };
     }
-    return { ok: false, message: 'Não foi possível gerar o arquivo .docx. Tente novamente.' };
+    return { ok: false, message: t('Não foi possível gerar o arquivo .docx. Tente novamente.') };
   }
 
   if (!(await exists(docxPath))) {
-    return { ok: false, message: 'O arquivo .docx não foi gerado. Tente novamente.' };
+    return { ok: false, message: t('O arquivo .docx não foi gerado. Tente novamente.') };
   }
 
   return { ok: true, filePath: docxPath, filename: fileName };
@@ -133,7 +134,7 @@ export async function exportMarkdown(input: CompileInput): Promise<ExportResult>
   try {
     await mkdir(workDir, { recursive: true });
   } catch {
-    return { ok: false, message: 'Não foi possível preparar o diretório de exportação. Tente novamente.' };
+    return { ok: false, message: t('Não foi possível preparar o diretório de exportação. Tente novamente.') };
   }
 
   const prepared = await prepareImages(input.images, workDir);
@@ -200,16 +201,16 @@ export async function exportMarkdown(input: CompileInput): Promise<ExportResult>
 
   if (!outcome.ok) {
     if (outcome.spawnFailed) {
-      return { ok: false, message: 'O Pandoc não foi encontrado. Verifique a instalação do Pandoc.' };
+      return { ok: false, message: t('O Pandoc não foi encontrado. Verifique a instalação do Pandoc.') };
     }
     if (outcome.timedOut) {
-      return { ok: false, message: 'A exportação demorou demais e foi interrompida. Tente novamente.' };
+      return { ok: false, message: t('A exportação demorou demais e foi interrompida. Tente novamente.') };
     }
-    return { ok: false, message: 'Não foi possível gerar o arquivo .md. Tente novamente.' };
+    return { ok: false, message: t('Não foi possível gerar o arquivo .md. Tente novamente.') };
   }
 
   if (!(await exists(markdownPath))) {
-    return { ok: false, message: 'O arquivo .md não foi gerado. Tente novamente.' };
+    return { ok: false, message: t('O arquivo .md não foi gerado. Tente novamente.') };
   }
 
   // O citeproc deixa marcações do Pandoc na lista de referências.
@@ -251,7 +252,7 @@ export async function exportZip(input: CompileInput): Promise<ExportResult> {
   try {
     await mkdir(workDir, { recursive: true });
   } catch {
-    return { ok: false, message: 'Não foi possível preparar o diretório de exportação. Tente novamente.' };
+    return { ok: false, message: t('Não foi possível preparar o diretório de exportação. Tente novamente.') };
   }
 
   const prepared = await prepareImages(input.images, workDir);
@@ -299,7 +300,7 @@ export async function exportZip(input: CompileInput): Promise<ExportResult> {
     } catch {
       return {
         ok: false,
-        message: `Não foi possível incluir a imagem "${image.filename}" no arquivo .zip.`,
+        message: t('Não foi possível incluir a imagem "{filename}" no arquivo .zip.', { filename: image.filename }),
       };
     }
   }

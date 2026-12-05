@@ -3,6 +3,7 @@ import { AlignCenter, ArrowLeft } from 'lucide-react';
 import { useProjectData } from '../editor/projectStore';
 import { countDocumentWords } from './wordCount';
 import { useUiStore } from './uiStore';
+import { intlLocale, t } from '@editmytex/shared';
 
 export interface FocusBarProps {
   /** Capítulo aberto (para ler o conteúdo vivo enquanto o usuário digita). */
@@ -12,7 +13,7 @@ export interface FocusBarProps {
   onExit: () => void;
 }
 
-const numberFormatter = new Intl.NumberFormat('pt-BR');
+const numberFormatter = new Intl.NumberFormat(intlLocale());
 
 /**
  * Elementos fixos do modo foco: sair, centralizar a linha atual e contador de
@@ -59,19 +60,19 @@ export function FocusBar({ chapterId, words, onExit }: FocusBarProps) {
         <button
           type="button"
           className={`focus-bar__exit${dimmed}`}
-          aria-label="Sair do modo foco"
-          title="Sair do modo foco (Esc)"
+          aria-label={t('Sair do modo foco')}
+          title={t('Sair do modo foco (Esc)')}
           tabIndex={focusMode ? 0 : -1}
           onClick={onExit}
         >
           <ArrowLeft size={16} aria-hidden="true" />
-          Sair do modo foco
+          {t('Sair do modo foco')}
         </button>
         <button
           type="button"
           className={`focus-bar__toggle${dimmed}`}
-          aria-label="Manter a linha atual no centro"
-          title="Manter a linha atual no centro"
+          aria-label={t('Manter a linha atual no centro')}
+          title={t('Manter a linha atual no centro')}
           aria-pressed={typewriter}
           tabIndex={focusMode ? 0 : -1}
           onClick={() => setTypewriter(!typewriter)}
@@ -81,7 +82,7 @@ export function FocusBar({ chapterId, words, onExit }: FocusBarProps) {
       </div>
 
       <p className={`focus-bar__words${dimmed}`} role="status">
-        {numberFormatter.format(total)} {total === 1 ? 'palavra' : 'palavras'}
+        {numberFormatter.format(total)} {total === 1 ? t('palavra') : t('palavras')}
       </p>
     </div>
   );

@@ -5,6 +5,7 @@ import { documentRect } from './anchor';
 import { CitationList, type CitationChoice, type CitationListHandle } from './CitationList';
 import { useProjectData } from '../projectStore';
 import { citationSuggestionKey } from './suggestionKeys';
+import { t } from '@editmytex/shared';
 
 export interface SuggestionHandle {
   onKeyDown: (event: KeyboardEvent) => boolean;
@@ -39,7 +40,7 @@ export const CitationMenu = forwardRef<SuggestionHandle, CitationMenuProps>(
         anchor={anchor}
         className="citation-menu"
         role="listbox"
-        ariaLabel="Inserir citação"
+        ariaLabel={t('Inserir citação')}
         minWidth={340}
         scrollTarget={editor.view.dom}
         onClose={() => exitSuggestion(editor.view, citationSuggestionKey)}

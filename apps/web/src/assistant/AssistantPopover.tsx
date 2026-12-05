@@ -39,6 +39,7 @@ import { useAssistant } from './useAssistant';
 import type { AssistantAnchor } from './positioning';
 import { useAssistantPosition } from './positioning';
 import '../styles/assistant.css';
+import { t } from '@editmytex/shared';
 
 export type AssistantPopoverMode = 'edit' | 'continue' | 'caption';
 
@@ -67,9 +68,9 @@ export interface AssistantPopoverProps {
 }
 
 const DEFAULT_INSTRUCTIONS: Record<AssistantPopoverMode, string> = {
-  edit: 'Melhorar o texto, mantendo o sentido original.',
-  continue: 'Continuar o texto a partir daqui.',
-  caption: 'Sugerir uma legenda objetiva para a figura.',
+  edit: t('Melhorar o texto, mantendo o sentido original.'),
+  continue: t('Continuar o texto a partir daqui.'),
+  caption: t('Sugerir uma legenda objetiva para a figura.'),
 };
 
 export function AssistantPopover({
@@ -165,8 +166,8 @@ export function AssistantPopover({
       if (!outcome.ok) {
         setApplyError(
           outcome.reason === 'changed'
-            ? 'O trecho mudou desde que o Assistente foi aberto. Selecione o texto novamente.'
-            : 'Não foi possível aplicar a sugestão. Tente novamente.',
+            ? t('O trecho mudou desde que o Assistente foi aberto. Selecione o texto novamente.')
+            : t('Não foi possível aplicar a sugestão. Tente novamente.'),
         );
         return;
       }
@@ -181,7 +182,7 @@ export function AssistantPopover({
           caption: current.caption,
         });
       if (!applied) {
-        setApplyError('A figura não está mais disponível. Feche o Assistente e tente novamente.');
+        setApplyError(t('A figura não está mais disponível. Feche o Assistente e tente novamente.'));
         return;
       }
     } else if (current.kind === 'text') {
@@ -191,7 +192,7 @@ export function AssistantPopover({
         current.text,
       );
       if (!applied) {
-        setApplyError('Não foi possível inserir a continuação neste ponto. Feche o Assistente e tente novamente.');
+        setApplyError(t('Não foi possível inserir a continuação neste ponto. Feche o Assistente e tente novamente.'));
         return;
       }
     }
@@ -240,13 +241,13 @@ export function AssistantPopover({
       style={style}
       role="dialog"
       aria-modal="false"
-      aria-label="Assistente de escrita"
+      aria-label={t('Assistente de escrita')}
     >
       <header className="assistant-popover__header">
         <span className="assistant-popover__title">
-          <Sparkles size={15} aria-hidden="true" /> Assistente
+          <Sparkles size={15} aria-hidden="true" /> {t('Assistente')}
         </span>
-        <IconButton label="Fechar" size="sm" onClick={onClose}>
+        <IconButton label={t('Fechar')} size="sm" onClick={onClose}>
           <X size={16} aria-hidden="true" />
         </IconButton>
       </header>
@@ -257,11 +258,11 @@ export function AssistantPopover({
             <img
               className="assistant-figure__thumb"
               src={imagePreviewUrl(projectId, figure.imageId)}
-              alt={`Miniatura de ${figure.filename || figure.label || 'figura'}`}
+              alt={t('Miniatura de {0}', { 0: figure.filename || figure.label || 'figura' })}
             />
             <div className="assistant-figure__text">
               <span className="assistant-figure__label">{figure.label || 'figura'}</span>
-              <span className="assistant-figure__caption">{caption || 'Figura sem legenda'}</span>
+              <span className="assistant-figure__caption">{caption || t('Figura sem legenda')}</span>
             </div>
           </div>
         ) : null}
@@ -276,19 +277,19 @@ export function AssistantPopover({
               }}
             >
               <label className="field__label" htmlFor={instructionId}>
-                O que você quer fazer?
+                {t('O que você quer fazer?')}
               </label>
               <textarea
                 id={instructionId}
                 ref={textareaRef}
                 className="field__input field__textarea assistant-form__input"
-                aria-label="O que você quer fazer?"
+                aria-label={t('O que você quer fazer?')}
                 placeholder={
                   mode === 'continue'
-                    ? 'Instrução opcional (o texto continua a partir do cursor)'
+                    ? t('Instrução opcional (o texto continua a partir do cursor)')
                     : mode === 'caption'
-                      ? 'Ex.: descreva a arquitetura em uma frase objetiva'
-                      : 'Ex.: deixe mais claro e objetivo'
+                      ? t('Ex.: descreva a arquitetura em uma frase objetiva')
+                      : t('Ex.: deixe mais claro e objetivo')
                 }
                 rows={3}
                 value={instruction}
@@ -302,13 +303,13 @@ export function AssistantPopover({
                   type="submit"
                   iconRight={<CornerDownLeft size={14} aria-hidden="true" />}
                 >
-                  {mode === 'caption' ? 'Sugerir legenda' : mode === 'continue' ? 'Continuar' : 'Enviar'}
+                  {mode === 'caption' ? t('Sugerir legenda') : mode === 'continue' ? t('Continuar') : t('Enviar')}
                 </Button>
               </div>
             </form>
 
             {mode !== 'continue' ? (
-              <div className="assistant-chips" role="group" aria-label="Ações rápidas">
+              <div className="assistant-chips" role="group" aria-label={t('Ações rápidas')}>
                 {quickActions(language).map((action) => (
                   <button
                     key={action.id}
@@ -326,8 +327,8 @@ export function AssistantPopover({
             ) : null}
 
             {history.length > 0 ? (
-              <div className="assistant-history" role="group" aria-label="Últimas instruções">
-                <span className="assistant-history__title">Últimas instruções</span>
+              <div className="assistant-history" role="group" aria-label={t('Últimas instruções')}>
+                <span className="assistant-history__title">{t('Últimas instruções')}</span>
                 {history.map((item) => (
                   <button
                     key={item}
@@ -349,7 +350,7 @@ export function AssistantPopover({
         {running || assistant.phase === 'stopped' ? (
           <div className="assistant-stream">
             <p className="assistant-stream__status" role="status">
-              {running ? 'Gerando sugestão…' : 'Geração interrompida.'}
+              {running ? t('Gerando sugestão…') : t('Geração interrompida.')}
             </p>
             <div className="assistant-stream__text" aria-live="polite">
               {assistant.streamedText || '…'}
@@ -362,7 +363,7 @@ export function AssistantPopover({
                   iconLeft={<Square size={13} aria-hidden="true" />}
                   onClick={assistant.stop}
                 >
-                  Parar
+                  {t('Parar')}
                 </Button>
               ) : (
                 <>
@@ -372,10 +373,10 @@ export function AssistantPopover({
                     iconLeft={<RotateCcw size={14} aria-hidden="true" />}
                     onClick={() => void assistant.retry()}
                   >
-                    Tentar novamente
+                    {t('Tentar novamente')}
                   </Button>
                   <Button variant="ghost" size="sm" onClick={onClose}>
-                    Rejeitar
+                    {t('Rejeitar')}
                   </Button>
                 </>
               )}
@@ -393,10 +394,10 @@ export function AssistantPopover({
                 iconLeft={<RotateCcw size={14} aria-hidden="true" />}
                 onClick={() => void assistant.retry()}
               >
-                Tentar novamente
+                {t('Tentar novamente')}
               </Button>
               <Button variant="ghost" size="sm" onClick={onClose}>
-                Rejeitar
+                {t('Rejeitar')}
               </Button>
             </div>
           </div>
@@ -405,7 +406,7 @@ export function AssistantPopover({
         {assistant.phase === 'done' && suggestion ? (
           <div className="assistant-result">
             {mode === 'edit' && serialized && suggestion.kind === 'text' ? (
-              <div className="assistant-diff" aria-label="Diferenças sugeridas">
+              <div className="assistant-diff" aria-label={t('Diferenças sugeridas')}>
                 {diffAssistantText(serialized, suggestion.text).map((part, index) => {
                   if (part.kind === 'marker') {
                     return (
@@ -470,12 +471,12 @@ export function AssistantPopover({
                 size="sm"
                 iconLeft={<Check size={14} aria-hidden="true" />}
                 onClick={accept}
-                title="Aceitar (Ctrl+Enter)"
+                title={t('Aceitar (Ctrl+Enter)')}
               >
-                Aceitar
+                {t('Aceitar')}
               </Button>
               <Button variant="ghost" size="sm" onClick={onClose}>
-                Rejeitar
+                {t('Rejeitar')}
               </Button>
               <Button
                 variant="outline"
@@ -483,7 +484,7 @@ export function AssistantPopover({
                 iconLeft={<RotateCcw size={14} aria-hidden="true" />}
                 onClick={() => void assistant.retry()}
               >
-                {mode === 'caption' ? 'Outra sugestão' : 'Tentar novamente'}
+                {mode === 'caption' ? t('Outra sugestão') : t('Tentar novamente')}
               </Button>
             </div>
 
@@ -496,22 +497,22 @@ export function AssistantPopover({
                       className="assistant-chip assistant-chip--action"
                       onClick={() =>
                         void assistant.refine(
-                          'Deixar a legenda mais curta, mantendo o sentido e o que a figura mostra.',
+                          t('Deixar a legenda mais curta, mantendo o sentido e o que a figura mostra.'),
                         )
                       }
                     >
-                      Mais curta
+                      {t('Mais curta')}
                     </button>
                     <button
                       type="button"
                       className="assistant-chip assistant-chip--action"
                       onClick={() =>
                         void assistant.refine(
-                          'Deixar a legenda mais descritiva, detalhando o que a figura mostra.',
+                          t('Deixar a legenda mais descritiva, detalhando o que a figura mostra.'),
                         )
                       }
                     >
-                      Mais descritiva
+                      {t('Mais descritiva')}
                     </button>
                     <button
                       type="button"
@@ -519,12 +520,12 @@ export function AssistantPopover({
                       onClick={() =>
                         void assistant.refine(
                           language === 'en'
-                            ? 'Traduzir a legenda para o português do Brasil.'
-                            : 'Traduzir a legenda para o inglês acadêmico.',
+                            ? t('Traduzir a legenda para o português do Brasil.')
+                            : t('Traduzir a legenda para o inglês acadêmico.'),
                         )
                       }
                     >
-                      {language === 'en' ? 'Em português' : 'Em inglês'}
+                      {language === 'en' ? t('Em português') : t('Em inglês')}
                     </button>
                   </>
                 ) : (
@@ -532,16 +533,16 @@ export function AssistantPopover({
                     <button
                       type="button"
                       className="assistant-chip assistant-chip--action"
-                      onClick={() => void assistant.refine('Deixar o texto mais curto, sem perder o sentido.')}
+                      onClick={() => void assistant.refine(t('Deixar o texto mais curto, sem perder o sentido.'))}
                     >
-                      Mais curto
+                      {t('Mais curto')}
                     </button>
                     <button
                       type="button"
                       className="assistant-chip assistant-chip--action"
-                      onClick={() => void assistant.refine('Deixar o texto mais formal.')}
+                      onClick={() => void assistant.refine(t('Deixar o texto mais formal.'))}
                     >
-                      Mais formal
+                      {t('Mais formal')}
                     </button>
                   </>
                 )}
@@ -551,21 +552,21 @@ export function AssistantPopover({
                   aria-expanded={showRefinement}
                   onClick={() => setShowRefinement((value) => !value)}
                 >
-                  Refinar…
+                  {t('Refinar…')}
                 </button>
               </div>
               {showRefinement ? (
                 <form className="assistant-refine__form" onSubmit={handleRefineSubmit}>
                   <input
                     className="field__input"
-                    aria-label="Refinar sugestão"
-                    placeholder="Ex.: mais objetivo, com linguagem simples"
+                    aria-label={t('Refinar sugestão')}
+                    placeholder={t('Ex.: mais objetivo, com linguagem simples')}
                     value={refinement}
                     onChange={(event) => setRefinement(event.target.value)}
                     autoFocus
                   />
                   <Button variant="secondary" size="sm" type="submit">
-                    Refinar
+                    {t('Refinar')}
                   </Button>
                 </form>
               ) : null}

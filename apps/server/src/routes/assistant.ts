@@ -18,6 +18,7 @@ import type { AssistantSettingsStore } from '../assistant/settings.js';
 import { openEventStream, writeEvent } from '../assistant/sse.js';
 import { imageFilePath } from '../storage/image-files.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 export interface AssistantRoutesDeps {
   db: DatabaseSync;
@@ -58,18 +59,18 @@ export function registerAssistantRoutes(
     const body = parseInput(
       assistantRequestSchema,
       request.body,
-      'Dados da solicitação do Assistente inválidos.',
+      t('Dados da solicitação do Assistente inválidos.'),
     );
 
     const chapter = findChapter(db, project.id, body.chapterId);
-    if (!chapter) throw notFoundError('Capítulo não encontrado.');
+    if (!chapter) throw notFoundError(t('Capítulo não encontrado.'));
 
     const config = settings.getEffective();
     if (!assistantAvailable(config)) {
       throw new HttpError(
         503,
         'assistant_disabled',
-        'O Assistente de escrita não está configurado. Avise o administrador.',
+        t('O Assistente de escrita não está configurado. Avise o administrador.'),
       );
     }
 
@@ -78,14 +79,14 @@ export function registerAssistantRoutes(
     let figure: ImageRecord | null = null;
     if (body.mode === 'caption' && body.figure) {
       figure = findImage(db, project.id, body.figure.imageId);
-      if (!figure) throw notFoundError('Imagem não encontrada.');
+      if (!figure) throw notFoundError(t('Imagem não encontrada.'));
     }
 
     limiter.setLimit(config.ratePerHour);
     const rate = limiter.consume(user.id);
     if (!rate.allowed) {
       throw tooManyRequestsError(
-        `Você atingiu o limite de ${config.ratePerHour} solicitações por hora do Assistente. Tente novamente mais tarde.`,
+        t('Você atingiu o limite de {ratePerHour} solicitações por hora do Assistente. Tente novamente mais tarde.', { ratePerHour: config.ratePerHour }),
       );
     }
 

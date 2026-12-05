@@ -1,6 +1,7 @@
 /** Contexto do histórico, consumido pelo indicador, pelo painel e pela lista. */
 import { createContext, useContext } from 'react';
 import type { ProjectCommit, ProjectRole } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 export interface HistoryContextValue {
   projectId: string;
@@ -38,7 +39,7 @@ export const HistoryContext = createContext<HistoryContextValue | null>(null);
 export function useHistory(): HistoryContextValue {
   const context = useContext(HistoryContext);
   if (!context) {
-    throw new Error('O histórico precisa estar dentro de HistoryProvider.');
+    throw new Error(t('O histórico precisa estar dentro de HistoryProvider.'));
   }
   return context;
 }

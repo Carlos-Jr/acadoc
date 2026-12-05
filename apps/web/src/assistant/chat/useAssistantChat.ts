@@ -35,6 +35,7 @@ import {
   type ChatSession,
 } from './store';
 import { TOOL_RUNNING_LABEL } from './tools';
+import { t } from '@editmytex/shared';
 
 export interface UseAssistantChatOptions {
   projectId: string;
@@ -298,7 +299,7 @@ export function useAssistantChat(options: UseAssistantChatOptions): UseAssistant
         conversation: result.messages,
         items: [
           ...current.items,
-          { id: nextChatItemId('notice'), kind: 'notice', text: 'Geração interrompida.' },
+          { id: nextChatItemId('notice'), kind: 'notice', text: t('Geração interrompida.') },
         ],
       }));
     },
@@ -348,7 +349,7 @@ export function useAssistantChat(options: UseAssistantChatOptions): UseAssistant
         applied = outcome.ok;
         if (!outcome.ok) reason = outcome.reason;
       } else {
-        reason = 'proposta descartada pelo usuário';
+        reason = t('proposta descartada pelo usuário');
       }
 
       const toolMessage: AssistantChatMessage = {
@@ -360,7 +361,7 @@ export function useAssistantChat(options: UseAssistantChatOptions): UseAssistant
           aplicado: applied,
           ...(applied ? {} : { motivo: reason }),
         }),
-        summary: applied ? 'Texto aplicado no capítulo.' : `Proposta não aplicada: ${reason}`,
+        summary: applied ? t('Texto aplicado no capítulo.') : t('Proposta não aplicada: {reason}', { reason }),
         ok: applied,
       };
 

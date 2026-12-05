@@ -22,6 +22,7 @@ import { assistantChatRequestSchema } from '../assistant/schemas.js';
 import type { AssistantSettingsStore } from '../assistant/settings.js';
 import { openEventStream, writeEvent } from '../assistant/sse.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 export interface AssistantChatRoutesDeps {
   db: DatabaseSync;
@@ -50,7 +51,7 @@ export function registerAssistantChatRoutes(
     const body: AssistantChatRequest = parseInput(
       assistantChatRequestSchema,
       request.body,
-      'Dados do chat do Assistente inválidos.',
+      t('Dados do chat do Assistente inválidos.'),
     );
 
     // O capítulo aberto pode não existir (tela de configurações); quando o
@@ -58,7 +59,7 @@ export function registerAssistantChatRoutes(
     let chapterTitle: string | null = null;
     if (body.context.chapterId) {
       const chapter = findChapter(db, project.id, body.context.chapterId);
-      if (!chapter) throw notFoundError('Capítulo não encontrado.');
+      if (!chapter) throw notFoundError(t('Capítulo não encontrado.'));
       chapterTitle = chapter.title;
     }
 
@@ -77,7 +78,7 @@ export function registerAssistantChatRoutes(
       throw new HttpError(
         503,
         'assistant_disabled',
-        'O Assistente de escrita não está configurado. Avise o administrador.',
+        t('O Assistente de escrita não está configurado. Avise o administrador.'),
       );
     }
 
@@ -85,7 +86,7 @@ export function registerAssistantChatRoutes(
     const rate = limiter.consume(user.id);
     if (!rate.allowed) {
       throw tooManyRequestsError(
-        `Você atingiu o limite de ${config.ratePerHour} solicitações por hora do Assistente. Tente novamente mais tarde.`,
+        t('Você atingiu o limite de {ratePerHour} solicitações por hora do Assistente. Tente novamente mais tarde.', { ratePerHour: config.ratePerHour }),
       );
     }
 

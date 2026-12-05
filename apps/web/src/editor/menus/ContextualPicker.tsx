@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core';
-import { DOCUMENT_TERMS } from '@editmytex/shared';
+import { t, DOCUMENT_TERMS } from '@editmytex/shared';
 import { FloatingMenu } from './FloatingMenu';
 import { CitationList } from './CitationList';
 import { CrossRefList } from './CrossRefList';
@@ -42,7 +42,7 @@ export function ContextualPicker({ editor, projectId }: ContextualPickerProps) {
     <FloatingMenu
       anchor={picker.anchor}
       onClose={closePicker}
-      ariaLabel="Seletor"
+      ariaLabel={t('Seletor')}
       role="dialog"
       className="contextual-picker"
       minWidth={360}

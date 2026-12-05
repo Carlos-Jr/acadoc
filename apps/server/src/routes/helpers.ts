@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyRequest } from 'fastify';
 import {
+  t,
   chapterOutline,
   type ChapterContent,
   type DocumentLanguage,
@@ -36,12 +37,12 @@ export function loadProjectForUser(
   minRole: ProjectRole = 'reviewer',
 ): ProjectAccess {
   const access = findProjectAccess(db, projectId, user.id);
-  if (!access) throw notFoundError('Projeto não encontrado.');
+  if (!access) throw notFoundError(t('Projeto não encontrado.'));
   if (!roleAtLeast(access.role, minRole)) {
     throw forbiddenError(
       minRole === 'owner'
-        ? 'Apenas o dono do projeto pode realizar esta ação.'
-        : 'Seu acesso a este projeto não permite esta ação.',
+        ? t('Apenas o dono do projeto pode realizar esta ação.')
+        : t('Seu acesso a este projeto não permite esta ação.'),
     );
   }
   return access;

@@ -1,4 +1,5 @@
 import { Dialog } from '../../ui';
+import { t } from '@editmytex/shared';
 
 export interface ShortcutsDialogProps {
   open: boolean;
@@ -7,31 +8,31 @@ export interface ShortcutsDialogProps {
 
 const SHORTCUTS: Array<{ group: string; items: Array<[string, string]> }> = [
   {
-    group: 'Escrita',
+    group: t('Escrita'),
     items: [
-      ['Ctrl+Alt+1 · 2 · 3', 'Título 1, 2 ou 3'],
-      ['Ctrl+Shift+7', 'Lista numerada'],
-      ['Ctrl+Shift+8', 'Lista com marcadores'],
-      ['Ctrl+B / Ctrl+I / Ctrl+U', 'Negrito, itálico e sublinhado'],
-      ['Ctrl+Z / Ctrl+Shift+Z', 'Desfazer e refazer'],
+      [t('Ctrl+Alt+1 · 2 · 3'), t('Título 1, 2 ou 3')],
+      [t('Ctrl+Shift+7'), t('Lista numerada')],
+      [t('Ctrl+Shift+8'), t('Lista com marcadores')],
+      [t('Ctrl+B / Ctrl+I / Ctrl+U'), t('Negrito, itálico e sublinhado')],
+      [t('Ctrl+Z / Ctrl+Shift+Z'), t('Desfazer e refazer')],
     ],
   },
   {
-    group: 'Comandos',
+    group: t('Comandos'),
     items: [
-      ['Ctrl+K / Ctrl+Shift+P', 'Abrir a paleta de comandos'],
-      ['/', 'Menu de comandos no texto (figura, tabela, equação…)'],
-      ['@', 'Citar a bibliografia'],
-      ['Ctrl+Enter', 'Inserir nota de rodapé'],
+      [t('Ctrl+K / Ctrl+Shift+P'), t('Abrir a paleta de comandos')],
+      ['/', t('Menu de comandos no texto (figura, tabela, equação…)')],
+      ['@', t('Citar a bibliografia')],
+      [t('Ctrl+Enter'), t('Inserir nota de rodapé')],
     ],
   },
   {
-    group: 'Documento',
+    group: t('Documento'),
     items: [
-      ['Ctrl+F', 'Localizar no capítulo'],
-      ['Ctrl+H', 'Localizar e substituir'],
-      ['Ctrl+/', 'Mostrar esta lista de atalhos'],
-      ['Esc', 'Fechar menus e seletores'],
+      [t('Ctrl+F'), t('Localizar no capítulo')],
+      [t('Ctrl+H'), t('Localizar e substituir')],
+      [t('Ctrl+/'), t('Mostrar esta lista de atalhos')],
+      [t('Esc'), t('Fechar menus e seletores')],
     ],
   },
 ];
@@ -42,11 +43,11 @@ export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps) {
     <Dialog
       open={open}
       onClose={onClose}
-      title="Atalhos de teclado"
+      title={t('Atalhos de teclado')}
       size="md"
       footer={
         <button type="button" className="btn btn--primary btn--md" onClick={onClose}>
-          Fechar
+          {t('Fechar')}
         </button>
       }
     >

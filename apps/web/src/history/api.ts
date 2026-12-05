@@ -13,6 +13,7 @@ import type {
   SnapshotChapter,
 } from '@editmytex/shared';
 import { ApiError } from '../api/client';
+import { t } from '@editmytex/shared';
 
 const API_BASE = '/api';
 const encode = encodeURIComponent;
@@ -53,7 +54,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     throw new ApiError(
       0,
       'network_error',
-      'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.',
+      t('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'),
     );
   }
 
@@ -67,8 +68,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     const message =
       bodyError.message?.trim() ||
       (response.status === 401
-        ? 'Sua sessão expirou. Entre novamente.'
-        : 'Não foi possível acessar o histórico do projeto. Tente novamente.');
+        ? t('Sua sessão expirou. Entre novamente.')
+        : t('Não foi possível acessar o histórico do projeto. Tente novamente.'));
     throw new ApiError(response.status, bodyError.error ?? 'history_error', message);
   }
 

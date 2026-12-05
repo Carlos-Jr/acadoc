@@ -9,7 +9,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { DocumentIssue, IssueSeverity } from '@editmytex/shared';
-import { summarizeIssues } from '@editmytex/shared';
+import { t, summarizeIssues } from '@editmytex/shared';
 import {
   AlertCircle,
   AlertTriangle,
@@ -95,7 +95,7 @@ function IssueRow({
         <div className="review-item__actions">
           {canNavigate ? (
             <Button size="sm" variant="ghost" onClick={() => onGoTo(issue)}>
-              Ir para
+              {t('Ir para')}
             </Button>
           ) : null}
           {canOpenSettings ? (
@@ -105,20 +105,20 @@ function IssueRow({
               iconLeft={<Settings2 size={15} aria-hidden="true" />}
               onClick={() => onOpenSettings(issue)}
             >
-              Abrir configurações
+              {t('Abrir configurações')}
             </Button>
           ) : null}
           <Button size="sm" variant="ghost" onClick={() => onIgnore(issue)}>
-            Ignorar
+            {t('Ignorar')}
           </Button>
           {canDisable ? (
             <Button
               size="sm"
               variant="ghost"
-              title="Desativa este tipo de verificação no projeto"
+              title={t('Desativa este tipo de verificação no projeto')}
               onClick={() => onDisableCheck(issue.code)}
             >
-              Não verificar mais isto
+              {t('Não verificar mais isto')}
             </Button>
           ) : null}
         </div>
@@ -167,7 +167,7 @@ export function ReviewPanel({ projectId, loadData }: ReviewPanelProps) {
       })
       .catch((caught: unknown) => {
         if (cancelled) return;
-        setError(errorMessage(caught, 'Não foi possível verificar o documento.'));
+        setError(errorMessage(caught, t('Não foi possível verificar o documento.')));
         setStatus('error');
       });
 
@@ -224,7 +224,7 @@ export function ReviewPanel({ projectId, loadData }: ReviewPanelProps) {
   };
 
   return (
-    <div className="review-panel" role="group" aria-label="Verificação do documento">
+    <div className="review-panel" role="group" aria-label={t('Verificação do documento')}>
       <div className="review-panel__toolbar">
         <Button
           size="sm"
@@ -232,8 +232,8 @@ export function ReviewPanel({ projectId, loadData }: ReviewPanelProps) {
           onClick={refresh}
           loading={status === 'loading'}
           iconLeft={<RefreshCw size={15} aria-hidden="true" />}
-          aria-label="Verificar novamente"
-          title="Verificar novamente"
+          aria-label={t('Verificar novamente')}
+          title={t('Verificar novamente')}
         />
       </div>
 
@@ -241,18 +241,18 @@ export function ReviewPanel({ projectId, loadData }: ReviewPanelProps) {
         {disabledChecks > 0 ? (
           <div className="review-disabled" role="status">
             <span>
-              {plural(disabledChecks, 'verificação desativada', 'verificações desativadas')}
+              {plural(disabledChecks, t('verificação desativada'), t('verificações desativadas'))}
             </span>
             <Button size="sm" variant="ghost" onClick={reactivateChecks}>
-              Reativar
+              {t('Reativar')}
             </Button>
           </div>
         ) : null}
 
         {status === 'loading' ? (
           <div className="review-loading" role="status">
-            <Spinner size="sm" label="Verificando" />
-            Verificando o documento…
+            <Spinner size="sm" label={t('Verificando')} />
+            {t('Verificando o documento…')}
           </div>
         ) : null}
 
@@ -261,10 +261,10 @@ export function ReviewPanel({ projectId, loadData }: ReviewPanelProps) {
             <span className="review-state__icon">
               <AlertCircle size={24} aria-hidden="true" />
             </span>
-            <h3>Não foi possível verificar</h3>
+            <h3>{t('Não foi possível verificar')}</h3>
             <p className="review-error-message">{error}</p>
             <Button variant="outline" size="sm" onClick={refresh} iconLeft={<RefreshCw size={15} />}>
-              Tentar novamente
+              {t('Tentar novamente')}
             </Button>
           </div>
         ) : null}
@@ -275,8 +275,8 @@ export function ReviewPanel({ projectId, loadData }: ReviewPanelProps) {
               <span className="review-state__icon">
                 <CheckCircle2 size={26} aria-hidden="true" />
               </span>
-              <h3>Tudo certo</h3>
-              <p>Nenhum problema encontrado. O documento está pronto para ser gerado em PDF.</p>
+              <h3>{t('Tudo certo')}</h3>
+              <p>{t('Nenhum problema encontrado. O documento está pronto para ser gerado em PDF.')}</p>
             </div>
           ) : (
             <>
@@ -296,11 +296,11 @@ export function ReviewPanel({ projectId, loadData }: ReviewPanelProps) {
                 {summary.infos > 0 ? (
                   <span className="review-count review-count--info">
                     <Lightbulb size={14} aria-hidden="true" />
-                    {plural(summary.infos, 'sugestão', 'sugestões')}
+                    {plural(summary.infos, t('sugestão'), t('sugestões'))}
                   </span>
                 ) : null}
                 <span className="review-count review-count--muted">
-                  {visibleIssues.length} no total
+                  {visibleIssues.length} {t('no total')}
                 </span>
               </div>
 
@@ -343,7 +343,7 @@ export function ReviewPanel({ projectId, loadData }: ReviewPanelProps) {
               ) : null}
 
               {suggestions.length > 0 ? (
-                <section className="review-suggestions" aria-label="Sugestões">
+                <section className="review-suggestions" aria-label={t('Sugestões')}>
                   <button
                     type="button"
                     className="review-suggestions__toggle"
@@ -352,7 +352,7 @@ export function ReviewPanel({ projectId, loadData }: ReviewPanelProps) {
                     onClick={() => setSuggestionsOpen((value) => !value)}
                   >
                     <Lightbulb size={15} aria-hidden="true" />
-                    <span className="review-suggestions__title">Sugestões</span>
+                    <span className="review-suggestions__title">{t('Sugestões')}</span>
                     <span className="review-suggestions__hint">
                       {suggestionsOpen ? 'recolher' : 'mostrar'}
                     </span>

@@ -1,4 +1,5 @@
 import {
+  t,
   decodeLatexText,
   type CompileErrorCharacter,
   type CompileErrorDetails,
@@ -6,7 +7,7 @@ import {
 } from '@editmytex/shared';
 
 const ENGINE_NOT_FOUND =
-  'O motor de PDF não foi encontrado. Verifique a instalação do pdflatex, do XeLaTeX ou do Tectonic.';
+  t('O motor de PDF não foi encontrado. Verifique a instalação do pdflatex, do XeLaTeX ou do Tectonic.');
 
 /** Ocorrências do caractere listadas nos detalhes. */
 const MAX_OCCURRENCES = 20;
@@ -51,7 +52,7 @@ export function friendlyCompileError(input: FriendlyErrorInput): string {
 export function describeCompileError(input: FriendlyErrorInput): CompileErrorReport {
   if (input.timedOut) {
     return {
-      message: 'A geração do PDF demorou demais e foi interrompida. Tente novamente.',
+      message: t('A geração do PDF demorou demais e foi interrompida. Tente novamente.'),
       details: null,
     };
   }
@@ -60,7 +61,7 @@ export function describeCompileError(input: FriendlyErrorInput): CompileErrorRep
     return {
       message: input.tool === 'engine'
         ? ENGINE_NOT_FOUND
-        : 'O Pandoc não foi encontrado. Verifique a instalação do Pandoc.',
+        : t('O Pandoc não foi encontrado. Verifique a instalação do Pandoc.'),
       details: null,
     };
   }
@@ -75,7 +76,7 @@ export function describeCompileError(input: FriendlyErrorInput): CompileErrorRep
     ? doc.locationAt(index, character ? doc.lines[index]!.indexOf(character.char) : doc.errorColumn(index, log), character)
     : null;
   const where = whereText(location);
-  const excerpt = location?.excerpt ? ` Trecho: "${location.excerpt}".` : '';
+  const excerpt = location?.excerpt ? t(' Trecho: "{excerpt}".', { excerpt: location.excerpt }) : '';
 
   const report = (message: string): CompileErrorReport => ({
     message,
@@ -85,7 +86,7 @@ export function describeCompileError(input: FriendlyErrorInput): CompileErrorRep
   if (!/pdf-engine/.test(lower)
     && /(imagem|image|\.png|\.jpe?g|\.gif|\.pdf|\.eps|images\/)/.test(lower)
     && /(not found|não encontrad|no such file|cannot find|can't find|could not fetch|cannot fetch|does not exist)/.test(lower)) {
-    return report(`Imagem não encontrada${where}. Verifique se todas as figuras do documento ainda estão disponíveis.`);
+    return report(t('Imagem não encontrada{where}. Verifique se todas as figuras do documento ainda estão disponíveis.', { where }));
   }
 
   if (/(xelatex|tectonic|lualatex|pdflatex).*(not found|não encontrad)|(not found|não encontrad).*(xelatex|tectonic|lualatex|pdflatex)/.test(lower)) {
@@ -97,7 +98,7 @@ export function describeCompileError(input: FriendlyErrorInput): CompileErrorRep
   }
 
   if (/font.*not found|fontspec error|the font .* cannot be found/.test(lower)) {
-    return report('Uma fonte necessária para gerar o PDF não foi encontrada. Verifique a instalação das fontes do sistema.');
+    return report(t('Uma fonte necessária para gerar o PDF não foi encontrada. Verifique a instalação das fontes do sistema.'));
   }
 
   // Caractere sem representação na codificação usada pelo motor.
@@ -110,7 +111,7 @@ export function describeCompileError(input: FriendlyErrorInput): CompileErrorRep
   }
 
   if (/(file|package|class).*(not found|não encontrad)|can't find file|cannot find file|\.sty' not found|\.cls' not found/.test(lower)) {
-    return report('Um recurso necessário para gerar o PDF (pacote LaTeX) não foi encontrado. Verifique a instalação do TeX Live.');
+    return report(t('Um recurso necessário para gerar o PDF (pacote LaTeX) não foi encontrado. Verifique a instalação do TeX Live.'));
   }
 
   if (input.stage === 'pdf' && /createprocess|posix_spawn|does not exist|no such file|cannot execute|could not execute/.test(lower)) {
@@ -122,17 +123,17 @@ export function describeCompileError(input: FriendlyErrorInput): CompileErrorRep
       || (doc !== null && index !== null && doc.isNearEquation(index));
 
     if (equation) {
-      return report(`Uma equação contém um comando inválido${where}.${excerpt} Revise a equação e tente novamente.`);
+      return report(t('Uma equação contém um comando inválido{where}.{excerpt} Revise a equação e tente novamente.', { where, excerpt }));
     }
 
-    return report(`O texto contém um comando que não pôde ser interpretado${where}.${excerpt} Revise o conteúdo e tente novamente.`);
+    return report(t('O texto contém um comando que não pôde ser interpretado{where}.{excerpt} Revise o conteúdo e tente novamente.', { where, excerpt }));
   }
 
   if (/latex error|package .* error|emergency stop|fatal error/.test(lower)) {
-    return report(`Não foi possível gerar o PDF${where}.${excerpt} Verifique o conteúdo do documento.`);
+    return report(t('Não foi possível gerar o PDF{where}.{excerpt} Verifique o conteúdo do documento.', { where, excerpt }));
   }
 
-  return report('Não foi possível gerar o PDF. O registro completo da compilação foi salvo para consulta.');
+  return report(t('Não foi possível gerar o PDF. O registro completo da compilação foi salvo para consulta.'));
 }
 
 // ---------------------------------------------------------------------------
@@ -141,11 +142,11 @@ export function describeCompileError(input: FriendlyErrorInput): CompileErrorRep
 
 function whereText(location: CompileErrorLocation | null): string {
   if (!location) return '';
-  if (location.area === 'front') return ' nas informações do documento (capa, resumo ou elementos pré-textuais)';
-  if (location.area === 'references') return ' nas referências bibliográficas';
+  if (location.area === 'front') return t(' nas informações do documento (capa, resumo ou elementos pré-textuais)');
+  if (location.area === 'references') return t(' nas referências bibliográficas');
   if (!location.chapter) return '';
-  const section = location.section ? `, seção "${location.section}"` : '';
-  return ` no capítulo "${location.chapter}"${section}`;
+  const section = location.section ? t(', seção "{section}"', { section: location.section }) : '';
+  return t(' no capítulo "{chapter}"{section}', { chapter: location.chapter, section });
 }
 
 function unicodeMessage(
@@ -154,19 +155,19 @@ function unicodeMessage(
   occurrences: number,
 ): string {
   const where = whereText(location);
-  const excerpt = location?.excerpt ? ` Trecho: "${location.excerpt}".` : '';
-  const more = occurrences > 1 ? ` Ele aparece em ${occurrences} trechos do documento.` : '';
+  const excerpt = location?.excerpt ? t(' Trecho: "{excerpt}".', { excerpt: location.excerpt }) : '';
+  const more = occurrences > 1 ? t(' Ele aparece em {occurrences} trechos do documento.', { occurrences }) : '';
 
   if (!character) {
-    return `O texto contém um caractere que não pôde ser representado no PDF${where}.${excerpt} Substitua-o por um caractere comum e tente novamente.`;
+    return t('O texto contém um caractere que não pôde ser representado no PDF{where}.{excerpt} Substitua-o por um caractere comum e tente novamente.', { where, excerpt });
   }
 
   const description = [character.codePoint, character.name].filter(Boolean).join(', ');
   if (character.invisible) {
-    return `O texto contém um caractere invisível (${description}) que não pôde ser representado no PDF${where}.${excerpt}${more} Apague o trecho e digite-o novamente, ou use "Mostrar no texto" para localizá-lo.`;
+    return t('O texto contém um caractere invisível ({description}) que não pôde ser representado no PDF{where}.{excerpt}{more} Apague o trecho e digite-o novamente, ou use "Mostrar no texto" para localizá-lo.', { description, where, excerpt, more });
   }
 
-  return `O caractere "${character.char}" (${description}) não pôde ser representado no PDF${where}.${excerpt}${more} Substitua-o por um caractere comum (ou use a formatação do editor, como sobrescrito ou equação) e tente novamente.`;
+  return t('O caractere "{char}" ({description}) não pôde ser representado no PDF{where}.{excerpt}{more} Substitua-o por um caractere comum (ou use a formatação do editor, como sobrescrito ou equação) e tente novamente.', { char: character.char, description, where, excerpt, more });
 }
 
 // ---------------------------------------------------------------------------
@@ -247,59 +248,59 @@ export function describeCharacter(char: string): CompileErrorCharacter {
 }
 
 const SUPERSCRIPT_NAMES: Record<number, string> = {
-  0x207a: 'sinal de mais sobrescrito',
-  0x207b: 'sinal de menos sobrescrito',
-  0x207c: 'sinal de igual sobrescrito',
-  0x207d: 'parêntese sobrescrito',
-  0x207e: 'parêntese sobrescrito',
-  0x207f: 'letra n sobrescrita',
-  0x2071: 'letra i sobrescrita',
-  0x208a: 'sinal de mais subscrito',
-  0x208b: 'sinal de menos subscrito',
-  0x208c: 'sinal de igual subscrito',
-  0x208d: 'parêntese subscrito',
-  0x208e: 'parêntese subscrito',
+  0x207a: t('sinal de mais sobrescrito'),
+  0x207b: t('sinal de menos sobrescrito'),
+  0x207c: t('sinal de igual sobrescrito'),
+  0x207d: t('parêntese sobrescrito'),
+  0x207e: t('parêntese sobrescrito'),
+  0x207f: t('letra n sobrescrita'),
+  0x2071: t('letra i sobrescrita'),
+  0x208a: t('sinal de mais subscrito'),
+  0x208b: t('sinal de menos subscrito'),
+  0x208c: t('sinal de igual subscrito'),
+  0x208d: t('parêntese subscrito'),
+  0x208e: t('parêntese subscrito'),
 };
 
 const CHARACTER_NAMES: Record<number, string> = {
-  0x00a0: 'espaço não separável',
-  0x00ad: 'hífen condicional',
-  0x200b: 'espaço de largura zero',
-  0x200c: 'separador de largura zero',
-  0x200d: 'união de largura zero',
-  0x200e: 'marca de direção da esquerda para a direita',
-  0x200f: 'marca de direção da direita para a esquerda',
-  0x2028: 'separador de linha',
-  0x2029: 'separador de parágrafo',
-  0x202f: 'espaço estreito não separável',
-  0x2060: 'união de palavras',
-  0xfeff: 'marca de ordem de bytes (BOM)',
-  0xfffd: 'caractere de substituição (texto corrompido)',
-  0x2009: 'espaço fino',
-  0x200a: 'espaço capilar',
-  0x2002: 'espaço médio',
-  0x2003: 'espaço largo',
-  0x2212: 'sinal de menos',
-  0x2032: 'linha (minuto)',
-  0x2033: 'linha dupla (segundo)',
-  0x2713: 'sinal de visto',
-  0x2717: 'sinal de xis',
+  0x00a0: t('espaço não separável'),
+  0x00ad: t('hífen condicional'),
+  0x200b: t('espaço de largura zero'),
+  0x200c: t('separador de largura zero'),
+  0x200d: t('união de largura zero'),
+  0x200e: t('marca de direção da esquerda para a direita'),
+  0x200f: t('marca de direção da direita para a esquerda'),
+  0x2028: t('separador de linha'),
+  0x2029: t('separador de parágrafo'),
+  0x202f: t('espaço estreito não separável'),
+  0x2060: t('união de palavras'),
+  0xfeff: t('marca de ordem de bytes (BOM)'),
+  0xfffd: t('caractere de substituição (texto corrompido)'),
+  0x2009: t('espaço fino'),
+  0x200a: t('espaço capilar'),
+  0x2002: t('espaço médio'),
+  0x2003: t('espaço largo'),
+  0x2212: t('sinal de menos'),
+  0x2032: t('linha (minuto)'),
+  0x2033: t('linha dupla (segundo)'),
+  0x2713: t('sinal de visto'),
+  0x2717: t('sinal de xis'),
   0x2022: 'marcador',
-  0x25cf: 'círculo preto',
+  0x25cf: t('círculo preto'),
   0x2605: 'estrela',
 };
 
 function characterName(code: number): string | null {
   if (CHARACTER_NAMES[code]) return CHARACTER_NAMES[code]!;
   if (SUPERSCRIPT_NAMES[code]) return SUPERSCRIPT_NAMES[code]!;
-  if (code === 0x2070 || (code >= 0x2074 && code <= 0x2079)) return 'algarismo sobrescrito';
-  if (code >= 0x2080 && code <= 0x2089) return 'algarismo subscrito';
-  if (code >= 0x1d400 && code <= 0x1d7ff) return 'letra ou algarismo matemático estilizado';
+  if (code === 0x2070 || (code >= 0x2074 && code <= 0x2079)) return t('algarismo sobrescrito');
+  if (code >= 0x2080 && code <= 0x2089) return t('algarismo subscrito');
+  if (code >= 0x1d400 && code <= 0x1d7ff) return t('letra ou algarismo matemático estilizado');
   if (code >= 0x1f000 && code <= 0x1faff) return 'emoji';
-  if ((code >= 0x2600 && code <= 0x27bf) || code === 0xfe0f) return 'símbolo ou emoji';
-  if (code >= 0xe000 && code <= 0xf8ff) return 'caractere de uso privado (de uma fonte específica)';
-  if (code >= 0x4e00 && code <= 0x9fff) return 'ideograma chinês, japonês ou coreano';
-  if (code < 0x20 || (code >= 0x7f && code < 0xa0)) return 'caractere de controle';
+  if ((code >= 0x2600 && code <= 0x27bf) || code === 0xfe0f) return t('símbolo ou emoji');
+  if (code >= 0xe000 && code <= 0xf8ff) return t('caractere de uso privado (de uma fonte específica)');
+  if (code >= 0x4e00 && code <= 0x9fff) return t('ideograma chinês, japonês ou coreano');
+  if (code < 0x20 || (code >= 0x7f && code < 0xa0)) return t('caractere de controle');
   return null;
 }
 

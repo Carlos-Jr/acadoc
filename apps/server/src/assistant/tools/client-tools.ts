@@ -11,6 +11,7 @@ import type { AssistantChatContext, AssistantClientToolName } from '@editmytex/s
 import { z } from 'zod';
 
 import type { ChatTool } from '../client.js';
+import { t } from '@editmytex/shared';
 
 const MAX_CITATION_KEYS = 20;
 const MAX_PAGE = 100;
@@ -19,53 +20,53 @@ const MAX_EXPLANATION = 2_000;
 const MAX_ACRONYM = 40;
 
 const citacaoModoSchema = z.enum(['parentetica', 'narrativa'], {
-  message: 'O modo da citação deve ser "parentetica" ou "narrativa".',
+  message: t('O modo da citação deve ser "parentetica" ou "narrativa".'),
 });
 
 const proposalPlacementSchema = z.enum(['substituir_selecao', 'inserir_no_cursor'], {
-  message: 'O campo onde deve ser "substituir_selecao" ou "inserir_no_cursor".',
+  message: t('O campo onde deve ser "substituir_selecao" ou "inserir_no_cursor".'),
 });
 
 const insertCitationArgsSchema = z.strictObject({
   chaves: z
     .array(
       z
-        .string({ message: 'As chaves da citação devem ser textos.' })
+        .string({ message: t('As chaves da citação devem ser textos.') })
         .trim()
-        .min(1, 'As chaves da citação não podem ser vazias.'),
-      { message: 'Informe as chaves da bibliografia (chaves).' },
+        .min(1, t('As chaves da citação não podem ser vazias.')),
+      { message: t('Informe as chaves da bibliografia (chaves).') },
     )
-    .min(1, 'Informe ao menos uma chave da bibliografia para a citação.')
-    .max(MAX_CITATION_KEYS, `Uma citação pode ter no máximo ${MAX_CITATION_KEYS} chaves.`),
+    .min(1, t('Informe ao menos uma chave da bibliografia para a citação.'))
+    .max(MAX_CITATION_KEYS, t('Uma citação pode ter no máximo {MAX_CITATION_KEYS} chaves.', { MAX_CITATION_KEYS })),
   modo: citacaoModoSchema.optional(),
   pagina: z
-    .string({ message: 'A página da citação deve ser um texto.' })
+    .string({ message: t('A página da citação deve ser um texto.') })
     .trim()
-    .max(MAX_PAGE, `A página da citação deve ter no máximo ${MAX_PAGE} caracteres.`)
+    .max(MAX_PAGE, t('A página da citação deve ter no máximo {MAX_PAGE} caracteres.', { MAX_PAGE }))
     .optional(),
 });
 
 const markAcronymArgsSchema = z.strictObject({
   sigla: z
-    .string({ message: 'Informe a sigla (sigla).' })
+    .string({ message: t('Informe a sigla (sigla).') })
     .trim()
-    .min(1, 'Informe a sigla que deve ser marcada.')
-    .max(MAX_ACRONYM, `A sigla deve ter no máximo ${MAX_ACRONYM} caracteres.`),
+    .min(1, t('Informe a sigla que deve ser marcada.'))
+    .max(MAX_ACRONYM, t('A sigla deve ter no máximo {MAX_ACRONYM} caracteres.', { MAX_ACRONYM })),
 });
 
 const proposeTextArgsSchema = z.strictObject({
   texto: z
-    .string({ message: 'A proposta de texto deve ser um texto.' })
+    .string({ message: t('A proposta de texto deve ser um texto.') })
     .trim()
-    .min(1, 'A proposta de texto não pode ser vazia.')
+    .min(1, t('A proposta de texto não pode ser vazia.'))
     .max(
       MAX_PROPOSAL_TEXT,
-      `A proposta de texto deve ter no máximo ${MAX_PROPOSAL_TEXT} caracteres.`,
+      t('A proposta de texto deve ter no máximo {MAX_PROPOSAL_TEXT} caracteres.', { MAX_PROPOSAL_TEXT }),
     ),
   explicacao: z
-    .string({ message: 'A explicação da proposta deve ser um texto.' })
+    .string({ message: t('A explicação da proposta deve ser um texto.') })
     .trim()
-    .max(MAX_EXPLANATION, `A explicação deve ter no máximo ${MAX_EXPLANATION} caracteres.`)
+    .max(MAX_EXPLANATION, t('A explicação deve ter no máximo {MAX_EXPLANATION} caracteres.', { MAX_EXPLANATION }))
     .optional(),
   onde: proposalPlacementSchema,
 });
@@ -185,7 +186,7 @@ export type ClientToolValidation =
   | { ok: false; message: string };
 
 function invalid(name: AssistantClientToolName, message: string): ClientToolValidation {
-  return { ok: false, message: `Argumentos inválidos para ${name}: ${message}` };
+  return { ok: false, message: t('Argumentos inválidos para {name}: {message}', { name, message }) };
 }
 
 function requireChapter(context: AssistantChatContext): ClientToolValidation | null {
@@ -229,7 +230,7 @@ export function validateClientToolCall(
         return {
           ok: false,
           message:
-            'Não há seleção no editor para substituir. Peça ao usuário para selecionar o trecho ou use onde "inserir_no_cursor".',
+            t('Não há seleção no editor para substituir. Peça ao usuário para selecionar o trecho ou use onde "inserir_no_cursor".'),
         };
       }
       return { ok: true, args: { ...parsed.data } };

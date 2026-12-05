@@ -1,5 +1,6 @@
 import type { PretextualElements } from '@editmytex/shared';
 import { TextArea, TextField } from '../../ui';
+import { t } from '@editmytex/shared';
 
 export interface PretextualPanelProps {
   value: PretextualElements;
@@ -11,7 +12,7 @@ export interface PretextualPanelProps {
 function CharCounter({ count }: { count: number }) {
   return (
     <span className="char-counter">
-      {count} {count === 1 ? 'caractere' : 'caracteres'}
+      {count} {count === 1 ? t('caractere') : t('caracteres')}
     </span>
   );
 }
@@ -22,10 +23,10 @@ export function PretextualPanel({ value, epigraphAuthorError, onChange }: Pretex
     <div className="settings-stack">
       <div className="pretextual-field">
         <TextArea
-          label="Dedicatória"
+          label={t('Dedicatória')}
           rows={3}
-          placeholder="Ex.: Aos meus pais, pelo apoio em cada etapa."
-          hint="Homenagem curta e pessoal, com poucas linhas."
+          placeholder={t('Ex.: Aos meus pais, pelo apoio em cada etapa.')}
+          hint={t('Homenagem curta e pessoal, com poucas linhas.')}
           value={value.dedication}
           onChange={(event) => onChange({ dedication: event.target.value })}
         />
@@ -34,10 +35,10 @@ export function PretextualPanel({ value, epigraphAuthorError, onChange }: Pretex
 
       <div className="pretextual-field">
         <TextArea
-          label="Agradecimentos"
+          label={t('Agradecimentos')}
           rows={6}
-          placeholder="Ex.: Agradeço à instituição e ao orientador pelo acompanhamento durante a pesquisa."
-          hint="Texto livre para reconhecer pessoas e instituições que contribuíram com o trabalho."
+          placeholder={t('Ex.: Agradeço à instituição e ao orientador pelo acompanhamento durante a pesquisa.')}
+          hint={t('Texto livre para reconhecer pessoas e instituições que contribuíram com o trabalho.')}
           value={value.acknowledgments}
           onChange={(event) => onChange({ acknowledgments: event.target.value })}
         />
@@ -46,10 +47,10 @@ export function PretextualPanel({ value, epigraphAuthorError, onChange }: Pretex
 
       <div className="pretextual-field">
         <TextArea
-          label="Epígrafe"
+          label={t('Epígrafe')}
           rows={3}
-          placeholder="Ex.: A ciência é o que sabemos; a filosofia é o que não sabemos."
-          hint="Frase que abre o trabalho. O autor da frase é obrigatório quando a epígrafe é preenchida."
+          placeholder={t('Ex.: A ciência é o que sabemos; a filosofia é o que não sabemos.')}
+          hint={t('Frase que abre o trabalho. O autor da frase é obrigatório quando a epígrafe é preenchida.')}
           value={value.epigraph}
           onChange={(event) => onChange({ epigraph: event.target.value })}
         />
@@ -57,9 +58,9 @@ export function PretextualPanel({ value, epigraphAuthorError, onChange }: Pretex
       </div>
 
       <TextField
-        label="Autor da epígrafe"
-        placeholder="Ex.: Bertrand Russell"
-        hint="Quem disse a frase da epígrafe."
+        label={t('Autor da epígrafe')}
+        placeholder={t('Ex.: Bertrand Russell')}
+        hint={t('Quem disse a frase da epígrafe.')}
         value={value.epigraphAuthor}
         error={epigraphAuthorError}
         onChange={(event) => onChange({ epigraphAuthor: event.target.value })}

@@ -3,6 +3,7 @@ import type { Acronym } from '@editmytex/shared';
 import { Hash, Search } from 'lucide-react';
 import { normalizeTerm } from './slashCommands';
 import { useActiveOptionIntoView } from './useActiveOptionIntoView';
+import { t } from '@editmytex/shared';
 
 export interface AcronymListProps {
   acronyms: Acronym[];
@@ -42,7 +43,7 @@ export function AcronymList({ acronyms, onSelect, onClose }: AcronymListProps) {
   return (
     <div className="selector">
       <div className="selector__header">
-        <span>Sigla</span>
+        <span>{t('Sigla')}</span>
       </div>
 
       <label className="selector__search">
@@ -50,8 +51,8 @@ export function AcronymList({ acronyms, onSelect, onClose }: AcronymListProps) {
         <input
           ref={inputRef}
           type="search"
-          aria-label="Buscar sigla"
-          placeholder="Buscar sigla ou forma por extenso"
+          aria-label={t('Buscar sigla')}
+          placeholder={t('Buscar sigla ou forma por extenso')}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -81,11 +82,11 @@ export function AcronymList({ acronyms, onSelect, onClose }: AcronymListProps) {
       {filtered.length === 0 ? (
         <p className="selector__empty">
           {acronyms.length === 0
-            ? 'Nenhuma sigla cadastrada. Adicione em Configurações › Arquivos.'
-            : `Nenhuma sigla encontrada para “${query}”.`}
+            ? t('Nenhuma sigla cadastrada. Adicione em Configurações › Arquivos.')
+            : t('Nenhuma sigla encontrada para “{query}”.', { query })}
         </p>
       ) : (
-        <div className="selector__list" ref={listRef} role="listbox" aria-label="Siglas do projeto">
+        <div className="selector__list" ref={listRef} role="listbox" aria-label={t('Siglas do projeto')}>
           {filtered.map((acronym, index) => (
             <button
               key={acronym.id}
@@ -115,7 +116,7 @@ export function AcronymList({ acronyms, onSelect, onClose }: AcronymListProps) {
       )}
 
       <div className="selector__hint">
-        <kbd>Enter</kbd> inserir <span aria-hidden="true">·</span> <kbd>Esc</kbd> fechar
+        <kbd>Enter</kbd> {t('inserir')} <span aria-hidden="true">·</span> <kbd>{t('Esc')}</kbd> {t('fechar')}
       </div>
     </div>
   );

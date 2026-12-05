@@ -3,19 +3,20 @@ import './settings-extra.css';
 import { Info } from 'lucide-react';
 import { Button, InfoTip, Select } from '../../ui';
 import { CodeThemePicker } from './CodeThemePicker';
+import { t } from '@editmytex/shared';
 
 /** Estilos oferecidos na interface (o APA não é mais oferecido), com o exemplo no texto. */
 export const CITATION_STYLE_OPTIONS: Array<{ value: CitationStyle; label: string }> = [
-  { value: 'abnt', label: 'ABNT autor-data — (Silva, 2024)' },
-  { value: 'abnt-numeric', label: 'ABNT numérico — (1)' },
-  { value: 'ieee', label: 'IEEE — [1]' },
+  { value: 'abnt', label: t('ABNT autor-data — (Silva, 2024)') },
+  { value: 'abnt-numeric', label: t('ABNT numérico — (1)') },
+  { value: 'ieee', label: t('IEEE — [1]') },
 ];
 
 /** Como a citação aparece no texto, nas duas formas, para o estilo escolhido. */
 const CITATION_EXAMPLES: Partial<Record<CitationStyle, { parenthetical: string; narrative: string }>> = {
-  abnt: { parenthetical: '(Silva, 2024, p. 10)', narrative: 'Segundo Silva (2024)' },
-  'abnt-numeric': { parenthetical: '(1, p. 10)', narrative: 'Segundo Silva (1)' },
-  ieee: { parenthetical: '[1, p. 10]', narrative: 'Segundo Silva [1]' },
+  abnt: { parenthetical: t('(Silva, 2024, p. 10)'), narrative: t('Segundo Silva (2024)') },
+  'abnt-numeric': { parenthetical: t('(1, p. 10)'), narrative: t('Segundo Silva (1)') },
+  ieee: { parenthetical: t('[1, p. 10]'), narrative: t('Segundo Silva [1]') },
 };
 
 export interface FormattingPanelProps {
@@ -38,18 +39,18 @@ export function FormattingPanel({ draft, legacyApa, onChange }: FormattingPanelP
       <div className="settings-grid">
         <div className="settings-citation">
           <Select
-            label="Estilo de citação"
-            hint="A troca vale para todas as citações do projeto, no editor e no PDF."
+            label={t('Estilo de citação')}
+            hint={t('A troca vale para todas as citações do projeto, no editor e no PDF.')}
             value={draft.citationStyle}
             onChange={(event) => onChange({ citationStyle: event.target.value as CitationStyle })}
             options={CITATION_STYLE_OPTIONS}
           />
           <p className="settings-citation__example" aria-live="polite">
-            No texto: <span>{example.parenthetical}</span> ou <span>{example.narrative}</span>
+            {t('No texto:')} <span>{example.parenthetical}</span> {t('ou')} <span>{example.narrative}</span>
           </p>
         </div>
         <Select
-          label="Tamanho da fonte"
+          label={t('Tamanho da fonte')}
           value={String(draft.fontSize)}
           onChange={(event) =>
             onChange({ fontSize: Number(event.target.value) as DocumentSettings['fontSize'] })
@@ -61,26 +62,26 @@ export function FormattingPanel({ draft, legacyApa, onChange }: FormattingPanelP
           ]}
         />
         <Select
-          label="Espaçamento entre linhas"
+          label={t('Espaçamento entre linhas')}
           value={String(draft.lineSpacing)}
           onChange={(event) =>
             onChange({ lineSpacing: Number(event.target.value) as DocumentSettings['lineSpacing'] })
           }
           options={[
-            { value: '1', label: 'Simples (1,0)' },
-            { value: '1.5', label: 'Um e meio (1,5)' },
-            { value: '2', label: 'Duplo (2,0)' },
+            { value: '1', label: t('Simples (1,0)') },
+            { value: '1.5', label: t('Um e meio (1,5)') },
+            { value: '2', label: t('Duplo (2,0)') },
           ]}
         />
         <Select
-          label="Papel"
+          label={t('Papel')}
           value={draft.paper}
           onChange={(event) =>
             onChange({ paper: event.target.value as DocumentSettings['paper'] })
           }
           options={[
-            { value: 'a4', label: 'A4 (210 × 297 mm)' },
-            { value: 'letter', label: 'Carta (216 × 279 mm)' },
+            { value: 'a4', label: t('A4 (210 × 297 mm)') },
+            { value: 'letter', label: t('Carta (216 × 279 mm)') },
           ]}
         />
       </div>
@@ -89,32 +90,29 @@ export function FormattingPanel({ draft, legacyApa, onChange }: FormattingPanelP
         <div className="settings-suggestion" role="status">
           <Info size={17} aria-hidden="true" />
           <p>
-            O layout IEEE usa citações numéricas entre colchetes. O estilo ABNT continua valendo,
-            mas o PDF fica mais próximo das normas IEEE com o estilo IEEE.
+            {t('O layout IEEE usa citações numéricas entre colchetes. O estilo ABNT continua valendo, mas o PDF fica mais próximo das normas IEEE com o estilo IEEE.')}
           </p>
           <Button
             variant="outline"
             size="sm"
             onClick={() => onChange({ citationStyle: 'ieee' })}
           >
-            Usar IEEE
+            {t('Usar IEEE')}
           </Button>
         </div>
       ) : null}
 
       {legacyApa ? (
         <p className="settings-note">
-          Este projeto usava o estilo APA, que não é mais oferecido. Ao salvar, o documento passa a
-          usar ABNT.
+          {t('Este projeto usava o estilo APA, que não é mais oferecido. Ao salvar, o documento passa a usar ABNT.')}
         </p>
       ) : null}
 
       <div className="settings-section">
         <div className="settings-section__heading">
-          <h3 className="settings-section__title">Blocos de código</h3>
-          <InfoTip label="Sobre os blocos de código">
-            O tema escolhe as cores do realce, no editor e no PDF. Todos os temas são para fundo
-            claro: o documento continua legível quando impresso em preto e branco.
+          <h3 className="settings-section__title">{t('Blocos de código')}</h3>
+          <InfoTip label={t('Sobre os blocos de código')}>
+            {t('O tema escolhe as cores do realce, no editor e no PDF. Todos os temas são para fundo claro: o documento continua legível quando impresso em preto e branco.')}
           </InfoTip>
         </div>
         <CodeThemePicker

@@ -1,6 +1,7 @@
 import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewWrapper } from '@tiptap/react';
 import { Lightbulb, X } from 'lucide-react';
+import { t } from '@editmytex/shared';
 
 /**
  * Dica de escrita da estrutura guiada: caixa discreta cinza-azulada com a
@@ -18,13 +19,13 @@ export function HintView({ node, deleteNode }: NodeViewProps) {
       <button
         type="button"
         className="hint-node__dismiss"
-        aria-label="Dispensar dica"
-        title="Dispensar dica"
+        aria-label={t('Dispensar dica')}
+        title={t('Dispensar dica')}
         onMouseDown={(event) => event.stopPropagation()}
         onClick={() => deleteNode()}
       >
         <X size={14} aria-hidden="true" />
-        Dispensar
+        {t('Dispensar')}
       </button>
     </NodeViewWrapper>
   );

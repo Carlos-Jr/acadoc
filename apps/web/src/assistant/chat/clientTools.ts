@@ -13,7 +13,7 @@ import type {
   AssistantToolCall,
   DocumentIssue,
 } from '@editmytex/shared';
-import { summarizeIssues, summaryLabel } from '@editmytex/shared';
+import { t, summarizeIssues, summaryLabel } from '@editmytex/shared';
 
 import { errorMessage } from '../../api/client';
 import { evaluateDocument, loadReviewData, type ReviewData } from '../../review/checks';
@@ -67,10 +67,10 @@ export type ApplyProposalOutcome =
   | { ok: false; reason: string };
 
 const NO_EDITOR_MESSAGE =
-  'Nenhum capítulo está aberto no editor. Abra um capítulo para usar esta ferramenta.';
+  t('Nenhum capítulo está aberto no editor. Abra um capítulo para usar esta ferramenta.');
 
 const CHAPTER_CHANGED_MESSAGE =
-  'O capítulo aberto mudou desde o pedido. Abra o capítulo certo e peça novamente.';
+  t('O capítulo aberto mudou desde o pedido. Abra o capítulo certo e peça novamente.');
 
 function toolMessage(
   call: AssistantToolCall,
@@ -134,7 +134,7 @@ async function insertCitation(
   const validKeys = keys.filter((key) => key !== '');
 
   if (validKeys.length === 0) {
-    return failure(call, 'Informe ao menos uma chave da bibliografia para a citação.');
+    return failure(call, t('Informe ao menos uma chave da bibliografia para a citação.'));
   }
 
   let known = environment.bibliographyKeys;
@@ -146,7 +146,7 @@ async function insertCitation(
   if (missing.length > 0) {
     return failure(
       call,
-      `Estas chaves não estão na bibliografia: ${missing.join(', ')}.`,
+      t('Estas chaves não estão na bibliografia: {0}.', { 0: missing.join(', ') }),
       { chavesAusentes: missing },
     );
   }
@@ -161,13 +161,13 @@ function insertCitationNow(
 ): ClientToolOutcome {
   const position = inlineInsertPosition(editor);
   if (position === null) {
-    return failure(call, 'Coloque o cursor em um parágrafo para inserir a citação.');
+    return failure(call, t('Coloque o cursor em um parágrafo para inserir a citação.'));
   }
 
   const mode = call.args.modo === 'narrativa' ? 'narrative' : 'parenthetical';
   const page = readString(call.args.pagina).trim();
   const citation = editor.schema.nodes.citation;
-  if (!citation) return failure(call, 'O editor não está pronto para inserir citações.');
+  if (!citation) return failure(call, t('O editor não está pronto para inserir citações.'));
 
   try {
     const transaction = editor.state.tr.insert(
@@ -176,7 +176,7 @@ function insertCitationNow(
     );
     editor.view.dispatch(transaction);
   } catch {
-    return failure(call, 'Não foi possível inserir a citação neste ponto do texto.');
+    return failure(call, t('Não foi possível inserir a citação neste ponto do texto.'));
   }
 
   const keysLabel = validKeys.join('; ');
@@ -186,7 +186,7 @@ function insertCitationNow(
     message: toolMessage(
       call,
       true,
-      `Citação inserida: ${keysLabel}${pageLabel}.`,
+      t('Citação inserida: {keysLabel}{pageLabel}.', { keysLabel, pageLabel }),
       { chaves: validKeys, modo: mode === 'narrative' ? 'narrativa' : 'parentetica' },
     ),
   };
@@ -233,10 +233,10 @@ export interface MarkAcronymResult {
  * blocos de código e trechos com a marca de código.
  */
 export function markAcronymOccurrences(editor: Editor, key: string): MarkAcronymResult {
-  if (key === '') return { ok: false, count: 0, reason: 'Informe a sigla.' };
+  if (key === '') return { ok: false, count: 0, reason: t('Informe a sigla.') };
   const acronymType = editor.schema.nodes.acronym;
   if (!acronymType) {
-    return { ok: false, count: 0, reason: 'O editor não está pronto para marcar siglas.' };
+    return { ok: false, count: 0, reason: t('O editor não está pronto para marcar siglas.') };
   }
 
   const pattern = new RegExp(escapeRegExp(key), 'g');
@@ -281,7 +281,7 @@ export function markAcronymOccurrences(editor: Editor, key: string): MarkAcronym
     return {
       ok: false,
       count: 0,
-      reason: 'Não foi possível marcar a sigla neste trecho do texto.',
+      reason: t('Não foi possível marcar a sigla neste trecho do texto.'),
     };
   }
 
@@ -296,23 +296,23 @@ async function markAcronym(
   if (!editor) return failure(call, NO_EDITOR_MESSAGE);
 
   const key = readString(call.args.sigla).trim();
-  if (key === '') return failure(call, 'Informe a sigla que deve ser marcada.');
+  if (key === '') return failure(call, t('Informe a sigla que deve ser marcada.'));
 
   let known = environment.acronymKeys;
   if (!known.has(key)) {
     known = await freshKeys(known, environment.resolveAcronymKeys);
   }
   if (!known.has(key)) {
-    return failure(call, `A sigla ${key} não está cadastrada neste projeto.`);
+    return failure(call, t('A sigla {key} não está cadastrada neste projeto.', { key }));
   }
 
   const result = markAcronymOccurrences(editor, key);
-  if (!result.ok) return failure(call, result.reason ?? 'Não foi possível marcar a sigla.');
+  if (!result.ok) return failure(call, result.reason ?? t('Não foi possível marcar a sigla.'));
 
   const summary =
     result.count === 0
-      ? `Nenhuma ocorrência de ${key} em texto simples foi encontrada no capítulo.`
-      : `${result.count} ${result.count === 1 ? 'ocorrência' : 'ocorrências'} de ${key} ${result.count === 1 ? 'marcada' : 'marcadas'} como sigla.`;
+      ? t('Nenhuma ocorrência de {key} em texto simples foi encontrada no capítulo.', { key })
+      : t('{count} {0} de {key} {1} como sigla.', { count: result.count, 0: result.count === 1 ? t('ocorrência') : t('ocorrências'), key, 1: result.count === 1 ? t('marcada') : t('marcadas') });
 
   return {
     kind: 'message',
@@ -352,14 +352,14 @@ async function verifyDocument(
       message: toolMessage(
         call,
         true,
-        summary.total === 0 ? `${label}.` : `${label} no documento.`,
+        summary.total === 0 ? `${label}.` : t('{label} no documento.', { label }),
         { resumo: summary, problemas: summarizeForModel(issues) },
       ),
     };
   } catch (error) {
     return failure(
       call,
-      errorMessage(error, 'Não foi possível verificar o documento agora.'),
+      errorMessage(error, t('Não foi possível verificar o documento agora.')),
     );
   }
 }
@@ -379,11 +379,11 @@ function proposeText(
     return failure(call, CHAPTER_CHANGED_MESSAGE);
   }
   if (!serialized) {
-    return failure(call, 'Não foi possível capturar a seleção do pedido. Tente novamente.');
+    return failure(call, t('Não foi possível capturar a seleção do pedido. Tente novamente.'));
   }
 
   const text = readString(call.args.texto);
-  if (text.trim() === '') return failure(call, 'A proposta de texto veio vazia.');
+  if (text.trim() === '') return failure(call, t('A proposta de texto veio vazia.'));
 
   const placement: ProposalPlacement =
     call.args.onde === 'inserir_no_cursor' ? 'inserir_no_cursor' : 'substituir_selecao';
@@ -413,7 +413,7 @@ export async function runClientTool(
   serialized: SerializedSelection | null,
 ): Promise<ClientToolOutcome> {
   if (!isClientToolName(call.name)) {
-    return failure(call, 'Esta ferramenta não pode ser executada no navegador.');
+    return failure(call, t('Esta ferramenta não pode ser executada no navegador.'));
   }
 
   switch (call.name) {
@@ -426,7 +426,7 @@ export async function runClientTool(
     case 'verificar_documento':
       return verifyDocument(call, environment);
     default:
-      return failure(call, 'Ferramenta desconhecida.');
+      return failure(call, t('Ferramenta desconhecida.'));
   }
 }
 
@@ -451,7 +451,7 @@ export function applyChatProposal(
     if (!selection.empty || selection.from !== proposal.serialized.from) {
       return {
         ok: false,
-        reason: 'O cursor mudou desde o pedido. Posicione o cursor e peça novamente.',
+        reason: t('O cursor mudou desde o pedido. Posicione o cursor e peça novamente.'),
       };
     }
   }
@@ -465,8 +465,8 @@ export function applyChatProposal(
   if (outcome.reason === 'changed') {
     return {
       ok: false,
-      reason: 'A seleção mudou desde o pedido. Selecione o texto novamente e peça de novo.',
+      reason: t('A seleção mudou desde o pedido. Selecione o texto novamente e peça de novo.'),
     };
   }
-  return { ok: false, reason: 'Não foi possível aplicar a proposta neste trecho do texto.' };
+  return { ok: false, reason: t('Não foi possível aplicar a proposta neste trecho do texto.') };
 }

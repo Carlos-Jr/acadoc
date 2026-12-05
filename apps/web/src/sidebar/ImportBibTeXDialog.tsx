@@ -4,6 +4,7 @@ import { FileUp } from 'lucide-react';
 import { Button, Dialog, TextArea, useToast } from '../ui';
 import { bibApi, errorMessage } from '../api/client';
 import { useImportBibtex } from '../api/hooks';
+import { t } from '@editmytex/shared';
 
 export interface ImportBibTeXDialogProps {
   open: boolean;
@@ -37,7 +38,7 @@ export function ImportBibTeXDialog({ open, projectId, onClose }: ImportBibTeXDia
       const content = await file.text();
       setBibtex(content);
     } catch {
-      setError('Não foi possível ler o arquivo .bib.');
+      setError(t('Não foi possível ler o arquivo .bib.'));
     } finally {
       setReadingFile(false);
     }
@@ -46,7 +47,7 @@ export function ImportBibTeXDialog({ open, projectId, onClose }: ImportBibTeXDia
   const submit = () => {
     setError('');
     if (!bibtex.trim()) {
-      setError('Cole o conteúdo BibTeX ou selecione um arquivo .bib.');
+      setError(t('Cole o conteúdo BibTeX ou selecione um arquivo .bib.'));
       return;
     }
     importMutation.mutate(bibtex, {
@@ -54,12 +55,12 @@ export function ImportBibTeXDialog({ open, projectId, onClose }: ImportBibTeXDia
         setResult(imported);
         toast.push(
           imported.imported.length > 0
-            ? `${imported.imported.length} referência(s) importada(s).`
-            : 'Nenhuma referência nova foi importada.',
+            ? t('{length} referência(s) importada(s).', { length: imported.imported.length })
+            : t('Nenhuma referência nova foi importada.'),
           imported.imported.length > 0 ? 'success' : 'info',
         );
       },
-      onError: (mutationError) => setError(errorMessage(mutationError, 'Não foi possível importar as referências.')),
+      onError: (mutationError) => setError(errorMessage(mutationError, t('Não foi possível importar as referências.'))),
     });
   };
 
@@ -67,20 +68,20 @@ export function ImportBibTeXDialog({ open, projectId, onClose }: ImportBibTeXDia
     <Dialog
       open={open}
       onClose={onClose}
-      title="Importar BibTeX"
-      info="Cole o conteúdo de um arquivo .bib ou envie o arquivo do seu gerenciador de referências."
+      title={t('Importar BibTeX')}
+      info={t('Cole o conteúdo de um arquivo .bib ou envie o arquivo do seu gerenciador de referências.')}
       size="lg"
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            {result ? 'Concluir' : 'Cancelar'}
+            {result ? t('Concluir') : t('Cancelar')}
           </Button>
           <Button
             variant="primary"
             onClick={submit}
             loading={importMutation.isPending || readingFile}
           >
-            Importar referências
+            {t('Importar referências')}
           </Button>
         </>
       }
@@ -92,7 +93,7 @@ export function ImportBibTeXDialog({ open, projectId, onClose }: ImportBibTeXDia
             type="file"
             accept=".bib,text/x-bibtex,text/plain"
             className="visually-hidden"
-            aria-label="Arquivo BibTeX"
+            aria-label={t('Arquivo BibTeX')}
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) void readFile(file);
@@ -104,15 +105,15 @@ export function ImportBibTeXDialog({ open, projectId, onClose }: ImportBibTeXDia
             iconLeft={<FileUp size={17} />}
             onClick={() => fileRef.current?.click()}
           >
-            Selecionar arquivo .bib
+            {t('Selecionar arquivo .bib')}
           </Button>
-          <span className="bib-import__hint">ou cole o conteúdo abaixo</span>
+          <span className="bib-import__hint">{t('ou cole o conteúdo abaixo')}</span>
         </div>
 
         <TextArea
-          label="Conteúdo BibTeX"
+          label={t('Conteúdo BibTeX')}
           rows={10}
-          placeholder={'@article{chave,\n  author = {Sobrenome, Nome},\n  title = {Título},\n  year = {2024}\n}'}
+          placeholder={t('@article{chave,\n  author = {Sobrenome, Nome},\n  title = {Título},\n  year = {2024}\n}')}
           value={bibtex}
           onChange={(event) => setBibtex(event.target.value)}
         />
@@ -126,11 +127,11 @@ export function ImportBibTeXDialog({ open, projectId, onClose }: ImportBibTeXDia
         {result ? (
           <div className="bib-import__result" role="status">
             <p>
-              <strong>{result.imported.length}</strong> referência(s) importada(s).
+              <strong>{result.imported.length}</strong> {t('referência(s) importada(s).')}
             </p>
             {result.skipped.length > 0 ? (
               <div>
-                <p>Não importadas:</p>
+                <p>{t('Não importadas:')}</p>
                 <ul>
                   {result.skipped.map((item) => (
                     <li key={item.key}>

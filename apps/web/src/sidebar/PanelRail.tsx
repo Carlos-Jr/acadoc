@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { isPanelVisible, useUiStore, type PanelId } from './uiStore';
+import { t } from '@editmytex/shared';
 
 interface RailEntry {
   id: PanelId;
@@ -29,32 +30,32 @@ interface RailEntry {
  * aparece quando o recurso está habilitado e o papel permite escrever.
  */
 const ENTRIES: RailEntry[] = [
-  { id: 'documents', label: 'Documentos', icon: <FileText size={19} /> },
-  { id: 'structure', label: 'Estrutura', icon: <ListTree size={19} /> },
+  { id: 'documents', label: t('Documentos'), icon: <FileText size={19} /> },
+  { id: 'structure', label: t('Estrutura'), icon: <ListTree size={19} /> },
   {
     id: 'resources',
-    label: 'Recursos',
+    label: t('Recursos'),
     icon: <Library size={19} />,
-    hint: 'Imagens, referências e siglas',
+    hint: t('Imagens, referências e siglas'),
   },
-  { id: 'comments', label: 'Comentários', icon: <MessageSquare size={19} /> },
+  { id: 'comments', label: t('Comentários'), icon: <MessageSquare size={19} /> },
   {
     id: 'assistant',
-    label: 'Assistente',
+    label: t('Assistente'),
     icon: <Sparkles size={19} />,
-    hint: 'Chat com ferramentas no capítulo aberto',
+    hint: t('Chat com ferramentas no capítulo aberto'),
   },
   {
     id: 'review',
-    label: 'Verificar',
+    label: t('Verificar'),
     icon: <ListChecks size={19} />,
-    hint: 'Problemas do documento',
+    hint: t('Problemas do documento'),
   },
   {
     id: 'writing',
-    label: 'Escrita',
+    label: t('Escrita'),
     icon: <PenLine size={19} />,
-    hint: 'Notas, frases e estatísticas',
+    hint: t('Notas, frases e estatísticas'),
   },
 ];
 
@@ -99,7 +100,7 @@ export function PanelRail({
     : ENTRIES.filter((entry) => entry.id !== 'assistant');
 
   return (
-    <nav className="rail" aria-label="Painéis do projeto">
+    <nav className="rail" aria-label={t('Painéis do projeto')}>
       <div className="rail__list">
         {entries.map((entry) => {
           const active = activePanel === entry.id && visible;
@@ -131,9 +132,9 @@ export function PanelRail({
           className={['rail__button', historyActive ? 'rail__button--active' : '']
             .filter(Boolean)
             .join(' ')}
-          aria-label="Histórico do projeto"
+          aria-label={t('Histórico do projeto')}
           aria-pressed={historyActive}
-          title="Histórico do projeto (Ctrl+Alt+H)"
+          title={t('Histórico do projeto (Ctrl+Alt+H)')}
           onClick={() => (historyActive ? closePanel() : onOpenHistory())}
         >
           <History size={19} />
@@ -141,8 +142,8 @@ export function PanelRail({
         <button
           type="button"
           className={['rail__button', focusMode ? 'rail__button--active' : ''].filter(Boolean).join(' ')}
-          aria-label="Modo foco (Ctrl+Shift+F)"
-          title="Modo foco (Ctrl+Shift+F)"
+          aria-label={t('Modo foco (Ctrl+Shift+F)')}
+          title={t('Modo foco (Ctrl+Shift+F)')}
           aria-pressed={focusMode}
           onClick={toggleFocusMode}
         >

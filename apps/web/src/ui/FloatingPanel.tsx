@@ -2,6 +2,7 @@ import { useEffect, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
+import { t } from '@editmytex/shared';
 
 export interface FloatingPanelProps {
   open: boolean;
@@ -46,7 +47,7 @@ export function FloatingPanel({
     >
       <header className="floating-panel__header">
         <h2 id={titleId}>{title}</h2>
-        <IconButton label="Fechar" size="sm" onClick={onClose}>
+        <IconButton label={t('Fechar')} size="sm" onClick={onClose}>
           <X size={18} />
         </IconButton>
       </header>

@@ -10,6 +10,7 @@ import {
   type ShareRole,
 } from '../api/members';
 import { Button, Dialog, IconButton, Select, TextField, useToast } from '../ui';
+import { t } from '@editmytex/shared';
 
 export interface ShareDialogProps {
   open: boolean;
@@ -20,13 +21,13 @@ export interface ShareDialogProps {
 }
 
 const ROLE_OPTIONS: Array<{ value: ShareRole; label: string }> = [
-  { value: 'reviewer', label: 'Revisor (lê e comenta)' },
-  { value: 'editor', label: 'Editor (edita o conteúdo)' },
+  { value: 'reviewer', label: t('Revisor (lê e comenta)') },
+  { value: 'editor', label: t('Editor (edita o conteúdo)') },
 ];
 
 function roleLabel(role: ProjectMember['role']): string {
-  if (role === 'owner') return 'Dono';
-  return role === 'editor' ? 'Editor' : 'Revisor';
+  if (role === 'owner') return t('Dono');
+  return role === 'editor' ? t('Editor') : t('Revisor');
 }
 
 /** Compartilhamento do projeto: membros, papéis e remoção. */
@@ -55,7 +56,7 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
   const submit = () => {
     const value = username.trim();
     if (!value) {
-      setError('Informe o nome de usuário.');
+      setError(t('Informe o nome de usuário.'));
       return;
     }
     setError('');
@@ -63,7 +64,7 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
       { username: value, role },
       {
         onSuccess: (member) => {
-          toast.push(`${member.displayName} agora pode acessar o projeto.`);
+          toast.push(t('{displayName} agora pode acessar o projeto.', { displayName: member.displayName }));
           setUsername('');
         },
         onError: (submitError) => setError(errorMessage(submitError)),
@@ -75,11 +76,11 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
     <Dialog
       open={open}
       onClose={onClose}
-      title="Compartilhar projeto"
+      title={t('Compartilhar projeto')}
       size="md"
       footer={
         <Button variant="primary" onClick={onClose}>
-          Concluir
+          {t('Concluir')}
         </Button>
       }
     >
@@ -87,8 +88,8 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
         {canManage ? (
           <div className="share-add">
             <TextField
-              label="Nome de usuário"
-              placeholder="Ex.: orientador"
+              label={t('Nome de usuário')}
+              placeholder={t('Ex.: orientador')}
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               error={error || undefined}
@@ -100,7 +101,7 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
               }}
             />
             <Select
-              label="Papel"
+              label={t('Papel')}
               value={role}
               options={ROLE_OPTIONS}
               onChange={(event) => setRole(event.target.value as ShareRole)}
@@ -112,19 +113,19 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
               loading={addMember.isPending}
               className="share-add__button"
             >
-              Adicionar
+              {t('Adicionar')}
             </Button>
           </div>
         ) : (
-          <p className="panel-empty">Apenas o dono do projeto pode gerenciar membros.</p>
+          <p className="panel-empty">{t('Apenas o dono do projeto pode gerenciar membros.')}</p>
         )}
 
         {membersQuery.isLoading ? (
-          <p className="panel-empty">Carregando membros…</p>
+          <p className="panel-empty">{t('Carregando membros…')}</p>
         ) : members.length === 0 ? (
-          <p className="panel-empty">Nenhum membro ainda.</p>
+          <p className="panel-empty">{t('Nenhum membro ainda.')}</p>
         ) : (
-          <ul className="share-list" aria-label="Membros do projeto">
+          <ul className="share-list" aria-label={t('Membros do projeto')}>
             {members.map((member) => {
               const isOwner = member.role === 'owner';
               return (
@@ -138,7 +139,7 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
                   ) : (
                     <>
                       <Select
-                        label={`Papel de ${member.displayName}`}
+                        label={t('Papel de {displayName}', { displayName: member.displayName })}
                         className="share-item__select"
                         value={member.role === 'editor' ? 'editor' : 'reviewer'}
                         options={ROLE_OPTIONS}
@@ -147,7 +148,7 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
                           updateRole.mutate(
                             { userId: member.userId, role: next },
                             {
-                              onSuccess: () => toast.push('Papel atualizado.'),
+                              onSuccess: () => toast.push(t('Papel atualizado.')),
                               onError: (updateError) =>
                                 toast.push(errorMessage(updateError), 'error'),
                             },
@@ -155,7 +156,7 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
                         }}
                       />
                       <IconButton
-                        label={`Remover ${member.displayName}`}
+                        label={t('Remover {displayName}', { displayName: member.displayName })}
                         size="sm"
                         onClick={() => setRemoveTarget(member)}
                       >
@@ -172,12 +173,11 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
         {removeTarget ? (
           <div className="share-confirm">
             <p>
-              Remover <strong>{removeTarget.displayName}</strong> do projeto? A pessoa deixa de
-              acessar o texto imediatamente.
+              {t('Remover')} <strong>{removeTarget.displayName}</strong> {t('do projeto? A pessoa deixa de acessar o texto imediatamente.')}
             </p>
             <div className="share-confirm__actions">
               <Button variant="ghost" size="sm" onClick={() => setRemoveTarget(null)}>
-                Cancelar
+                {t('Cancelar')}
               </Button>
               <Button
                 variant="danger"
@@ -186,14 +186,14 @@ export function ShareDialog({ open, projectId, canManage, onClose }: ShareDialog
                 onClick={() => {
                   removeMember.mutate(removeTarget.userId, {
                     onSuccess: () => {
-                      toast.push('Membro removido.');
+                      toast.push(t('Membro removido.'));
                       setRemoveTarget(null);
                     },
                     onError: (removeError) => toast.push(errorMessage(removeError), 'error'),
                   });
                 }}
               >
-                Remover
+                {t('Remover')}
               </Button>
             </div>
           </div>

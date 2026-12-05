@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Button, Dialog, TextArea, TextField } from '../ui';
 import { ensureLabelPrefix } from '../lib/labels';
+import { t } from '@editmytex/shared';
 
 export interface FigureValue {
   label: string;
@@ -49,37 +50,37 @@ export function FigureDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Editar figura"
+      title={t('Editar figura')}
       size="md"
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button variant="primary" onClick={submit}>
-            Salvar figura
+            {t('Salvar figura')}
           </Button>
         </>
       }
     >
       <div className="form-stack">
         <TextField
-          label="Rótulo"
+          label={t('Rótulo')}
           placeholder="fig-arquitetura"
-          hint="Usado nas referências cruzadas. Letras minúsculas, números e hífens."
+          hint={t('Usado nas referências cruzadas. Letras minúsculas, números e hífens.')}
           value={label}
           onChange={(event) => setLabel(event.target.value)}
         />
         <TextArea
-          label="Legenda"
+          label={t('Legenda')}
           rows={3}
-          placeholder="Descreva o que a figura mostra"
+          placeholder={t('Descreva o que a figura mostra')}
           value={caption}
           onChange={(event) => setCaption(event.target.value)}
         />
         <div className="field">
           <label className="field__label" htmlFor={widthId}>
-            Largura: {width}% da página
+            {t('Largura:')} {width}{t('% da página')}
           </label>
           <input
             id={widthId}

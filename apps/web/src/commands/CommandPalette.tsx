@@ -27,6 +27,7 @@ import {
   useCommandRegistry,
 } from './registry';
 import './command-palette.css';
+import { t } from '@editmytex/shared';
 
 /** Só a paleta montada por último responde ao atalho e ao evento global. */
 let activeOwner: symbol | null = null;
@@ -271,7 +272,7 @@ export function CommandPalette({ userId = null }: CommandPaletteProps = {}) {
         className="command-palette"
         role="dialog"
         aria-modal="true"
-        aria-label="Paleta de comandos"
+        aria-label={t('Paleta de comandos')}
       >
         <div className="command-palette__field">
           <Search size={18} className="command-palette__search-icon" aria-hidden="true" />
@@ -280,14 +281,14 @@ export function CommandPalette({ userId = null }: CommandPaletteProps = {}) {
             className="command-palette__input"
             type="text"
             role="combobox"
-            aria-label="Buscar comando"
+            aria-label={t('Buscar comando')}
             aria-autocomplete="list"
             aria-expanded="true"
             aria-controls="command-palette-list"
             aria-activedescendant={
               results.length > 0 ? `command-palette-option-${selected}` : undefined
             }
-            placeholder="Buscar comando, capítulo, figura…"
+            placeholder={t('Buscar comando, capítulo, figura…')}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -297,7 +298,7 @@ export function CommandPalette({ userId = null }: CommandPaletteProps = {}) {
             autoComplete="off"
             spellCheck={false}
           />
-          <kbd className="command-palette__hint">Esc</kbd>
+          <kbd className="command-palette__hint">{t('Esc')}</kbd>
         </div>
 
         <div
@@ -305,13 +306,13 @@ export function CommandPalette({ userId = null }: CommandPaletteProps = {}) {
           id="command-palette-list"
           className="command-palette__body"
           role="listbox"
-          aria-label="Comandos"
+          aria-label={t('Comandos')}
         >
           {results.length === 0 ? (
             <p className="command-palette__empty">
               {query.trim()
-                ? `Nenhum comando encontrado para “${query.trim()}”.`
-                : 'Nenhum comando disponível aqui.'}
+                ? t('Nenhum comando encontrado para “{0}”.', { 0: query.trim() })
+                : t('Nenhum comando disponível aqui.')}
             </p>
           ) : (
             sections.map((section) => (
@@ -377,13 +378,13 @@ export function CommandPalette({ userId = null }: CommandPaletteProps = {}) {
 
         <div className="command-palette__footer" aria-hidden="true">
           <span>
-            <kbd>↑</kbd> <kbd>↓</kbd> navegar
+            <kbd>↑</kbd> <kbd>↓</kbd> {t('navegar')}
           </span>
           <span>
-            <kbd>Enter</kbd> executar
+            <kbd>Enter</kbd> {t('executar')}
           </span>
           <span>
-            <kbd>/</kbd> inserir <kbd>#</kbd> ir para <kbd>&gt;</kbd> ações
+            <kbd>/</kbd> {t('inserir')} <kbd>#</kbd> {t('ir para')} <kbd>&gt;</kbd> {t('ações')}
           </span>
         </div>
       </div>

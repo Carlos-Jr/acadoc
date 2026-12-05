@@ -1,4 +1,4 @@
-import { contentHash } from '@editmytex/shared';
+import { t, contentHash } from '@editmytex/shared';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import type { ChapterContent } from '@editmytex/shared';
@@ -76,7 +76,7 @@ export function registerChaptersRoutes(
     const user = currentUser(request);
     const { id } = request.params as { id: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(createChapterSchema, request.body, 'Dados do capítulo inválidos.');
+    const body = parseInput(createChapterSchema, request.body, t('Dados do capítulo inválidos.'));
 
     const chapter = insertChapter(db, {
       projectId: project.id,
@@ -96,7 +96,7 @@ export function registerChaptersRoutes(
     const { id, cid } = request.params as { id: string; cid: string };
     const { project } = loadProjectForUser(db, id, user);
     const chapter = findChapter(db, project.id, cid);
-    if (!chapter) throw notFoundError('Capítulo não encontrado.');
+    if (!chapter) throw notFoundError(t('Capítulo não encontrado.'));
     return { chapter };
   });
 
@@ -104,10 +104,10 @@ export function registerChaptersRoutes(
     const user = currentUser(request);
     const { id, cid } = request.params as { id: string; cid: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(updateChapterSchema, request.body, 'Dados do capítulo inválidos.');
+    const body = parseInput(updateChapterSchema, request.body, t('Dados do capítulo inválidos.'));
 
     const existing = findChapter(db, project.id, cid);
-    if (!existing) throw notFoundError('Capítulo não encontrado.');
+    if (!existing) throw notFoundError(t('Capítulo não encontrado.'));
 
     // Bloqueio de escrita: só o TEXTO é protegido. Título, notas, meta,
     // inclusão no PDF e tipo continuam livres. A sessão que pediu o bloqueio
@@ -116,7 +116,7 @@ export function registerChaptersRoutes(
     if (body.content !== undefined) {
       const lock = presence.lockForChapter(project.id, cid);
       if (lock && lock.sessionKey !== presenceSessionKey(request)) {
-        throw lockedError(`${lock.displayName} está editando este capítulo.`);
+        throw lockedError(t('{displayName} está editando este capítulo.', { displayName: lock.displayName }));
       }
     }
 
@@ -133,8 +133,8 @@ export function registerChaptersRoutes(
       return reply.status(409).send({
         error: 'conflict',
         message:
-          'Este capítulo foi alterado em outro lugar. Carregamos a versão mais recente; ' +
-          'suas últimas alterações continuam no histórico.',
+          t('Este capítulo foi alterado em outro lugar. Carregamos a versão mais recente; ') +
+          t('suas últimas alterações continuam no histórico.'),
         chapter: existing,
       });
     }
@@ -152,7 +152,7 @@ export function registerChaptersRoutes(
         wordGoal: body.wordGoal,
         notes: body.notes,
       });
-      if (!updated) throw notFoundError('Capítulo não encontrado.');
+      if (!updated) throw notFoundError(t('Capítulo não encontrado.'));
 
       if (contentChanged) {
         addWritingDelta(db, {
@@ -190,7 +190,7 @@ export function registerChaptersRoutes(
     const { project } = loadProjectForUser(db, id, user, 'editor');
 
     const existing = findChapter(db, project.id, cid);
-    if (!existing) throw notFoundError('Capítulo não encontrado.');
+    if (!existing) throw notFoundError(t('Capítulo não encontrado.'));
 
     deleteChapter(db, project.id, cid);
     normalizeChapterPositions(db, project.id);
@@ -203,14 +203,14 @@ export function registerChaptersRoutes(
     const user = currentUser(request);
     const { id } = request.params as { id: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(chapterOrderSchema, request.body, 'Ordem de capítulos inválida.');
+    const body = parseInput(chapterOrderSchema, request.body, t('Ordem de capítulos inválida.'));
 
     const existingIds = chapterIds(db, project.id);
     const sameLength = body.ids.length === existingIds.length;
     const sameItems = sameLength && body.ids.every((chapterId) => existingIds.includes(chapterId));
     if (!sameItems) {
       throw validationError(
-        'A lista de capítulos não corresponde a todos os capítulos do projeto.',
+        t('A lista de capítulos não corresponde a todos os capítulos do projeto.'),
       );
     }
 

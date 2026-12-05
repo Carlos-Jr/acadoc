@@ -15,6 +15,7 @@ import { formatDateTime } from '../lib/format';
 import { rememberPdf } from '../pdf/lastPdfStore';
 import { Button, Dialog } from '../ui';
 import { CompileErrorPanel } from './CompileErrorPanel';
+import { t, translate, UI_LOCALES } from '@editmytex/shared';
 
 export interface GeneratePdfDialogProps {
   open: boolean;
@@ -38,19 +39,19 @@ export function missingAcademicFields(project: Project): string[] {
   const hasAuthor =
     info.authors.some((author) => author.trim()) ||
     (info.authorDetails?.some((author) => author.name.trim()) ?? false);
-  if (!hasAuthor) missing.push('autor');
-  if (!info.institution.trim()) missing.push('instituição');
-  if (!info.city.trim()) missing.push('cidade');
-  if (!info.year.trim()) missing.push('ano');
-  if (elements.titlePage && !info.advisor.trim()) missing.push('orientador');
+  if (!hasAuthor) missing.push(t('autor'));
+  if (!info.institution.trim()) missing.push(t('instituição'));
+  if (!info.city.trim()) missing.push(t('cidade'));
+  if (!info.year.trim()) missing.push(t('ano'));
+  if (elements.titlePage && !info.advisor.trim()) missing.push(t('orientador'));
   return missing;
 }
 
 /** Etapas amigáveis exibidas enquanto o PDF completo é gerado. */
 export const COMPILE_STEPS = [
-  'Preparando capítulos',
-  'Formatando referências',
-  'Montando PDF',
+  t('Preparando capítulos'),
+  t('Formatando referências'),
+  t('Montando PDF'),
 ] as const;
 
 /**
@@ -58,9 +59,9 @@ export const COMPILE_STEPS = [
  * ou listas para montar.
  */
 export const DRAFT_COMPILE_STEPS = [
-  'Preparando texto',
-  'Formatando referências',
-  'Montando PDF',
+  t('Preparando texto'),
+  t('Formatando referências'),
+  t('Montando PDF'),
 ] as const;
 
 /**
@@ -71,12 +72,16 @@ export function messageWithoutExcerpt(job: CompileJob): string {
   const message = job.message ?? '';
   const excerpt = job.details?.location?.excerpt;
   if (!excerpt) return message;
-  return message.replace(` Trecho: "${excerpt}".`, '');
+  // A mensagem pode ter sido montada em qualquer idioma da interface.
+  return UI_LOCALES.reduce(
+    (text, locale) => text.replace(translate(locale, ' Trecho: "{excerpt}".', { excerpt }), ''),
+    message,
+  );
 }
 
 /** Título do diálogo conforme o modo. */
 export function compileDialogTitle(mode: CompileMode): string {
-  return mode === 'draft' ? 'PDF rápido (rascunho)' : 'Gerar PDF';
+  return mode === 'draft' ? t('PDF rápido (rascunho)') : t('Gerar PDF');
 }
 
 /**
@@ -128,7 +133,7 @@ export function GeneratePdfDialog({
     startCompile.mutate(mode, {
       onSuccess: (created) => setJobId(created.id),
       onError: (error) =>
-        setStartError(errorMessage(error, 'Não foi possível iniciar a geração do PDF.')),
+        setStartError(errorMessage(error, t('Não foi possível iniciar a geração do PDF.'))),
     });
     // Executa uma vez por abertura do diálogo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -190,7 +195,7 @@ export function GeneratePdfDialog({
         <>
           {failed ? (
             <Button variant="outline" onClick={retry}>
-              Tentar novamente
+              {t('Tentar novamente')}
             </Button>
           ) : null}
           <span className="toolbar__spacer" />
@@ -203,7 +208,7 @@ export function GeneratePdfDialog({
                 rel="noreferrer"
               >
                 <ExternalLink size={17} aria-hidden="true" />
-                <span className="btn__label">Abrir em nova aba</span>
+                <span className="btn__label">{t('Abrir em nova aba')}</span>
               </a>
               <a
                 className="btn btn--primary btn--md"
@@ -211,12 +216,12 @@ export function GeneratePdfDialog({
                 download
               >
                 <Download size={17} aria-hidden="true" />
-                <span className="btn__label">Baixar PDF</span>
+                <span className="btn__label">{t('Baixar PDF')}</span>
               </a>
             </>
           ) : null}
           <Button variant="ghost" onClick={onClose}>
-            Concluir
+            {t('Concluir')}
           </Button>
         </>
       }
@@ -226,12 +231,12 @@ export function GeneratePdfDialog({
           <AlertTriangle size={20} aria-hidden="true" />
           <div className="compile-warning__text">
             <p>
-              A capa e a folha de rosto podem sair incompletas: faltam{' '}
-              {missing.join(', ')}. O PDF será gerado mesmo assim.
+              {t('A capa e a folha de rosto podem sair incompletas: faltam')}{' '}
+              {missing.join(', ')}. {t('O PDF será gerado mesmo assim.')}
             </p>
             {onPreencherAgora ? (
               <Button variant="ghost" size="sm" onClick={onPreencherAgora}>
-                Preencher agora
+                {t('Preencher agora')}
               </Button>
             ) : null}
           </div>
@@ -276,14 +281,14 @@ export function GeneratePdfDialog({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={succeeded ? 100 : undefined}
-            aria-valuetext={succeeded ? 'PDF pronto' : steps[step]}
+            aria-valuetext={succeeded ? t('PDF pronto') : steps[step]}
           >
             <span className="progress-bar__fill" />
           </div>
           <p className="compile-progress__hint">
             {succeeded
-              ? `PDF pronto. Gerado em ${job ? formatDateTime(job.createdAt) : 'agora mesmo'}.`
-              : 'Isso pode levar alguns segundos. O documento continua salvo enquanto o PDF é gerado.'}
+              ? t('PDF pronto. Gerado em {0}.', { 0: job ? formatDateTime(job.createdAt) : t('agora mesmo') })
+              : t('Isso pode levar alguns segundos. O documento continua salvo enquanto o PDF é gerado.')}
           </p>
         </div>
       ) : null}
@@ -292,9 +297,9 @@ export function GeneratePdfDialog({
         <div className="compile-state compile-state--error" role="alert">
           <AlertCircle size={20} aria-hidden="true" />
           <div>
-            <p>Não foi possível consultar a compilação.</p>
+            <p>{t('Não foi possível consultar a compilação.')}</p>
             <p className="compile-state__message">
-              {errorMessage(jobQuery.error, 'Tente novamente em instantes.')}
+              {errorMessage(jobQuery.error, t('Tente novamente em instantes.'))}
             </p>
           </div>
         </div>
@@ -302,10 +307,10 @@ export function GeneratePdfDialog({
         <div className="compile-state compile-state--error" role="alert">
           <AlertCircle size={20} aria-hidden="true" />
           <div>
-            <p>Não foi possível gerar o PDF.</p>
+            <p>{t('Não foi possível gerar o PDF.')}</p>
             <p className="compile-state__message">
               {(job ? messageWithoutExcerpt(job) : '') ||
-                'Revise as configurações do documento e tente novamente.'}
+                t('Revise as configurações do documento e tente novamente.')}
             </p>
           </div>
         </div>
@@ -323,7 +328,7 @@ export function GeneratePdfDialog({
       {succeeded && job ? (
         <div className="pdf-viewer">
           <iframe
-            title="Visualização do PDF"
+            title={t('Visualização do PDF')}
             src={pdfUrl(projectId, job.id)}
             className="pdf-viewer__frame"
           />

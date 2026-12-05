@@ -1,4 +1,5 @@
 import type { WritingDay } from '@editmytex/shared';
+import { intlLocale, t } from '@editmytex/shared';
 
 /** Cálculos puros do painel de estatísticas e do gráfico de barras. */
 
@@ -32,7 +33,7 @@ function shiftDays(date: Date, delta: number): Date {
 }
 
 function dayLabel(date: Date): string {
-  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return date.toLocaleDateString(intlLocale(), { day: '2-digit', month: '2-digit' });
 }
 
 /** Série dos últimos `count` dias, preenchendo com zero os dias sem registro. */
@@ -50,7 +51,7 @@ export function buildRecentDays(
       date: key,
       words: byDate.get(key) ?? 0,
       isToday: offset === 0,
-      label: offset === 0 ? 'hoje' : dayLabel(date),
+      label: offset === 0 ? t('hoje') : dayLabel(date),
     });
   }
   return result;
@@ -105,5 +106,5 @@ export function chartBars(days: ChartDay[], options: ChartOptions = {}): ChartBa
 /** Formata o saldo de hoje com sinal explícito. */
 export function formatSignedWords(words: number): string {
   const sign = words > 0 ? '+' : '';
-  return `${sign}${words.toLocaleString('pt-BR')}`;
+  return `${sign}${words.toLocaleString(intlLocale())}`;
 }

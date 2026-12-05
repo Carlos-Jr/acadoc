@@ -9,6 +9,7 @@ import {
   computeChapterNumbers,
   type OutlineHeading,
 } from './outline';
+import { t } from '@editmytex/shared';
 
 export interface OutlinePanelProps {
   chapters: ChapterSummary[];
@@ -70,21 +71,21 @@ export function OutlinePanel({ chapters, activeChapterId, contents }: OutlinePan
     try {
       await navigator.clipboard.writeText(text);
       setCopied(text);
-      toast.push('Referência copiada.');
+      toast.push(t('Referência copiada.'));
       window.setTimeout(() => setCopied(null), 1600);
     } catch {
-      toast.push('Não foi possível copiar a referência.', 'error');
+      toast.push(t('Não foi possível copiar a referência.'), 'error');
     }
   };
 
   return (
     <div className="outline">
       <div className="panel-section">
-        <p className="panel-group-label">Títulos</p>
+        <p className="panel-group-label">{t('Títulos')}</p>
         {!hasHeadings ? (
-          <p className="panel-empty">Os títulos dos capítulos incluídos no PDF aparecem aqui.</p>
+          <p className="panel-empty">{t('Os títulos dos capítulos incluídos no PDF aparecem aqui.')}</p>
         ) : (
-          <ul className="outline-list" aria-label="Títulos do documento">
+          <ul className="outline-list" aria-label={t('Títulos do documento')}>
             {outline.flatMap(({ chapter, headings }) =>
               headings.map((heading, index) => {
                 const isChapterTitle = heading.level === 1;
@@ -94,7 +95,7 @@ export function OutlinePanel({ chapters, activeChapterId, contents }: OutlinePan
                     ? chapterNumbers.get(chapter.id)?.label
                     : undefined;
                 const reference = heading.number
-                  ? `${kindLabel || `Seção ${heading.number}`}${heading.text ? ` – ${heading.text}` : ''}`
+                  ? `${kindLabel || t('Seção {number}', { number: heading.number })}${heading.text ? ` – ${heading.text}` : ''}`
                   : heading.text;
                 const canDrag = Boolean(heading.label);
                 const active = chapter.id === activeChapterId;
@@ -114,9 +115,9 @@ export function OutlinePanel({ chapters, activeChapterId, contents }: OutlinePan
                     <button
                       type="button"
                       className="outline-item__button"
-                      aria-label={`Ir para ${reference}`}
+                      aria-label={t('Ir para {reference}', { reference })}
                       draggable={canDrag}
-                      title={canDrag ? 'Clique para ir; arraste para inserir uma referência' : heading.text}
+                      title={canDrag ? t('Clique para ir; arraste para inserir uma referência') : heading.text}
                       onDragStart={(event) => {
                         if (!heading.label) {
                           event.preventDefault();
@@ -131,13 +132,13 @@ export function OutlinePanel({ chapters, activeChapterId, contents }: OutlinePan
                       {heading.number ? (
                         <span className="outline-item__number">{heading.number}</span>
                       ) : null}
-                      <span className="outline-item__text">{heading.text || '(sem título)'}</span>
+                      <span className="outline-item__text">{heading.text || t('(sem título)')}</span>
                     </button>
                     <button
                       type="button"
                       className="outline-item__action"
-                      aria-label={`Copiar referência de ${heading.text || 'título'}`}
-                      title="Copiar referência"
+                      aria-label={t('Copiar referência de {0}', { 0: heading.text || t('título') })}
+                      title={t('Copiar referência')}
                       onClick={() => void copy(reference)}
                     >
                       {copied === reference ? <Check size={14} /> : <Copy size={14} />}

@@ -12,6 +12,7 @@ import { codeThemeClass } from '../../lib/codeThemes';
 import { rememberCodeLanguage } from '../code/lastLanguage';
 import { useProjectData } from '../projectStore';
 import { selectionInsideNode } from '../selectionInside';
+import { t } from '@editmytex/shared';
 
 /** Quanto tempo o botão de copiar mostra a confirmação. */
 const COPIED_FEEDBACK_MS = 1600;
@@ -84,13 +85,13 @@ export function CodeBlockView({
       <div
         className="code-node__bar"
         role="toolbar"
-        aria-label="Formatação do bloco de código"
+        aria-label={t('Formatação do bloco de código')}
         contentEditable={false}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <Select
           className="code-node__language"
-          label="Linguagem"
+          label={t('Linguagem')}
           value={codeLanguageOptionValue(language)}
           disabled={!editable}
           onChange={(event) => changeLanguage(event.target.value)}
@@ -98,7 +99,7 @@ export function CodeBlockView({
         />
         <div className="code-node__actions">
           <IconButton
-            label="Numerar linhas"
+            label={t('Numerar linhas')}
             size="sm"
             variant={lineNumbers ? 'soft' : 'ghost'}
             aria-pressed={lineNumbers}
@@ -108,7 +109,7 @@ export function CodeBlockView({
             <ListOrdered size={15} aria-hidden="true" />
           </IconButton>
           <IconButton
-            label={copied ? 'Código copiado' : 'Copiar código'}
+            label={copied ? t('Código copiado') : t('Copiar código')}
             size="sm"
             onClick={() => void copyCode()}
           >
@@ -117,15 +118,15 @@ export function CodeBlockView({
           {editable ? (
             <Popover
               align="end"
-              ariaLabel="Opções do bloco de código"
+              ariaLabel={t('Opções do bloco de código')}
               trigger={(props) => (
-                <IconButton label="Opções do bloco de código" size="sm" {...props}>
+                <IconButton label={t('Opções do bloco de código')} size="sm" {...props}>
                   <MoreHorizontal size={16} aria-hidden="true" />
                 </IconButton>
               )}
             >
               {(close) => (
-                <Menu label="Opções do bloco de código">
+                <Menu label={t('Opções do bloco de código')}>
                   <MenuItem
                     icon={<Trash2 size={16} />}
                     danger
@@ -134,7 +135,7 @@ export function CodeBlockView({
                       deleteNode();
                     }}
                   >
-                    Remover bloco
+                    {t('Remover bloco')}
                   </MenuItem>
                 </Menu>
               )}

@@ -21,6 +21,7 @@ import { conflictError, notFoundError } from '../http/errors.js';
 import { createUserSchema, updateUserSchema } from '../http/schemas.js';
 import { parseInput } from '../http/validation.js';
 import { currentUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 export interface UsersRoutesDeps {
   db: DatabaseSync;
@@ -37,10 +38,10 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
   });
 
   app.post('/api/users', onlyAdmin, async (request, reply) => {
-    const body = parseInput(createUserSchema, request.body, 'Dados do usuário inválidos.');
+    const body = parseInput(createUserSchema, request.body, t('Dados do usuário inválidos.'));
 
     if (findUserByUsername(db, body.username)) {
-      throw conflictError('duplicate', 'Nome de usuário já está em uso.');
+      throw conflictError('duplicate', t('Nome de usuário já está em uso.'));
     }
 
     const { hash, salt } = await hashPassword(body.password);
@@ -55,7 +56,7 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
       });
     } catch (error) {
       if (error instanceof Error && error.message.includes('UNIQUE constraint failed')) {
-        throw conflictError('duplicate', 'Nome de usuário já está em uso.');
+        throw conflictError('duplicate', t('Nome de usuário já está em uso.'));
       }
       throw error;
     }
@@ -65,16 +66,16 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
 
   app.patch('/api/users/:id', onlyAdmin, async (request) => {
     const { id } = request.params as { id: string };
-    const body = parseInput(updateUserSchema, request.body, 'Dados do usuário inválidos.');
+    const body = parseInput(updateUserSchema, request.body, t('Dados do usuário inválidos.'));
 
     const target = findUserById(db, id);
-    if (!target) throw notFoundError('Usuário não encontrado.');
+    if (!target) throw notFoundError(t('Usuário não encontrado.'));
 
     if (body.role !== undefined && body.role !== target.role) {
       if (target.role === 'admin' && countAdmins(db) <= 1) {
         throw conflictError(
           'last_admin',
-          'Não é possível rebaixar o último administrador.',
+          t('Não é possível rebaixar o último administrador.'),
         );
       }
     }
@@ -90,7 +91,7 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
       role: body.role,
       ...passwordPatch,
     });
-    if (!updated) throw notFoundError('Usuário não encontrado.');
+    if (!updated) throw notFoundError(t('Usuário não encontrado.'));
 
     return { user: toPublicUser(updated) };
   });
@@ -100,17 +101,17 @@ export function registerUsersRoutes(app: FastifyInstance, deps: UsersRoutesDeps)
     const actor = currentUser(request);
 
     const target = findUserById(db, id);
-    if (!target) throw notFoundError('Usuário não encontrado.');
+    if (!target) throw notFoundError(t('Usuário não encontrado.'));
 
     if (actor.id === target.id) {
       throw conflictError(
         'cannot_delete_self',
-        'O administrador não pode remover a própria conta.',
+        t('O administrador não pode remover a própria conta.'),
       );
     }
 
     if (target.role === 'admin' && countAdmins(db) <= 1) {
-      throw conflictError('last_admin', 'Não é possível remover o último administrador.');
+      throw conflictError('last_admin', t('Não é possível remover o último administrador.'));
     }
 
     const projects = listOwnedProjects(db, target.id);

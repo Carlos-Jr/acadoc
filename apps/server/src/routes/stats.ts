@@ -9,6 +9,7 @@ import { writingGoalSchema } from '../http/schemas.js';
 import { parseInput } from '../http/validation.js';
 import { daysAgo, isoDate, previousDate } from '../utils/dates.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 /** Janela exibida no histórico de escrita. */
 export const WRITING_HISTORY_DAYS = 90;
@@ -59,7 +60,7 @@ export function registerStatsRoutes(app: FastifyInstance, deps: StatsRoutesDeps)
     const user = currentUser(request);
     const { id } = request.params as { id: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(writingGoalSchema, request.body, 'Meta diária inválida.');
+    const body = parseInput(writingGoalSchema, request.body, t('Meta diária inválida.'));
 
     setDailyGoal(db, project.id, user.id, body.dailyGoal);
     return { stats: buildStats(project.id, user.id) };

@@ -13,27 +13,28 @@ import { Plus } from 'lucide-react';
 import { EMPTY_COMMAND_CONTEXT, useCommandRegistry } from '../commands/registry';
 import type { Command, CommandContext } from '../commands/types';
 import { Menu, Popover } from '../ui';
+import { t } from '@editmytex/shared';
 
 /**
  * Nome acessível de cada item: preserva os rótulos que os botões da barra
  * tinham antes de virarem menu (ex.: "Inserir equação").
  */
 const ACCESSIBLE_NAMES: Record<string, string> = {
-  figure: 'Inserir figura',
-  table: 'Inserir tabela',
-  chart: 'Inserir quadro',
-  equation: 'Inserir equação',
-  inlineEquation: 'Inserir equação em linha',
-  citation: 'Inserir citação',
-  crossref: 'Referência cruzada',
-  footnote: 'Inserir nota de rodapé',
-  acronym: 'Inserir sigla',
-  separator: 'Inserir separador',
-  codeBlock: 'Inserir bloco de código',
+  figure: t('Inserir figura'),
+  table: t('Inserir tabela'),
+  chart: t('Inserir quadro'),
+  equation: t('Inserir equação'),
+  inlineEquation: t('Inserir equação em linha'),
+  citation: t('Inserir citação'),
+  crossref: t('Referência cruzada'),
+  footnote: t('Inserir nota de rodapé'),
+  acronym: t('Inserir sigla'),
+  separator: t('Inserir separador'),
+  codeBlock: t('Inserir bloco de código'),
 };
 
 export function insertAriaLabel(id: string): string {
-  return ACCESSIBLE_NAMES[id] ?? `Inserir ${id}`;
+  return ACCESSIBLE_NAMES[id] ?? t('Inserir {id}', { id });
 }
 
 /**
@@ -124,7 +125,7 @@ export function InsertShortcuts({ editor }: InsertShortcutsProps) {
   );
 
   return (
-    <div className="toolbar__insert-group" role="group" aria-label="Inserir elemento acadêmico">
+    <div className="toolbar__insert-group" role="group" aria-label={t('Inserir elemento acadêmico')}>
       {INSERT_SHORTCUT_IDS.map((id) => {
         const command = byId.get(id);
         if (!command) return null;
@@ -174,13 +175,13 @@ export function InsertMenu({ editor, compact = false }: InsertMenuProps) {
 
   return (
     <Popover
-      ariaLabel="Mais inserções"
+      ariaLabel={t('Mais inserções')}
       trigger={(props) => (
         <button
           type="button"
           className="toolbar__button"
-          aria-label="Mais inserções"
-          title="Mais inserções"
+          aria-label={t('Mais inserções')}
+          title={t('Mais inserções')}
           {...props}
         >
           <Plus size={18} />
@@ -189,11 +190,11 @@ export function InsertMenu({ editor, compact = false }: InsertMenuProps) {
     >
       {(close) => (
         <Menu
-          label={compact ? 'Inserir' : 'Mais inserções'}
+          label={compact ? t('Inserir') : t('Mais inserções')}
           className="menu--rich"
         >
           {items.length === 0 ? (
-            <p className="menu__caption">Nenhum elemento disponível neste capítulo.</p>
+            <p className="menu__caption">{t('Nenhum elemento disponível neste capítulo.')}</p>
           ) : null}
           {items.map((command) => {
             const Icon = command.icon;

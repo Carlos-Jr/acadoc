@@ -17,6 +17,7 @@ import {
 import type { Command } from '../../commands/types';
 import { citationLabel } from '../../lib/citation';
 import { computeChapterNumbers } from '../../sidebar/outline';
+import { t } from '@editmytex/shared';
 
 export interface GotoData {
   chapters: ChapterSummary[];
@@ -37,7 +38,7 @@ function numberText(item: NumberedItem): string {
 }
 
 function chapterOf(item: NumberedItem): string {
-  return item.chapterTitle ? ` em “${item.chapterTitle}”` : '';
+  return item.chapterTitle ? t(' em “{chapterTitle}”', { chapterTitle: item.chapterTitle }) : '';
 }
 
 function elementCommands(
@@ -80,10 +81,10 @@ export function createGotoCommands(data: GotoData): Command[] {
       id: `goto.chapter.${chapter.id}`,
       title: `${prefix}${chapter.title}`,
       description: chapter.included
-        ? 'Abre o capítulo no editor.'
-        : 'Abre o capítulo (fora do PDF).',
+        ? t('Abre o capítulo no editor.')
+        : t('Abre o capítulo (fora do PDF).'),
       group: 'Ir para',
-      keywords: ['capítulo', 'seção', chapter.title, numbering?.label ?? ''],
+      keywords: [t('capítulo'), t('seção'), chapter.title, numbering?.label ?? ''],
       icon: Hash,
       isAvailable: (context) => Boolean(context.projectId),
       run: () => navigateTo(chapter.id, null),
@@ -95,9 +96,9 @@ export function createGotoCommands(data: GotoData): Command[] {
     .map<Command>((section) => ({
       id: `goto.section.${section.label || numberText(section)}`,
       title: `${numberText(section)} ${section.title ?? ''}`.trim(),
-      description: `Seção${chapterOf(section)}.`,
+      description: t('Seção{0}.', { 0: chapterOf(section) }),
       group: 'Ir para',
-      keywords: ['seção', 'título', numberText(section), section.title ?? ''],
+      keywords: [t('seção'), t('título'), numberText(section), section.title ?? ''],
       icon: Hash,
       isAvailable: (context) => Boolean(context.projectId),
       run: () => {
@@ -108,36 +109,36 @@ export function createGotoCommands(data: GotoData): Command[] {
   const figureCommands = elementCommands(data.figures, {
     prefix: 'figura',
     idPrefix: 'goto.figure',
-    label: (item) => `Figura ${numberText(item)}${item.caption ? ` — ${item.caption}` : ''}`,
-    keywords: ['figura', 'imagem', 'ilustração'],
-    description: 'Vai até a figura',
+    label: (item) => t('Figura {0}{1}', { 0: numberText(item), 1: item.caption ? ` — ${item.caption}` : '' }),
+    keywords: ['figura', 'imagem', t('ilustração')],
+    description: t('Vai até a figura'),
     icon: Image,
   });
 
   const tableCommands = elementCommands(data.tables, {
     prefix: 'tabela',
     idPrefix: 'goto.table',
-    label: (item) => `Tabela ${numberText(item)}${item.caption ? ` — ${item.caption}` : ''}`,
+    label: (item) => t('Tabela {0}{1}', { 0: numberText(item), 1: item.caption ? ` — ${item.caption}` : '' }),
     keywords: ['tabela', 'quadro', 'dados'],
-    description: 'Vai até a tabela',
+    description: t('Vai até a tabela'),
     icon: Table2,
   });
 
   const equationCommands = elementCommands(data.equations, {
-    prefix: 'equação',
+    prefix: t('equação'),
     idPrefix: 'goto.equation',
-    label: (item) => `Equação (${numberText(item)})`,
-    keywords: ['equação', 'fórmula', 'matemática'],
-    description: 'Vai até a equação',
+    label: (item) => t('Equação ({0})', { 0: numberText(item) }),
+    keywords: [t('equação'), t('fórmula'), t('matemática')],
+    description: t('Vai até a equação'),
     icon: Sigma,
   });
 
   const bibliographyCommands = data.bibliography.map<Command>((entry) => ({
     id: `goto.reference.${entry.id}`,
     title: citationLabel(entry),
-    description: `Abre a referência${entry.fields.title ? ` “${entry.fields.title}”` : ''}.`,
+    description: t('Abre a referência{0}.', { 0: entry.fields.title ? ` “${entry.fields.title}”` : '' }),
     group: 'Ir para',
-    keywords: ['referência', 'bibliografia', 'citação', entry.key, entry.fields.author ?? ''],
+    keywords: [t('referência'), 'bibliografia', t('citação'), entry.key, entry.fields.author ?? ''],
     icon: BookOpen,
     isAvailable: (context) => Boolean(context.projectId),
     run: () => {

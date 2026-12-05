@@ -17,6 +17,7 @@ import {
   updateAdminSettingsSchema,
 } from './schemas.js';
 import type { AssistantSettingsStore } from './settings.js';
+import { t } from '@editmytex/shared';
 
 export interface AssistantAdminRoutesDeps {
   guards: Guards;
@@ -40,7 +41,7 @@ export function registerAssistantAdminRoutes(
     const body = parseInput(
       updateAdminSettingsSchema,
       request.body ?? {},
-      'Configurações do Assistente inválidas.',
+      t('Configurações do Assistente inválidas.'),
     );
     const patch = (body as UpdateAdminSettingsRequest).assistant ?? {};
     return { settings: store.update(patch) };
@@ -50,7 +51,7 @@ export function registerAssistantAdminRoutes(
     const body = parseInput(
       assistantConnectionTestSchema,
       request.body ?? {},
-      'Dados do teste de conexão inválidos.',
+      t('Dados do teste de conexão inválidos.'),
     );
 
     const effective = store.getEffective();

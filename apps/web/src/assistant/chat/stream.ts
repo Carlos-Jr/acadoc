@@ -18,6 +18,7 @@ import type {
 
 import { limitChatMessages } from './limits.js';
 import { isAssistantToolName } from './tools.js';
+import { t } from '@editmytex/shared';
 
 export type ChatStreamOutcome =
   | { status: 'done'; messages: AssistantChatMessage[] }
@@ -34,15 +35,15 @@ export interface StreamChatOptions {
 }
 
 const RATE_LIMIT_MESSAGE =
-  'Você atingiu o limite de solicitações do Assistente por hora. Tente novamente mais tarde.';
+  t('Você atingiu o limite de solicitações do Assistente por hora. Tente novamente mais tarde.');
 
 const NETWORK_MESSAGE =
-  'Não foi possível conectar ao Assistente. Verifique sua conexão e tente novamente.';
+  t('Não foi possível conectar ao Assistente. Verifique sua conexão e tente novamente.');
 
 const INTERRUPTED_MESSAGE =
-  'A conexão com o Assistente foi interrompida antes do fim. Tente novamente.';
+  t('A conexão com o Assistente foi interrompida antes do fim. Tente novamente.');
 
-const INVALID_MESSAGE = 'O Assistente devolveu uma resposta inesperada. Tente novamente.';
+const INVALID_MESSAGE = t('O Assistente devolveu uma resposta inesperada. Tente novamente.');
 
 function chatUrl(projectId: string): string {
   return `/api/projects/${encodeURIComponent(projectId)}/assistant/chat`;
@@ -213,13 +214,13 @@ export async function readChatErrorMessage(response: Response): Promise<string> 
   }
   if (response.status === 429) return RATE_LIMIT_MESSAGE;
   if (response.status === 503) {
-    return 'O Assistente de escrita não está configurado. Avise o administrador.';
+    return t('O Assistente de escrita não está configurado. Avise o administrador.');
   }
   if (response.status === 403) {
-    return 'Seu acesso a este projeto não permite usar o Assistente.';
+    return t('Seu acesso a este projeto não permite usar o Assistente.');
   }
-  if (response.status === 401) return 'Sua sessão expirou. Entre novamente.';
-  return 'Não foi possível concluir a solicitação do Assistente. Tente novamente.';
+  if (response.status === 401) return t('Sua sessão expirou. Entre novamente.');
+  return t('Não foi possível concluir a solicitação do Assistente. Tente novamente.');
 }
 
 /** Envia a conversa e acompanha o stream até o fim. */

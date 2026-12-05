@@ -12,6 +12,7 @@ import {
   markerText,
   type SerializedSelection,
 } from './serialize';
+import { t } from '@editmytex/shared';
 
 export interface DiffTextPart {
   kind: 'text';
@@ -29,7 +30,7 @@ export interface DiffMarkerPart {
 export type AssistantDiffPart = DiffTextPart | DiffMarkerPart;
 
 function descriptionOf(serialized: SerializedSelection, id: number): string {
-  return serialized.placeholders[String(id)] ?? 'elemento protegido';
+  return serialized.placeholders[String(id)] ?? t('elemento protegido');
 }
 
 export function diffAssistantText(

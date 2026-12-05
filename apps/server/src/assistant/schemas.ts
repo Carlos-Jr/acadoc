@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { AssistantChatRequest, AssistantRequest } from '@editmytex/shared';
 
 import { ASSISTANT_TOOL_NAMES } from './tool-names.js';
+import { t } from '@editmytex/shared';
 
 const MAX_TEXT = 8_000;
 const MAX_CONTEXT = 2_000;
@@ -26,37 +27,37 @@ function isAllowedBaseUrl(value: string): boolean {
 const MAX_API_KEY = 500;
 
 export const assistantSettingsPatchSchema = z.object({
-  enabled: z.boolean({ message: 'Valor inválido para "ativado".' }).optional(),
+  enabled: z.boolean({ message: t('Valor inválido para "ativado".') }).optional(),
   baseUrl: z
     .string()
     .trim()
-    .min(1, 'Informe o endereço da API.')
-    .max(2_000, 'O endereço da API é longo demais.')
-    .refine(isAllowedBaseUrl, 'Use https no endereço da API (http apenas para localhost).')
+    .min(1, t('Informe o endereço da API.'))
+    .max(2_000, t('O endereço da API é longo demais.'))
+    .refine(isAllowedBaseUrl, t('Use https no endereço da API (http apenas para localhost).'))
     .optional(),
   model: z
     .string()
     .trim()
-    .min(1, 'Informe o modelo de texto.')
-    .max(200, 'O nome do modelo é longo demais.')
+    .min(1, t('Informe o modelo de texto.'))
+    .max(200, t('O nome do modelo é longo demais.'))
     .optional(),
   visionModel: z
     .string()
     .trim()
-    .min(1, 'Informe o modelo de visão.')
-    .max(200, 'O nome do modelo é longo demais.')
+    .min(1, t('Informe o modelo de visão.'))
+    .max(200, t('O nome do modelo é longo demais.'))
     .optional(),
   ratePerHour: z
-    .number({ message: 'Informe um limite de solicitações por hora válido.' })
-    .int('O limite deve ser um número inteiro.')
-    .min(1, 'O limite deve ser de pelo menos 1 solicitação por hora.')
-    .max(1_000, 'O limite deve ser de no máximo 1000 solicitações por hora.')
+    .number({ message: t('Informe um limite de solicitações por hora válido.') })
+    .int(t('O limite deve ser um número inteiro.'))
+    .min(1, t('O limite deve ser de pelo menos 1 solicitação por hora.'))
+    .max(1_000, t('O limite deve ser de no máximo 1000 solicitações por hora.'))
     .optional(),
   apiKey: z
     .string()
     .trim()
-    .min(1, 'Informe a chave da API.')
-    .max(MAX_API_KEY, 'A chave da API é longa demais.')
+    .min(1, t('Informe a chave da API.'))
+    .max(MAX_API_KEY, t('A chave da API é longa demais.'))
     .nullable()
     .optional(),
 });
@@ -69,35 +70,35 @@ export const assistantConnectionTestSchema = z.object({
   apiKey: z
     .string()
     .trim()
-    .min(1, 'Informe a chave da API.')
-    .max(MAX_API_KEY, 'A chave da API é longa demais.')
+    .min(1, t('Informe a chave da API.'))
+    .max(MAX_API_KEY, t('A chave da API é longa demais.'))
     .optional(),
 });
 
 export const assistantRequestSchema = z.object({
   mode: z.enum(['edit', 'continue', 'caption', 'equation'], {
-    message: 'Modo do Assistente inválido.',
+    message: t('Modo do Assistente inválido.'),
   }),
   instruction: z
     .string()
-    .max(MAX_INSTRUCTION, `A instrução deve ter no máximo ${MAX_INSTRUCTION} caracteres.`),
-  chapterId: z.string().trim().min(1, 'Informe o capítulo.'),
-  text: z.string().max(MAX_TEXT, `O trecho deve ter no máximo ${MAX_TEXT} caracteres.`),
+    .max(MAX_INSTRUCTION, t('A instrução deve ter no máximo {MAX_INSTRUCTION} caracteres.', { MAX_INSTRUCTION })),
+  chapterId: z.string().trim().min(1, t('Informe o capítulo.')),
+  text: z.string().max(MAX_TEXT, t('O trecho deve ter no máximo {MAX_TEXT} caracteres.', { MAX_TEXT })),
   before: z
     .string()
-    .max(MAX_CONTEXT, `O contexto anterior deve ter no máximo ${MAX_CONTEXT} caracteres.`),
+    .max(MAX_CONTEXT, t('O contexto anterior deve ter no máximo {MAX_CONTEXT} caracteres.', { MAX_CONTEXT })),
   after: z
     .string()
-    .max(MAX_CONTEXT, `O contexto seguinte deve ter no máximo ${MAX_CONTEXT} caracteres.`),
+    .max(MAX_CONTEXT, t('O contexto seguinte deve ter no máximo {MAX_CONTEXT} caracteres.', { MAX_CONTEXT })),
   placeholders: z
     .record(z.string().max(20), z.string().max(500))
     .refine(
       (value) => Object.keys(value).length <= 100,
-      'Há marcadores demais no trecho selecionado.',
+      t('Há marcadores demais no trecho selecionado.'),
     ),
   figure: z
     .object({
-      imageId: z.string().trim().min(1, 'Informe a figura.'),
+      imageId: z.string().trim().min(1, t('Informe a figura.')),
       filename: z.string().max(300),
       label: z.string().max(200),
     })
@@ -113,18 +114,18 @@ export const CHAT_MAX_CONTEXT = 4_000;
 export const CHAT_MAX_TOOL_CALLS = 20;
 
 const chatContentSchema = z
-  .string({ message: 'O conteúdo da mensagem deve ser um texto.' })
-  .max(CHAT_MAX_CHARS, `A mensagem deve ter no máximo ${CHAT_MAX_CHARS} caracteres.`);
+  .string({ message: t('O conteúdo da mensagem deve ser um texto.') })
+  .max(CHAT_MAX_CHARS, t('A mensagem deve ter no máximo {CHAT_MAX_CHARS} caracteres.', { CHAT_MAX_CHARS }));
 
 export const assistantChatToolCallSchema = z.object({
   id: z
-    .string({ message: 'Identificador da chamada de ferramenta inválido.' })
+    .string({ message: t('Identificador da chamada de ferramenta inválido.') })
     .trim()
-    .min(1, 'Identificador da chamada de ferramenta inválido.')
-    .max(200, 'Identificador da chamada de ferramenta inválido.'),
-  name: z.enum(ASSISTANT_TOOL_NAMES, { message: 'Ferramenta do Assistente inválida.' }),
+    .min(1, t('Identificador da chamada de ferramenta inválido.'))
+    .max(200, t('Identificador da chamada de ferramenta inválido.')),
+  name: z.enum(ASSISTANT_TOOL_NAMES, { message: t('Ferramenta do Assistente inválida.') }),
   args: z.record(z.string(), z.unknown(), {
-    message: 'Os argumentos da chamada de ferramenta devem ser um objeto.',
+    message: t('Os argumentos da chamada de ferramenta devem ser um objeto.'),
   }),
 });
 
@@ -137,55 +138,55 @@ const chatAssistantMessageSchema = z.object({
   role: z.literal('assistant'),
   content: chatContentSchema,
   toolCalls: z
-    .array(assistantChatToolCallSchema, { message: 'Chamadas de ferramenta inválidas.' })
-    .max(CHAT_MAX_TOOL_CALLS, `Uma mensagem pode pedir no máximo ${CHAT_MAX_TOOL_CALLS} ferramentas.`)
+    .array(assistantChatToolCallSchema, { message: t('Chamadas de ferramenta inválidas.') })
+    .max(CHAT_MAX_TOOL_CALLS, t('Uma mensagem pode pedir no máximo {CHAT_MAX_TOOL_CALLS} ferramentas.', { CHAT_MAX_TOOL_CALLS }))
     .optional(),
 });
 
 const chatToolMessageSchema = z.object({
   role: z.literal('tool'),
   toolCallId: z
-    .string({ message: 'Identificador da chamada de ferramenta inválido.' })
+    .string({ message: t('Identificador da chamada de ferramenta inválido.') })
     .trim()
-    .min(1, 'Identificador da chamada de ferramenta inválido.')
-    .max(200, 'Identificador da chamada de ferramenta inválido.'),
-  name: z.enum(ASSISTANT_TOOL_NAMES, { message: 'Ferramenta do Assistente inválida.' }),
+    .min(1, t('Identificador da chamada de ferramenta inválido.'))
+    .max(200, t('Identificador da chamada de ferramenta inválido.')),
+  name: z.enum(ASSISTANT_TOOL_NAMES, { message: t('Ferramenta do Assistente inválida.') }),
   content: chatContentSchema,
   summary: z
-    .string({ message: 'O resumo do resultado deve ser um texto.' })
-    .max(2_000, 'O resumo do resultado deve ter no máximo 2000 caracteres.'),
-  ok: z.boolean({ message: 'O resultado da ferramenta deve informar ok (verdadeiro ou falso).' }),
+    .string({ message: t('O resumo do resultado deve ser um texto.') })
+    .max(2_000, t('O resumo do resultado deve ter no máximo 2000 caracteres.')),
+  ok: z.boolean({ message: t('O resultado da ferramenta deve informar ok (verdadeiro ou falso).') }),
 });
 
 const chatMessageSchema = z.discriminatedUnion(
   'role',
   [chatUserMessageSchema, chatAssistantMessageSchema, chatToolMessageSchema],
-  { message: 'Tipo de mensagem inválido na conversa do Assistente.' },
+  { message: t('Tipo de mensagem inválido na conversa do Assistente.') },
 );
 
 export const assistantChatContextSchema = z.object({
   chapterId: z
-    .string({ message: 'O capítulo do contexto deve ser um texto.' })
+    .string({ message: t('O capítulo do contexto deve ser um texto.') })
     .trim()
-    .max(200, 'O identificador do capítulo é inválido.')
+    .max(200, t('O identificador do capítulo é inválido.'))
     .nullable(),
   selection: z
-    .string({ message: 'A seleção deve ser um texto.' })
-    .max(CHAT_MAX_SELECTION, `A seleção deve ter no máximo ${CHAT_MAX_SELECTION} caracteres.`),
+    .string({ message: t('A seleção deve ser um texto.') })
+    .max(CHAT_MAX_SELECTION, t('A seleção deve ter no máximo {CHAT_MAX_SELECTION} caracteres.', { CHAT_MAX_SELECTION })),
   placeholders: z
     .record(z.string().max(20), z.string().max(500), {
-      message: 'Os marcadores do contexto são inválidos.',
+      message: t('Os marcadores do contexto são inválidos.'),
     })
     .refine(
       (value) => Object.keys(value).length <= 100,
-      'Há marcadores demais no contexto do Assistente.',
+      t('Há marcadores demais no contexto do Assistente.'),
     ),
   before: z
-    .string({ message: 'O contexto anterior deve ser um texto.' })
-    .max(CHAT_MAX_CONTEXT, `O contexto anterior deve ter no máximo ${CHAT_MAX_CONTEXT} caracteres.`),
+    .string({ message: t('O contexto anterior deve ser um texto.') })
+    .max(CHAT_MAX_CONTEXT, t('O contexto anterior deve ter no máximo {CHAT_MAX_CONTEXT} caracteres.', { CHAT_MAX_CONTEXT })),
   after: z
-    .string({ message: 'O contexto seguinte deve ser um texto.' })
-    .max(CHAT_MAX_CONTEXT, `O contexto seguinte deve ter no máximo ${CHAT_MAX_CONTEXT} caracteres.`),
+    .string({ message: t('O contexto seguinte deve ser um texto.') })
+    .max(CHAT_MAX_CONTEXT, t('O contexto seguinte deve ter no máximo {CHAT_MAX_CONTEXT} caracteres.', { CHAT_MAX_CONTEXT })),
   attach: z
     .discriminatedUnion(
       'kind',
@@ -199,21 +200,21 @@ export const assistantChatContextSchema = z.object({
           title: z.string().max(500),
         }),
       ],
-      { message: 'A parte do documento anexada é inválida.' },
+      { message: t('A parte do documento anexada é inválida.') },
     )
     .nullable()
     .optional(),
   attachCompileError: z
-    .boolean({ message: 'A opção de anexar o erro do PDF é inválida.' })
+    .boolean({ message: t('A opção de anexar o erro do PDF é inválida.') })
     .optional(),
 });
 
 export const assistantChatRequestSchema = z
   .object({
     messages: z
-      .array(chatMessageSchema, { message: 'A conversa do Assistente é inválida.' })
-      .min(1, 'Envie ao menos uma mensagem para o Assistente.')
-      .max(CHAT_MAX_MESSAGES, `A conversa deve ter no máximo ${CHAT_MAX_MESSAGES} mensagens.`),
+      .array(chatMessageSchema, { message: t('A conversa do Assistente é inválida.') })
+      .min(1, t('Envie ao menos uma mensagem para o Assistente.'))
+      .max(CHAT_MAX_MESSAGES, t('A conversa deve ter no máximo {CHAT_MAX_MESSAGES} mensagens.', { CHAT_MAX_MESSAGES })),
     context: assistantChatContextSchema,
   })
   .superRefine((value, ctx) => {
@@ -221,7 +222,7 @@ export const assistantChatRequestSchema = z
     if (total > CHAT_MAX_CHARS) {
       ctx.addIssue({
         code: 'custom',
-        message: `A conversa deve ter no máximo ${CHAT_MAX_CHARS} caracteres somados.`,
+        message: t('A conversa deve ter no máximo {CHAT_MAX_CHARS} caracteres somados.', { CHAT_MAX_CHARS }),
         path: ['messages'],
       });
     }

@@ -2,6 +2,7 @@ import type { AssistantMode } from '@editmytex/shared';
 
 import { stripLatexDelimiters } from './latex.js';
 import { MAIN_FIELDS } from './json-stream.js';
+import { t } from '@editmytex/shared';
 
 /** Motivo da rejeição de uma resposta do modelo. */
 export type SuggestionProblem = 'json' | 'field' | 'markers' | 'latex';
@@ -98,24 +99,24 @@ export function parseModelResponse(raw: string, mode: AssistantMode): ParsedSugg
   } catch {
     const object = findJsonObject(cleaned);
     if (object === null) {
-      throw new SuggestionError('json', 'A resposta do Assistente não é um JSON válido.');
+      throw new SuggestionError('json', t('A resposta do Assistente não é um JSON válido.'));
     }
     try {
       parsed = JSON.parse(object);
     } catch {
-      throw new SuggestionError('json', 'A resposta do Assistente não é um JSON válido.');
+      throw new SuggestionError('json', t('A resposta do Assistente não é um JSON válido.'));
     }
   }
 
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new SuggestionError('json', 'A resposta do Assistente não é um objeto JSON.');
+    throw new SuggestionError('json', t('A resposta do Assistente não é um objeto JSON.'));
   }
 
   const field = fieldForMode(mode);
   const record = parsed as Record<string, unknown>;
   const value = record[field];
   if (typeof value !== 'string') {
-    throw new SuggestionError('field', `A resposta do Assistente não contém o campo "${field}".`);
+    throw new SuggestionError('field', t('A resposta do Assistente não contém o campo "{field}".', { field }));
   }
 
   const explanationValue = record['explanation'];

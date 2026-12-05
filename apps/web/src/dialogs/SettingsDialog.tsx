@@ -34,42 +34,43 @@ import {
   type SettingsTabId,
 } from './settings/validation';
 import { SettingsTabs, type SettingsTabItem } from './settings/SettingsTabs';
+import { t } from '@editmytex/shared';
 
 const TABS: SettingsTabItem[] = [
-  { id: 'modelo', label: 'Modelo' },
-  { id: 'informacoes', label: 'Informações acadêmicas' },
-  { id: 'elementos', label: 'Elementos' },
-  { id: 'pretextuais', label: 'Elementos pré-textuais' },
-  { id: 'arquivos', label: 'Arquivos' },
-  { id: 'formatacao', label: 'Formatação' },
-  { id: 'rodape', label: 'Rodapé' },
+  { id: 'modelo', label: t('Modelo') },
+  { id: 'informacoes', label: t('Informações acadêmicas') },
+  { id: 'elementos', label: t('Elementos') },
+  { id: 'pretextuais', label: t('Elementos pré-textuais') },
+  { id: 'arquivos', label: t('Arquivos') },
+  { id: 'formatacao', label: t('Formatação') },
+  { id: 'rodape', label: t('Rodapé') },
 ];
 
 const TAB_IDS = new Set<string>(TABS.map((tab) => tab.id));
 
 const ELEMENT_LABELS: Array<{ key: keyof DocumentElements; label: string; description: string }> = [
-  { key: 'cover', label: 'Capa', description: 'Página de capa com título, autor, instituição e ano.' },
+  { key: 'cover', label: t('Capa'), description: t('Página de capa com título, autor, instituição e ano.') },
   {
     key: 'advisorsOnCover',
-    label: 'Orientador e coorientador na capa',
-    description: 'Além da folha de rosto, imprime orientação e instituições na capa.',
+    label: t('Orientador e coorientador na capa'),
+    description: t('Além da folha de rosto, imprime orientação e instituições na capa.'),
   },
-  { key: 'titlePage', label: 'Folha de rosto', description: 'Página com a natureza do trabalho e orientação.' },
-  { key: 'abstract', label: 'Resumo e abstract', description: 'Resumo em português e abstract em inglês.' },
-  { key: 'toc', label: 'Sumário', description: 'Sumário automático com a página de cada seção.' },
-  { key: 'listOfFigures', label: 'Lista de figuras', description: 'Relação das figuras com seus números e páginas.' },
-  { key: 'listOfTables', label: 'Lista de tabelas', description: 'Relação das tabelas com seus números e páginas.' },
+  { key: 'titlePage', label: t('Folha de rosto'), description: t('Página com a natureza do trabalho e orientação.') },
+  { key: 'abstract', label: t('Resumo e abstract'), description: t('Resumo em português e abstract em inglês.') },
+  { key: 'toc', label: t('Sumário'), description: t('Sumário automático com a página de cada seção.') },
+  { key: 'listOfFigures', label: t('Lista de figuras'), description: t('Relação das figuras com seus números e páginas.') },
+  { key: 'listOfTables', label: t('Lista de tabelas'), description: t('Relação das tabelas com seus números e páginas.') },
   {
     key: 'listOfCharts',
-    label: 'Lista de quadros',
-    description: 'Lista própria para quadros; a ABNT separa quadro de tabela. Só aparece se houver quadros.',
+    label: t('Lista de quadros'),
+    description: t('Lista própria para quadros; a ABNT separa quadro de tabela. Só aparece se houver quadros.'),
   },
   {
     key: 'listOfAcronyms',
-    label: 'Lista de abreviaturas e siglas',
-    description: 'Relação das siglas usadas no texto com a forma por extenso.',
+    label: t('Lista de abreviaturas e siglas'),
+    description: t('Relação das siglas usadas no texto com a forma por extenso.'),
   },
-  { key: 'bibliography', label: 'Referências', description: 'Lista final de referências citadas no texto.' },
+  { key: 'bibliography', label: t('Referências'), description: t('Lista final de referências citadas no texto.') },
 ];
 
 export interface SettingsDialogProps {
@@ -195,10 +196,10 @@ export function SettingsDialog({
         ),
       );
 
-      toast.push('Configurações salvas.');
+      toast.push(t('Configurações salvas.'));
       onClose();
     } catch (error) {
-      toast.push(errorMessage(error, 'Não foi possível salvar as configurações.'), 'error');
+      toast.push(errorMessage(error, t('Não foi possível salvar as configurações.')), 'error');
     } finally {
       setSaving(false);
     }
@@ -213,14 +214,14 @@ export function SettingsDialog({
 
   const epigraphAuthorError =
     draft.pretextual.epigraph.trim() && !draft.pretextual.epigraphAuthor.trim()
-      ? 'Informe o autor da epígrafe ou apague a frase.'
+      ? t('Informe o autor da epígrafe ou apague a frase.')
       : undefined;
 
   return (
     <Dialog
       open={open}
       onClose={onClose}
-      title="Configurações do documento"
+      title={t('Configurações do documento')}
       size="xl"
       className="settings-dialog"
       subheader={
@@ -229,10 +230,10 @@ export function SettingsDialog({
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={saving}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button variant="primary" onClick={() => void save()} loading={saving}>
-            Salvar configurações
+            {t('Salvar configurações')}
           </Button>
         </>
       }

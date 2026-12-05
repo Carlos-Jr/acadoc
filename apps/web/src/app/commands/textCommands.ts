@@ -7,6 +7,7 @@ import { Highlighter, Palette, Search, Subscript, Superscript } from 'lucide-rea
 import type { Command, CommandContext } from '../../commands/types';
 import { useEditorMenu } from '../../editor/menus/editorMenuStore';
 import { TEXT_COLOR_EVENT, type TextColorMode } from '../TextColorDialog';
+import { t } from '@editmytex/shared';
 
 /** Abre o seletor de cor/realce do trecho selecionado. */
 function openColorPicker(mode: TextColorMode): (context: CommandContext) => void {
@@ -34,40 +35,40 @@ const ENTRIES: Array<{
 }> = [
   {
     id: 'text.superscript',
-    title: 'Sobrescrito',
-    description: 'Sobe o trecho (ex.: expoente).',
-    keywords: ['sobrescrito', 'expoente', 'superscript', 'potência'],
+    title: t('Sobrescrito'),
+    description: t('Sobe o trecho (ex.: expoente).'),
+    keywords: ['sobrescrito', 'expoente', 'superscript', t('potência')],
     icon: Superscript,
     run: (context) => chain(context).toggleSuperscript().run(),
   },
   {
     id: 'text.subscript',
-    title: 'Subscrito',
-    description: 'Desce o trecho (ex.: índice).',
-    keywords: ['subscrito', 'índice', 'subscript'],
+    title: t('Subscrito'),
+    description: t('Desce o trecho (ex.: índice).'),
+    keywords: ['subscrito', t('índice'), 'subscript'],
     icon: Subscript,
     run: (context) => chain(context).toggleSubscript().run(),
   },
   {
     id: 'text.color',
-    title: 'Cor do texto',
-    description: 'Pinta o trecho selecionado com uma cor de destaque.',
+    title: t('Cor do texto'),
+    description: t('Pinta o trecho selecionado com uma cor de destaque.'),
     keywords: ['cor', 'texto', 'pintar', 'destaque', 'color'],
     icon: Palette,
     run: openColorPicker('color'),
   },
   {
     id: 'text.highlight',
-    title: 'Realce',
-    description: 'Marca o trecho selecionado com marca-texto.',
+    title: t('Realce'),
+    description: t('Marca o trecho selecionado com marca-texto.'),
     keywords: ['realce', 'marca-texto', 'grifo', 'highlight'],
     icon: Highlighter,
     run: openColorPicker('highlight'),
   },
   {
     id: 'text.find',
-    title: 'Localizar e substituir',
-    description: 'Procura um trecho no capítulo aberto.',
+    title: t('Localizar e substituir'),
+    description: t('Procura um trecho no capítulo aberto.'),
     keywords: ['localizar', 'buscar', 'procurar', 'substituir', 'find', 'replace'],
     icon: Search,
     run: () => useEditorMenu.getState().setFindMode('find'),

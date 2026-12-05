@@ -5,6 +5,7 @@ import {
   rangeState,
   type AbstractLimits,
 } from './validation';
+import { t } from '@editmytex/shared';
 
 export interface KeywordsInputProps {
   label: string;
@@ -58,7 +59,7 @@ export function KeywordsInput({ label, value, limits, error, onChange }: Keyword
                 <button
                   type="button"
                   className="keyword-chip__remove"
-                  aria-label={`Remover palavra-chave ${keyword}`}
+                  aria-label={t('Remover palavra-chave {keyword}', { keyword })}
                   onClick={() => remove(index)}
                 >
                   <X size={12} aria-hidden="true" />
@@ -70,7 +71,7 @@ export function KeywordsInput({ label, value, limits, error, onChange }: Keyword
         <input
           className="keywords__input"
           aria-labelledby={labelId}
-          placeholder="Digite e pressione Enter"
+          placeholder={t('Digite e pressione Enter')}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {

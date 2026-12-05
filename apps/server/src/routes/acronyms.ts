@@ -14,6 +14,7 @@ import { conflictError, notFoundError } from '../http/errors.js';
 import { acronymInputSchema, acronymUpdateSchema } from '../http/schemas.js';
 import { parseInput } from '../http/validation.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 export interface AcronymsRoutesDeps {
   db: DatabaseSync;
@@ -42,10 +43,10 @@ export function registerAcronymsRoutes(
     const user = currentUser(request);
     const { id } = request.params as { id: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(acronymInputSchema, request.body, 'Dados da sigla inválidos.');
+    const body = parseInput(acronymInputSchema, request.body, t('Dados da sigla inválidos.'));
 
     if (findAcronymByKey(db, project.id, body.key)) {
-      throw conflictError('duplicate_key', 'Já existe uma sigla com essa chave.');
+      throw conflictError('duplicate_key', t('Já existe uma sigla com essa chave.'));
     }
 
     try {
@@ -57,7 +58,7 @@ export function registerAcronymsRoutes(
       return reply.status(201).send({ acronym });
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw conflictError('duplicate_key', 'Já existe uma sigla com essa chave.');
+        throw conflictError('duplicate_key', t('Já existe uma sigla com essa chave.'));
       }
       throw error;
     }
@@ -67,25 +68,25 @@ export function registerAcronymsRoutes(
     const user = currentUser(request);
     const { id, aid } = request.params as { id: string; aid: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(acronymUpdateSchema, request.body, 'Dados da sigla inválidos.');
+    const body = parseInput(acronymUpdateSchema, request.body, t('Dados da sigla inválidos.'));
 
     const existing = findAcronym(db, project.id, aid);
-    if (!existing) throw notFoundError('Sigla não encontrada.');
+    if (!existing) throw notFoundError(t('Sigla não encontrada.'));
 
     if (body.key !== undefined && body.key !== existing.key) {
       const duplicate = findAcronymByKey(db, project.id, body.key);
       if (duplicate && duplicate.id !== aid) {
-        throw conflictError('duplicate_key', 'Já existe uma sigla com essa chave.');
+        throw conflictError('duplicate_key', t('Já existe uma sigla com essa chave.'));
       }
     }
 
     try {
       const acronym = updateAcronym(db, project.id, aid, body);
-      if (!acronym) throw notFoundError('Sigla não encontrada.');
+      if (!acronym) throw notFoundError(t('Sigla não encontrada.'));
       return { acronym };
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw conflictError('duplicate_key', 'Já existe uma sigla com essa chave.');
+        throw conflictError('duplicate_key', t('Já existe uma sigla com essa chave.'));
       }
       throw error;
     }
@@ -97,7 +98,7 @@ export function registerAcronymsRoutes(
     const { project } = loadProjectForUser(db, id, user, 'editor');
 
     const existing = findAcronym(db, project.id, aid);
-    if (!existing) throw notFoundError('Sigla não encontrada.');
+    if (!existing) throw notFoundError(t('Sigla não encontrada.'));
 
     deleteAcronym(db, project.id, aid);
     return reply.status(204).send();

@@ -4,6 +4,7 @@ import { Button, Dialog, Select, TextArea, TextField } from '../ui';
 import { BIB_TYPE_OPTIONS, bibFieldsFor } from '../lib/bib';
 import { citationKey, slugify } from '../lib/labels';
 import { formatReference } from './referenceFormat';
+import { t } from '@editmytex/shared';
 
 export interface BibEntryDialogProps {
   open: boolean;
@@ -57,11 +58,11 @@ export function BibEntryDialog({
     setError('');
     const normalizedKey = slugify(key.replace(/\s+/g, ''));
     if (!normalizedKey) {
-      setError('Informe uma chave de citação.');
+      setError(t('Informe uma chave de citação.'));
       return;
     }
     if (!fields.title?.trim()) {
-      setError('Informe o título da referência.');
+      setError(t('Informe o título da referência.'));
       return;
     }
     setSaving(true);
@@ -71,7 +72,7 @@ export function BibEntryDialog({
       setError(
         submitError instanceof Error
           ? submitError.message
-          : 'Não foi possível salvar a referência.',
+          : t('Não foi possível salvar a referência.'),
       );
     } finally {
       setSaving(false);
@@ -82,22 +83,22 @@ export function BibEntryDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={mode === 'create' ? 'Adicionar referência' : 'Editar referência'}
+      title={mode === 'create' ? t('Adicionar referência') : t('Editar referência')}
       size="lg"
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={saving}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button variant="primary" onClick={submit} loading={saving}>
-            {mode === 'create' ? 'Criar referência' : 'Salvar referência'}
+            {mode === 'create' ? t('Criar referência') : t('Salvar referência')}
           </Button>
         </>
       }
     >
       <div className="bib-form">
         <Select
-          label="Tipo de referência"
+          label={t('Tipo de referência')}
           value={type}
           onChange={(event) => setType(event.target.value as BibEntryType)}
           options={BIB_TYPE_OPTIONS}
@@ -105,14 +106,14 @@ export function BibEntryDialog({
 
         <div className="bib-form__key">
           <TextField
-            label="Chave de citação"
+            label={t('Chave de citação')}
             placeholder="vaswani2017"
-            hint="Sem espaços ou acentos; deve ser única no projeto."
+            hint={t('Sem espaços ou acentos; deve ser única no projeto.')}
             value={key}
             onChange={(event) => setKey(event.target.value)}
           />
           <Button variant="outline" size="sm" onClick={suggestKey} className="bib-form__suggest">
-            Sugerir chave
+            {t('Sugerir chave')}
           </Button>
         </div>
 
@@ -140,10 +141,10 @@ export function BibEntryDialog({
           )}
         </div>
 
-        <div className="reference-preview" aria-label="Referência formatada">
-          <span className="reference-preview__label">Como sairá nas referências</span>
+        <div className="reference-preview" aria-label={t('Referência formatada')}>
+          <span className="reference-preview__label">{t('Como sairá nas referências')}</span>
           <p className="reference-preview__text">
-            {preview || 'Preencha os dados para ver a referência formatada.'}
+            {preview || t('Preencha os dados para ver a referência formatada.')}
           </p>
         </div>
 

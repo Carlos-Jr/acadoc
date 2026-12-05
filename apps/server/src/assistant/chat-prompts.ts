@@ -5,6 +5,7 @@
  * segue o idioma do documento. O prompt recebe o título e o modelo do projeto,
  * o capítulo aberto e a seleção atual.
  */
+import { currentLocale } from '@editmytex/shared';
 import type { AssistantChatContext, DocumentLanguage, TemplateId } from '@editmytex/shared';
 
 import type { DocumentAttachment } from './document-attachment.js';
@@ -79,6 +80,11 @@ function selectionBlock(context: AssistantChatContext): string {
 }
 
 /** Monta o prompt de sistema completo do chat. */
+/** Idioma da conversa: o da interface do usuário. */
+function conversationLanguage(): string {
+  return currentLocale() === 'en' ? 'inglês (a interface do usuário está em inglês)' : 'português do Brasil';
+}
+
 export function buildChatSystemPrompt(
   document: ChatDocumentContext,
   context: AssistantChatContext,
@@ -97,10 +103,10 @@ export function buildChatSystemPrompt(
     '',
     `Documento atual: "${document.documentTitle}" — ${model} (modelo "${document.template}"), escrito em ${language} (${document.language}).`,
     '',
-    'Seu papel: conversar com o autor em português do Brasil, ajudar a planejar, revisar e melhorar o texto acadêmico, consultar a bibliografia e o conteúdo do projeto e propor ações no editor. Seja claro, direto e formal. Explique o que pretende fazer antes de alterar o documento.',
+    `Seu papel: conversar com o autor em ${conversationLanguage()}, ajudar a planejar, revisar e melhorar o texto acadêmico, consultar a bibliografia e o conteúdo do projeto e propor ações no editor. Seja claro, direto e formal. Explique o que pretende fazer antes de alterar o documento.`,
     '',
     'Regras obrigatórias:',
-    `- Escreva o TEXTO ACADÊMICO no idioma do documento (${language}); a conversa é sempre em português do Brasil.`,
+    `- Escreva o TEXTO ACADÊMICO no idioma do documento (${language}); a conversa é sempre em ${conversationLanguage()}.`,
     '- NUNCA invente referências, autores, anos, DOIs, títulos, resultados ou dados. Use apenas o que vier de buscar_referencias, do próprio projeto (listar_referencias, ler_capitulo, listar_siglas) ou do que o usuário informou.',
     '- Se o usuário pedir uma referência que não existe ou que não foi encontrada, diga com franqueza que não encontrou; não preencha os dados por conta própria.',
     '- Não invente siglas nem formas por extenso: use as do projeto (listar_siglas) ou as que o usuário fornecer.',

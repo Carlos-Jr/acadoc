@@ -1,3 +1,5 @@
+// Primeiro: o idioma precisa estar definido antes dos textos dos módulos.
+import './i18n/locale';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import 'mathlive';
@@ -12,9 +14,10 @@ import './styles/dialogs.css';
 import './styles/pages.css';
 import './styles/presence.css';
 import { App } from './App';
+import { t } from '@editmytex/shared';
 
 const container = document.getElementById('root');
-if (!container) throw new Error('Elemento #root não encontrado.');
+if (!container) throw new Error(t('Elemento #root não encontrado.'));
 
 createRoot(container).render(
   <StrictMode>

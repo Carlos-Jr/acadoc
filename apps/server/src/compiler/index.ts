@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  t,
   DOCUMENT_TERMS,
   normalizeCodeTheme,
   type Chapter,
@@ -68,7 +69,7 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
   } catch {
     return {
       ok: false,
-      message: 'Não foi possível preparar o diretório de compilação. Tente novamente.',
+      message: t('Não foi possível preparar o diretório de compilação. Tente novamente.'),
       logPath: null,
       details: null,
     };
@@ -94,7 +95,7 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     const missingFigure = findMissingFigure(chapters, images);
     if (missingFigure) {
       return await fail(
-        `Imagem não encontrada no capítulo "${missingFigure.chapter}". Verifique o vínculo da figura e tente novamente.`,
+        t('Imagem não encontrada no capítulo "{chapter}". Verifique o vínculo da figura e tente novamente.', { chapter: missingFigure.chapter }),
       );
     }
 
@@ -265,12 +266,12 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     }
 
     if (!(await exists(pdfPath))) {
-      return await fail('O PDF não foi gerado. Tente gerar novamente.');
+      return await fail(t('O PDF não foi gerado. Tente gerar novamente.'));
     }
 
     const pdf = await readFile(pdfPath);
     if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') {
-      return await fail('O arquivo gerado não é um PDF válido. Tente gerar novamente.');
+      return await fail(t('O arquivo gerado não é um PDF válido. Tente gerar novamente.'));
     }
 
     log += `\nPDF gerado em ${pdfPath}\n`;
@@ -281,7 +282,7 @@ export async function compileProject(input: CompileInput): Promise<CompileResult
     await flushLog();
     return {
       ok: false,
-      message: 'Não foi possível preparar a compilação do documento. Tente novamente.',
+      message: t('Não foi possível preparar a compilação do documento. Tente novamente.'),
       logPath,
       details: null,
     };

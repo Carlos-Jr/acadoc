@@ -19,6 +19,7 @@ import {
   type ChatStreamOutcome,
   type StreamChatOptions,
 } from './stream';
+import { t } from '@editmytex/shared';
 
 /** Rodadas de ferramentas de cliente por pedido. */
 export const MAX_CHAT_CLIENT_ROUNDS = 4;
@@ -53,7 +54,7 @@ export type ChatLoopResult =
   | { status: 'aborted'; messages: AssistantChatMessage[] };
 
 export const ROUND_LIMIT_MESSAGE =
-  'Não consegui concluir o pedido em várias etapas. Divida a solicitação em partes menores.';
+  t('Não consegui concluir o pedido em várias etapas. Divida a solicitação em partes menores.');
 
 export async function runChatLoop(options: ChatLoopOptions): Promise<ChatLoopResult> {
   const stream = options.streamImpl ?? streamAssistantChat;
@@ -87,7 +88,7 @@ export async function runChatLoop(options: ChatLoopOptions): Promise<ChatLoopRes
       return {
         status: 'error',
         messages,
-        message: 'Não foi possível executar as ferramentas no editor. Tente novamente.',
+        message: t('Não foi possível executar as ferramentas no editor. Tente novamente.'),
       };
     }
 

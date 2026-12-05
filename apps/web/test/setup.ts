@@ -2,6 +2,10 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
+// O jsdom anuncia o navegador em inglês: os testes usam a interface em português,
+// salvo quando escolhem outro idioma.
+localStorage.setItem('editmytex-idioma', 'pt-BR');
+
 afterEach(() => {
   cleanup();
 });

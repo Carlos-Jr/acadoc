@@ -10,6 +10,7 @@
  * parte.
  */
 import type { Command, CommandContext, CommandGroup } from './types';
+import { t } from '@editmytex/shared';
 
 /** Prefixos que restringem o escopo da busca. */
 export type QueryPrefix = '' | '/' | '>' | '#';
@@ -65,6 +66,21 @@ export const COMMAND_GROUP_ORDER: CommandGroup[] = [
   'Exibir',
   'Conta',
 ];
+
+/** Nome do grupo exibido na paleta, no idioma da interface. */
+export function commandGroupLabel(group: CommandGroup): string {
+  const labels: Record<CommandGroup, string> = {
+    Inserir: t('Inserir'),
+    Formatar: t('Formatar'),
+    'Ir para': t('Ir para'),
+    Documento: t('Documento'),
+    Projeto: t('Projeto'),
+    Assistente: t('Assistente'),
+    Exibir: t('Exibir'),
+    Conta: t('Conta'),
+  };
+  return labels[group];
+}
 
 /** Sinônimos usados pela busca, agrupados por ideia (pt e en). */
 const SYNONYM_GROUPS: string[][] = [
@@ -699,7 +715,7 @@ function sectionsFromMatches(
     }
     const recentSet = new Set(recentItems.map((item) => item.command.id));
     const sections: CommandSection[] = [];
-    if (recentItems.length > 0) sections.push({ title: 'Recentes', items: recentItems });
+    if (recentItems.length > 0) sections.push({ title: t('Recentes'), items: recentItems });
 
     const byGroup = new Map<CommandGroup, CommandMatch[]>();
     for (const match of matches) {
@@ -719,7 +735,7 @@ function sectionsFromMatches(
         if (Math.abs(relevance) > 0.0001) return relevance;
         return groupOrderIndex(left.group) - groupOrderIndex(right.group);
       })
-      .map((entry) => ({ title: entry.group, items: entry.items }));
+      .map((entry) => ({ title: commandGroupLabel(entry.group), items: entry.items }));
     return trimSections([...sections, ...groups], limit);
   }
 
@@ -731,7 +747,7 @@ function sectionsFromMatches(
   }
   const sections = [...byGroup.entries()]
     .map(([group, items]) => ({
-      title: group,
+      title: commandGroupLabel(group),
       items: items.sort(compareMatches),
       best: items[0]?.score ?? 0,
     }))

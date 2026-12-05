@@ -9,6 +9,7 @@ import { notFoundError, validationError } from '../http/errors.js';
 import { parseInput } from '../http/validation.js';
 import { createHistoryService, type HistoryService } from '../history/index.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 export const COMMIT_TRIGGERS = [
   'idle',
@@ -23,7 +24,7 @@ export const COMMIT_TRIGGERS = [
 const labelSchema = z
   .string()
   .trim()
-  .max(120, 'O nome do ponto deve ter no máximo 120 caracteres.');
+  .max(120, t('O nome do ponto deve ter no máximo 120 caracteres.'));
 
 const createCommitSchema = z.object({
   trigger: z.enum(COMMIT_TRIGGERS),
@@ -37,7 +38,7 @@ const renameCommitSchema = z.object({
 const restoreCommitSchema = z.object({
   chapterIds: z
     .array(z.string().min(1))
-    .min(1, 'Informe ao menos um capítulo para restaurar.')
+    .min(1, t('Informe ao menos um capítulo para restaurar.'))
     .optional(),
 });
 
@@ -45,8 +46,8 @@ const forkCommitSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(1, 'Informe o título do novo projeto.')
-    .max(300, 'O título deve ter no máximo 300 caracteres.'),
+    .min(1, t('Informe o título do novo projeto.'))
+    .max(300, t('O título deve ter no máximo 300 caracteres.')),
 });
 
 export interface HistoryRoutesDeps {
@@ -68,14 +69,14 @@ function parseListQuery(query: CommitListQuery): { before?: string; limit?: numb
   if (query.limit !== undefined && query.limit !== '') {
     const limit = Number(query.limit);
     if (!Number.isInteger(limit) || limit < 1) {
-      throw validationError('O limite deve ser um número inteiro positivo.');
+      throw validationError(t('O limite deve ser um número inteiro positivo.'));
     }
     result.limit = limit;
   }
 
   if (query.before !== undefined && query.before !== '') {
     if (Number.isNaN(Date.parse(query.before))) {
-      throw validationError('A data de paginação é inválida.');
+      throw validationError(t('A data de paginação é inválida.'));
     }
     result.before = query.before;
   }
@@ -98,7 +99,7 @@ export function registerHistoryRoutes(
     const user = currentUser(request);
     const { id } = request.params as { id: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(createCommitSchema, request.body, 'Dados do ponto inválidos.');
+    const body = parseInput(createCommitSchema, request.body, t('Dados do ponto inválidos.'));
 
     const commit = withTransaction(db, () =>
       history.create({
@@ -128,7 +129,7 @@ export function registerHistoryRoutes(
     const { project } = loadProjectForUser(db, id, user);
 
     const snapshot = history.snapshot(project.id, cid);
-    if (!snapshot) throw notFoundError('Ponto do histórico não encontrado.');
+    if (!snapshot) throw notFoundError(t('Ponto do histórico não encontrado.'));
     return { snapshot };
   });
 
@@ -145,11 +146,11 @@ export function registerHistoryRoutes(
       const { project } = loadProjectForUser(db, id, user);
 
       if (!history.find(project.id, cid)) {
-        throw notFoundError('Ponto do histórico não encontrado.');
+        throw notFoundError(t('Ponto do histórico não encontrado.'));
       }
 
       const chapter = history.chapter(project.id, cid, chapterId);
-      if (!chapter) throw notFoundError('Este capítulo não faz parte do ponto escolhido.');
+      if (!chapter) throw notFoundError(t('Este capítulo não faz parte do ponto escolhido.'));
       return { chapter };
     },
   );
@@ -158,15 +159,15 @@ export function registerHistoryRoutes(
     const user = currentUser(request);
     const { id, cid } = request.params as { id: string; cid: string };
     const { project } = loadProjectForUser(db, id, user, 'editor');
-    const body = parseInput(renameCommitSchema, request.body, 'Dados do ponto inválidos.');
+    const body = parseInput(renameCommitSchema, request.body, t('Dados do ponto inválidos.'));
 
     if (!history.find(project.id, cid)) {
-      throw notFoundError('Ponto do histórico não encontrado.');
+      throw notFoundError(t('Ponto do histórico não encontrado.'));
     }
 
     const label = body.label && body.label.length > 0 ? body.label : null;
     const commit = history.rename(project.id, cid, label);
-    if (!commit) throw notFoundError('Ponto do histórico não encontrado.');
+    if (!commit) throw notFoundError(t('Ponto do histórico não encontrado.'));
     return { commit };
   });
 
@@ -180,17 +181,17 @@ export function registerHistoryRoutes(
       const body = parseInput(
         restoreCommitSchema,
         request.body ?? {},
-        'Dados da restauração inválidos.',
+        t('Dados da restauração inválidos.'),
       );
 
       if (!history.find(project.id, cid)) {
-        throw notFoundError('Ponto do histórico não encontrado.');
+        throw notFoundError(t('Ponto do histórico não encontrado.'));
       }
 
       if (body.chapterIds) {
         for (const chapterId of body.chapterIds) {
           if (!history.chapter(project.id, cid, chapterId)) {
-            throw validationError('O capítulo escolhido não faz parte deste ponto do histórico.');
+            throw validationError(t('O capítulo escolhido não faz parte deste ponto do histórico.'));
           }
         }
       }
@@ -210,7 +211,7 @@ export function registerHistoryRoutes(
         }),
       );
 
-      if (!commit) throw notFoundError('Ponto do histórico não encontrado.');
+      if (!commit) throw notFoundError(t('Ponto do histórico não encontrado.'));
       return { commit };
     },
   );
@@ -221,7 +222,7 @@ export function registerHistoryRoutes(
     const user = currentUser(request);
     const { id, cid } = request.params as { id: string; cid: string };
     const { project } = loadProjectForUser(db, id, user);
-    const body = parseInput(forkCommitSchema, request.body, 'Dados do novo projeto inválidos.');
+    const body = parseInput(forkCommitSchema, request.body, t('Dados do novo projeto inválidos.'));
 
     const created = await history.fork({
       projectId: project.id,
@@ -229,7 +230,7 @@ export function registerHistoryRoutes(
       commitId: cid,
       title: body.title,
     });
-    if (!created) throw notFoundError('Ponto do histórico não encontrado.');
+    if (!created) throw notFoundError(t('Ponto do histórico não encontrado.'));
 
     return reply.status(201).send({ project: created });
   });

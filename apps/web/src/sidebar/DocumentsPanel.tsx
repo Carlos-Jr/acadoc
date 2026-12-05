@@ -36,26 +36,27 @@ import {
   useToast,
 } from '../ui';
 import { PanelGroupLabel } from './PanelControls';
+import { intlLocale, t } from '@editmytex/shared';
 
 const KIND_LABELS: Record<ChapterKind, string> = {
-  chapter: 'Capítulo',
-  appendix: 'Apêndice',
-  annex: 'Anexo',
+  chapter: t('Capítulo'),
+  appendix: t('Apêndice'),
+  annex: t('Anexo'),
 };
 
 const KIND_OPTIONS: Array<{ value: ChapterKind; label: string }> = [
-  { value: 'chapter', label: 'Capítulo (numerado)' },
-  { value: 'appendix', label: 'Apêndice (elaborado pelo autor)' },
-  { value: 'annex', label: 'Anexo (documento de terceiros)' },
+  { value: 'chapter', label: t('Capítulo (numerado)') },
+  { value: 'appendix', label: t('Apêndice (elaborado pelo autor)') },
+  { value: 'annex', label: t('Anexo (documento de terceiros)') },
 ];
 
 const SECTIONS: Array<{ kind: ChapterKind; title: string }> = [
-  { kind: 'chapter', title: 'Capítulos' },
-  { kind: 'appendix', title: 'Apêndices' },
-  { kind: 'annex', title: 'Anexos' },
+  { kind: 'chapter', title: t('Capítulos') },
+  { kind: 'appendix', title: t('Apêndices') },
+  { kind: 'annex', title: t('Anexos') },
 ];
 
-const wordFormatter = new Intl.NumberFormat('pt-BR');
+const wordFormatter = new Intl.NumberFormat(intlLocale());
 
 export interface DocumentsPanelProps {
   projectId: string;
@@ -128,7 +129,7 @@ export function DocumentsPanel({
 
   const handleCreate = () => {
     if (!title.trim()) {
-      setFormError('Informe o título do documento.');
+      setFormError(t('Informe o título do documento.'));
       return;
     }
     createChapter.mutate(
@@ -147,14 +148,14 @@ export function DocumentsPanel({
   const handleRename = () => {
     if (!renameTarget) return;
     if (!title.trim()) {
-      setFormError('Informe o título do documento.');
+      setFormError(t('Informe o título do documento.'));
       return;
     }
     updateChapter.mutate(
       { chapterId: renameTarget.id, body: { title: title.trim() } },
       {
         onSuccess: () => {
-          toast.push('Documento renomeado.');
+          toast.push(t('Documento renomeado.'));
           setRenameTarget(null);
         },
         onError: (error) => setFormError(errorMessage(error)),
@@ -166,7 +167,7 @@ export function DocumentsPanel({
     updateChapter.mutate(
       { chapterId: chapter.id, body: { kind: next } },
       {
-        onSuccess: () => toast.push(`Agora é ${KIND_LABELS[next].toLowerCase()}.`),
+        onSuccess: () => toast.push(t('Agora é {0}.', { 0: KIND_LABELS[next].toLowerCase() })),
         onError: (error) => toast.push(errorMessage(error), 'error'),
       },
     );
@@ -178,7 +179,7 @@ export function DocumentsPanel({
       {
         onSuccess: () =>
           toast.push(
-            chapter.included ? 'Documento excluído do PDF.' : 'Documento incluído no PDF.',
+            chapter.included ? t('Documento excluído do PDF.') : t('Documento incluído no PDF.'),
           ),
         onError: (error) => toast.push(errorMessage(error), 'error'),
       },
@@ -189,7 +190,7 @@ export function DocumentsPanel({
     if (!goalTarget) return;
     const trimmed = goalValue.trim();
     if (trimmed && !/^\d+$/.test(trimmed)) {
-      setFormError('Informe um número de palavras.');
+      setFormError(t('Informe um número de palavras.'));
       return;
     }
     const value = trimmed ? Number(trimmed) : null;
@@ -197,7 +198,7 @@ export function DocumentsPanel({
       { chapterId: goalTarget.id, body: { wordGoal: value } },
       {
         onSuccess: () => {
-          toast.push(value ? 'Meta de palavras definida.' : 'Meta de palavras removida.');
+          toast.push(value ? t('Meta de palavras definida.') : t('Meta de palavras removida.'));
           setGoalTarget(null);
         },
         onError: (error) => setFormError(errorMessage(error)),
@@ -209,7 +210,7 @@ export function DocumentsPanel({
     if (!deleteTarget) return;
     deleteChapter.mutate(deleteTarget.id, {
       onSuccess: () => {
-        toast.push('Documento excluído.');
+        toast.push(t('Documento excluído.'));
         setDeleteTarget(null);
       },
       onError: (error) => toast.push(errorMessage(error), 'error'),
@@ -244,16 +245,16 @@ export function DocumentsPanel({
   return (
     <>
       <div className="panel-toolbar">
-        <span className="panel-toolbar__title">{chapters.length} documentos</span>
+        <span className="panel-toolbar__title">{chapters.length === 1 ? t('1 documento') : t('{count} documentos', { count: chapters.length })}</span>
         {canWrite ? (
-          <IconButton label="Adicionar documento" size="sm" variant="outline" onClick={() => openAdd('chapter')}>
+          <IconButton label={t('Adicionar documento')} size="sm" variant="outline" onClick={() => openAdd('chapter')}>
             <Plus size={17} />
           </IconButton>
         ) : null}
       </div>
 
       {chapters.length === 0 ? (
-        <p className="panel-empty">Nenhum documento ainda.</p>
+        <p className="panel-empty">{t('Nenhum documento ainda.')}</p>
       ) : (
         SECTIONS.map((section) => {
           const items = ordered.filter((chapter) => chapter.kind === section.kind);
@@ -267,7 +268,7 @@ export function DocumentsPanel({
                   const words = wordCounts.get(chapter.id) ?? 0;
                   const goal = chapter.wordGoal ?? 0;
                   const ratio = goal > 0 ? Math.min(1, words / goal) : 0;
-                  const optionsLabel = `Opções de ${chapter.title}`;
+                  const optionsLabel = t('Opções de {title}', { title: chapter.title });
                   const here = presenceInChapter(presence, chapter.id);
                   const lock = locks.find((item) => item.chapterId === chapter.id) ?? null;
                   return (
@@ -312,14 +313,14 @@ export function DocumentsPanel({
                         <span className="doc-item__content">
                           <span className="doc-item__title">{chapter.title}</span>
                           <span className="doc-item__meta">
-                            {wordFormatter.format(words)} {words === 1 ? 'palavra' : 'palavras'}
-                            {goal > 0 ? ` de ${wordFormatter.format(goal)}` : ''}
+                            {wordFormatter.format(words)} {words === 1 ? t('palavra') : t('palavras')}
+                            {goal > 0 ? t(' de {0}', { 0: wordFormatter.format(goal) }) : ''}
                           </span>
                           {goal > 0 ? (
                             <span
                               className="doc-item__progress"
                               role="progressbar"
-                              aria-label={`Meta de palavras de ${chapter.title}`}
+                              aria-label={t('Meta de palavras de {title}', { title: chapter.title })}
                               aria-valuemin={0}
                               aria-valuemax={goal}
                               aria-valuenow={words}
@@ -337,7 +338,7 @@ export function DocumentsPanel({
                           ) : null}
                         </span>
                         {!chapter.included ? (
-                          <EyeOff size={14} aria-label="Excluído do PDF" className="panel-item__badge" />
+                          <EyeOff size={14} aria-label={t('Excluído do PDF')} className="panel-item__badge" />
                         ) : null}
                       </button>
 
@@ -347,7 +348,7 @@ export function DocumentsPanel({
                             <Lock
                               size={13}
                               className="doc-item__lock"
-                              aria-label={`${lock.displayName} está editando este capítulo`}
+                              aria-label={t('{displayName} está editando este capítulo', { displayName: lock.displayName })}
                             />
                           ) : null}
                           {here.slice(0, 2).map((user) => (
@@ -355,8 +356,8 @@ export function DocumentsPanel({
                               key={user.sessionKey}
                               className="presence-avatar presence-avatar--xs"
                               style={{ background: user.color }}
-                              title={`${user.displayName} está neste capítulo`}
-                              aria-label={`${user.displayName} está neste capítulo`}
+                              title={t('{displayName} está neste capítulo', { displayName: user.displayName })}
+                              aria-label={t('{displayName} está neste capítulo', { displayName: user.displayName })}
                             >
                               {presenceInitials(user.displayName)}
                             </span>
@@ -394,7 +395,7 @@ export function DocumentsPanel({
                                   openRename(chapter);
                                 }}
                               >
-                                Renomear
+                                {t('Renomear')}
                               </MenuItem>
                             ) : null}
                             {canWrite
@@ -420,7 +421,7 @@ export function DocumentsPanel({
                                   toggleIncluded(chapter);
                                 }}
                               >
-                                {chapter.included ? 'Excluir do PDF' : 'Incluir no PDF'}
+                                {chapter.included ? t('Excluir do PDF') : t('Incluir no PDF')}
                               </MenuItem>
                             ) : null}
                             {canWrite ? (
@@ -431,7 +432,7 @@ export function DocumentsPanel({
                                   openGoal(chapter);
                                 }}
                               >
-                                Definir meta de palavras
+                                {t('Definir meta de palavras')}
                               </MenuItem>
                             ) : null}
                             <MenuItem
@@ -441,7 +442,7 @@ export function DocumentsPanel({
                                 onOpenHistory(chapter.id);
                               }}
                             >
-                              Histórico
+                              {t('Histórico')}
                             </MenuItem>
                             {canWrite ? (
                               <MenuItem
@@ -452,7 +453,7 @@ export function DocumentsPanel({
                                   setDeleteTarget(chapter);
                                 }}
                               >
-                                Excluir documento
+                                {t('Excluir documento')}
                               </MenuItem>
                             ) : null}
                           </Menu>
@@ -476,7 +477,7 @@ export function DocumentsPanel({
             iconLeft={<FilePlus size={15} />}
             onClick={() => openAdd('appendix')}
           >
-            Novo apêndice
+            {t('Novo apêndice')}
           </Button>
           <Button
             variant="ghost"
@@ -485,7 +486,7 @@ export function DocumentsPanel({
             iconLeft={<Paperclip size={15} />}
             onClick={() => openAdd('annex')}
           >
-            Novo anexo
+            {t('Novo anexo')}
           </Button>
         </div>
       ) : null}
@@ -493,23 +494,23 @@ export function DocumentsPanel({
       <Dialog
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Adicionar documento"
+        title={t('Adicionar documento')}
         size="sm"
         footer={
           <>
             <Button variant="ghost" onClick={() => setAddOpen(false)}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button variant="primary" onClick={handleCreate} loading={createChapter.isPending}>
-              Criar documento
+              {t('Criar documento')}
             </Button>
           </>
         }
       >
         <div className="panel-dialog-form">
           <TextField
-            label="Título do documento"
-            placeholder="Ex.: Fundamentação teórica"
+            label={t('Título do documento')}
+            placeholder={t('Ex.: Fundamentação teórica')}
             autoFocus
             value={title}
             onChange={(event) => setTitle(event.target.value)}
@@ -522,7 +523,7 @@ export function DocumentsPanel({
             }}
           />
           <Select
-            label="Tipo de seção"
+            label={t('Tipo de seção')}
             value={kind}
             options={KIND_OPTIONS}
             onChange={(event) => setKind(event.target.value as ChapterKind)}
@@ -533,21 +534,21 @@ export function DocumentsPanel({
       <Dialog
         open={renameTarget !== null}
         onClose={() => setRenameTarget(null)}
-        title="Renomear documento"
+        title={t('Renomear documento')}
         size="sm"
         footer={
           <>
             <Button variant="ghost" onClick={() => setRenameTarget(null)}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button variant="primary" onClick={handleRename} loading={updateChapter.isPending}>
-              Salvar nome
+              {t('Salvar nome')}
             </Button>
           </>
         }
       >
         <TextField
-          label="Título do documento"
+          label={t('Título do documento')}
           autoFocus
           value={title}
           onChange={(event) => setTitle(event.target.value)}
@@ -564,30 +565,30 @@ export function DocumentsPanel({
       <Dialog
         open={goalTarget !== null}
         onClose={() => setGoalTarget(null)}
-        title="Meta de palavras"
-        info="A barra de progresso aparece sob o documento."
+        title={t('Meta de palavras')}
+        info={t('A barra de progresso aparece sob o documento.')}
         size="sm"
         footer={
           <>
             <Button variant="ghost" onClick={() => setGoalTarget(null)}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button variant="primary" onClick={handleGoal} loading={updateChapter.isPending}>
-              Salvar meta
+              {t('Salvar meta')}
             </Button>
           </>
         }
       >
         <TextField
-          label="Palavras"
+          label={t('Palavras')}
           type="number"
           min={0}
-          placeholder="Ex.: 3000"
+          placeholder={t('Ex.: 3000')}
           autoFocus
           value={goalValue}
           onChange={(event) => setGoalValue(event.target.value)}
           error={formError || undefined}
-          hint="Deixe em branco para remover a meta."
+          hint={t('Deixe em branco para remover a meta.')}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault();
@@ -599,9 +600,9 @@ export function DocumentsPanel({
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Excluir documento"
-        message={`O documento “${deleteTarget?.title ?? ''}” e seu conteúdo serão excluídos. Esta ação não pode ser desfeita.`}
-        confirmLabel="Excluir documento"
+        title={t('Excluir documento')}
+        message={t('O documento “{0}” e seu conteúdo serão excluídos. Esta ação não pode ser desfeita.', { 0: deleteTarget?.title ?? '' })}
+        confirmLabel={t('Excluir documento')}
         danger
         loading={deleteChapter.isPending}
         onConfirm={handleDelete}

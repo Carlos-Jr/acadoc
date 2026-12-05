@@ -14,6 +14,7 @@ import {
   assistantNetworkError,
   assistantTimeoutError,
 } from './errors.js';
+import { t } from '@editmytex/shared';
 
 /**
  * Parte de conteúdo no formato Chat Completions OpenAI-compatível: texto ou
@@ -272,7 +273,7 @@ export async function* streamChatCompletionEvents(
     if (!response.body) {
       throw new AssistantError(
         'api',
-        'O Assistente devolveu uma resposta vazia. Tente novamente.',
+        t('O Assistente devolveu uma resposta vazia. Tente novamente.'),
         { upstreamStatus: response.status },
       );
     }

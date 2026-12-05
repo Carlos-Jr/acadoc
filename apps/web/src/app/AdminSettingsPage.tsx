@@ -23,6 +23,7 @@ import { AppHeader } from './AppHeader';
 import { APP_BUILD, type AppBuildInfo } from './appVersion';
 import { formatDateTime } from '../lib/format';
 import '../styles/assistant.css';
+import { t } from '@editmytex/shared';
 
 export const DEFAULT_ASSISTANT_BASE_URL = 'https://api.deepseek.com';
 export const DEFAULT_ASSISTANT_MODEL = 'deepseek-flash';
@@ -31,22 +32,22 @@ export const DEFAULT_ASSISTANT_MODEL = 'deepseek-flash';
 export function SystemInfoPanel({ build = APP_BUILD }: { build?: AppBuildInfo }) {
   const isDev = build.builtAt === null;
   return (
-    <section className="admin-panel admin-panel--info" aria-label="Sobre o editMytex">
+    <section className="admin-panel admin-panel--info" aria-label={t('Sobre o editMytex')}>
       <div className="admin-panel__heading">
         <h2>
-          <Info size={18} aria-hidden="true" /> Sobre o editMytex
+          <Info size={18} aria-hidden="true" /> {t('Sobre o editMytex')}
         </h2>
       </div>
       <dl className="admin-info">
         <div className="admin-info__row">
-          <dt>Versão atual</dt>
+          <dt>{t('Versão atual')}</dt>
           <dd>
             {isDev ? `${build.release} (desenvolvimento)` : build.release}
             {build.commit ? <code className="admin-info__commit">{build.commit}</code> : null}
           </dd>
         </div>
         <div className="admin-info__row">
-          <dt>Última atualização</dt>
+          <dt>{t('Última atualização')}</dt>
           <dd>{build.builtAt ? formatDateTime(build.builtAt) : '—'}</dd>
         </div>
       </dl>
@@ -63,7 +64,7 @@ export interface AdminNavProps {
 /** Abas da administração, compartilhadas pelas páginas de usuários e configurações. */
 export function AdminNav({ active }: AdminNavProps) {
   return (
-    <nav className="admin-nav" aria-label="Administração">
+    <nav className="admin-nav" aria-label={t('Administração')}>
       <NavLink
         to="/admin/usuarios"
         className={({ isActive }) =>
@@ -73,7 +74,7 @@ export function AdminNav({ active }: AdminNavProps) {
         }
         aria-current={active === 'usuarios' ? 'page' : undefined}
       >
-        Usuários
+        {t('Usuários')}
       </NavLink>
       <NavLink
         to="/admin/configuracoes"
@@ -84,7 +85,7 @@ export function AdminNav({ active }: AdminNavProps) {
         }
         aria-current={active === 'configuracoes' ? 'page' : undefined}
       >
-        Configurações
+        {t('Configurações')}
       </NavLink>
     </nav>
   );
@@ -133,8 +134,8 @@ export function AdminSettingsPage() {
       queryClient.setQueryData(SETTINGS_KEY, settings);
       setKeyInput('');
       setEditingKey(false);
-      setFeedback({ ok: true, message: 'Configurações salvas.' });
-      toast.push('Configurações salvas.');
+      setFeedback({ ok: true, message: t('Configurações salvas.') });
+      toast.push(t('Configurações salvas.'));
       // Os botões do Assistente no editor aparecem/somem sem recarregar.
       void queryClient.invalidateQueries({ queryKey: assistantStatusKey });
       void refreshAssistantStatus();
@@ -148,8 +149,8 @@ export function AdminSettingsPage() {
     mutationFn: () => saveAdminSettings({ assistant: { apiKey: null } }),
     onSuccess: (settings) => {
       queryClient.setQueryData(SETTINGS_KEY, settings);
-      setFeedback({ ok: true, message: 'Chave da API removida.' });
-      toast.push('Chave da API removida.');
+      setFeedback({ ok: true, message: t('Chave da API removida.') });
+      toast.push(t('Chave da API removida.'));
       void queryClient.invalidateQueries({ queryKey: assistantStatusKey });
       void refreshAssistantStatus();
     },
@@ -168,15 +169,15 @@ export function AdminSettingsPage() {
 
     const rate = Number.parseInt(form.ratePerHour, 10);
     if (!Number.isFinite(rate) || rate <= 0) {
-      setValidationError('Informe um limite de solicitações por hora maior que zero.');
+      setValidationError(t('Informe um limite de solicitações por hora maior que zero.'));
       return;
     }
     if (!form.model.trim()) {
-      setValidationError('Informe o modelo de texto.');
+      setValidationError(t('Informe o modelo de texto.'));
       return;
     }
     if (!form.visionModel.trim()) {
-      setValidationError('Informe o modelo de visão.');
+      setValidationError(t('Informe o modelo de visão.'));
       return;
     }
 
@@ -213,35 +214,34 @@ export function AdminSettingsPage() {
         <AdminNav active="configuracoes" />
         <div className="page-heading">
           <div>
-            <h1>Configurações do sistema</h1>
-            <p>Defina como o editMytex usa o Assistente de escrita.</p>
+            <h1>{t('Configurações do sistema')}</h1>
+            <p>{t('Defina como o editMytex usa o Assistente de escrita.')}</p>
           </div>
         </div>
 
         <SystemInfoPanel />
 
         {settingsQuery.isLoading ? (
-          <p className="empty-note">Carregando configurações…</p>
+          <p className="empty-note">{t('Carregando configurações…')}</p>
         ) : settingsQuery.isError ? (
           <div className="empty-state">
-            <p>{errorMessage(settingsQuery.error, 'Não foi possível carregar as configurações.')}</p>
+            <p>{errorMessage(settingsQuery.error, t('Não foi possível carregar as configurações.'))}</p>
             <Button variant="outline" onClick={() => void settingsQuery.refetch()}>
-              Tentar novamente
+              {t('Tentar novamente')}
             </Button>
           </div>
         ) : settings && form ? (
-          <section className="admin-panel" aria-label="Assistente de escrita">
+          <section className="admin-panel" aria-label={t('Assistente de escrita')}>
             <div className="admin-panel__heading">
-              <h2>Assistente de escrita</h2>
+              <h2>{t('Assistente de escrita')}</h2>
               <p>
-                O Assistente ajuda a revisar o texto e sugerir legendas. A chave da API fica
-                guardada no servidor e nunca é enviada ao navegador.
+                {t('O Assistente ajuda a revisar o texto e sugerir legendas. A chave da API fica guardada no servidor e nunca é enviada ao navegador.')}
               </p>
             </div>
 
             <Toggle
-              label="Ativado"
-              description="Mostra o botão ✦ no editor e habilita a sugestão de legendas e fórmulas."
+              label={t('Ativado')}
+              description={t('Mostra o botão ✦ no editor e habilita a sugestão de legendas e fórmulas.')}
               checked={form.enabled}
               onChange={(checked) => setForm({ ...form, enabled: checked })}
             />
@@ -250,7 +250,7 @@ export function AdminSettingsPage() {
               {settings.assistant.hasApiKey && !editingKey ? (
                 <div className="admin-key-row">
                   <span className="admin-key-row__status">
-                    <KeyRound size={14} aria-hidden="true" /> Chave salva
+                    <KeyRound size={14} aria-hidden="true" /> {t('Chave salva')}
                     {settings.assistant.apiKeyHint ? ` (${settings.assistant.apiKeyHint})` : ''}
                   </span>
                   <Button
@@ -261,7 +261,7 @@ export function AdminSettingsPage() {
                       setFeedback(null);
                     }}
                   >
-                    Trocar chave
+                    {t('Trocar chave')}
                   </Button>
                   <Button
                     variant="ghost"
@@ -272,13 +272,13 @@ export function AdminSettingsPage() {
                       removeKeyMutation.mutate();
                     }}
                   >
-                    Remover chave
+                    {t('Remover chave')}
                   </Button>
                 </div>
               ) : (
                 <>
                   <TextField
-                    label={settings.assistant.hasApiKey ? 'Nova chave da API' : 'Chave da API'}
+                    label={settings.assistant.hasApiKey ? t('Nova chave da API') : t('Chave da API')}
                     type="password"
                     autoComplete="off"
                     value={keyInput}
@@ -286,7 +286,7 @@ export function AdminSettingsPage() {
                       setKeyInput(event.target.value);
                       setTestResult(null);
                     }}
-                    hint="Ex.: sk-… — a chave é gravada criptografada no servidor."
+                    hint={t('Ex.: sk-… — a chave é gravada criptografada no servidor.')}
                   />
                   {settings.assistant.hasApiKey ? (
                     <div className="admin-actions">
@@ -298,7 +298,7 @@ export function AdminSettingsPage() {
                           setKeyInput('');
                         }}
                       >
-                        Cancelar troca
+                        {t('Cancelar troca')}
                       </Button>
                     </div>
                   ) : null}
@@ -306,34 +306,34 @@ export function AdminSettingsPage() {
               )}
 
               <TextField
-                label="Modelo de texto"
+                label={t('Modelo de texto')}
                 value={form.model}
                 onChange={(event) => setForm({ ...form, model: event.target.value })}
-                hint={`Usado para revisar e continuar o texto. Padrão: ${DEFAULT_ASSISTANT_MODEL}.`}
+                hint={t('Usado para revisar e continuar o texto. Padrão: {DEFAULT_ASSISTANT_MODEL}.', { DEFAULT_ASSISTANT_MODEL })}
               />
               <TextField
-                label="Modelo de visão"
+                label={t('Modelo de visão')}
                 value={form.visionModel}
                 onChange={(event) => setForm({ ...form, visionModel: event.target.value })}
-                hint={`Usado para sugerir legendas a partir da imagem. Padrão: ${DEFAULT_ASSISTANT_MODEL}.`}
+                hint={t('Usado para sugerir legendas a partir da imagem. Padrão: {DEFAULT_ASSISTANT_MODEL}.', { DEFAULT_ASSISTANT_MODEL })}
               />
               <TextField
-                label="Limite por usuário por hora"
+                label={t('Limite por usuário por hora')}
                 type="number"
                 min={1}
                 value={form.ratePerHour}
                 onChange={(event) => setForm({ ...form, ratePerHour: event.target.value })}
-                hint="Quantidade máxima de solicitações que cada pessoa pode fazer em uma hora."
+                hint={t('Quantidade máxima de solicitações que cada pessoa pode fazer em uma hora.')}
               />
 
               <details className="admin-advanced">
-                <summary>Endereço da API (avançado)</summary>
+                <summary>{t('Endereço da API (avançado)')}</summary>
                 <div className="admin-advanced__body">
                   <TextField
-                    label="Endereço da API"
+                    label={t('Endereço da API')}
                     value={form.baseUrl}
                     onChange={(event) => setForm({ ...form, baseUrl: event.target.value })}
-                    hint={`Padrão: ${DEFAULT_ASSISTANT_BASE_URL}`}
+                    hint={t('Padrão: {DEFAULT_ASSISTANT_BASE_URL}', { DEFAULT_ASSISTANT_BASE_URL })}
                   />
                 </div>
               </details>
@@ -364,14 +364,14 @@ export function AdminSettingsPage() {
 
             <div className="admin-actions">
               <Button variant="primary" onClick={handleSave} loading={saving}>
-                Salvar
+                {t('Salvar')}
               </Button>
               <Button
                 variant="outline"
                 onClick={() => void handleTestConnection()}
                 loading={testing}
               >
-                Testar conexão
+                {t('Testar conexão')}
               </Button>
               {testResult ? (
                 <span

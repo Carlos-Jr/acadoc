@@ -8,14 +8,15 @@ import { Button, ConfirmDialog, Dialog, IconButton, Select, TextField, useToast 
 import { AppHeader } from './AppHeader';
 import { AdminNav } from './AdminSettingsPage';
 import { useAuth } from './AuthContext';
+import { t } from '@editmytex/shared';
 
 const ROLE_OPTIONS = [
-  { value: 'user', label: 'Usuário' },
-  { value: 'admin', label: 'Administrador' },
+  { value: 'user', label: t('Usuário') },
+  { value: 'admin', label: t('Administrador') },
 ];
 
 function roleLabel(role: UserRole): string {
-  return role === 'admin' ? 'Administrador' : 'Usuário';
+  return role === 'admin' ? t('Administrador') : t('Usuário');
 }
 
 interface UserFormState {
@@ -74,16 +75,16 @@ export function AdminUsersPage() {
   const submit = () => {
     setFormError('');
     if (!form.displayName.trim()) {
-      setFormError('Informe o nome de exibição.');
+      setFormError(t('Informe o nome de exibição.'));
       return;
     }
     if (dialogMode === 'create') {
       if (!form.username.trim()) {
-        setFormError('Informe o nome de usuário.');
+        setFormError(t('Informe o nome de usuário.'));
         return;
       }
       if (form.password.length < 6) {
-        setFormError('A senha deve ter pelo menos 6 caracteres.');
+        setFormError(t('A senha deve ter pelo menos 6 caracteres.'));
         return;
       }
       createUser.mutate(
@@ -95,7 +96,7 @@ export function AdminUsersPage() {
         },
         {
           onSuccess: () => {
-            toast.push('Usuário criado.');
+            toast.push(t('Usuário criado.'));
             closeDialog();
           },
           onError: (mutationError) => setFormError(errorMessage(mutationError)),
@@ -105,7 +106,7 @@ export function AdminUsersPage() {
     }
     if (!editing) return;
     if (form.password && form.password.length < 6) {
-      setFormError('A nova senha deve ter pelo menos 6 caracteres.');
+      setFormError(t('A nova senha deve ter pelo menos 6 caracteres.'));
       return;
     }
     updateUser.mutate(
@@ -119,7 +120,7 @@ export function AdminUsersPage() {
       },
       {
         onSuccess: () => {
-          toast.push('Usuário atualizado.');
+          toast.push(t('Usuário atualizado.'));
           closeDialog();
         },
         onError: (mutationError) => setFormError(errorMessage(mutationError)),
@@ -131,7 +132,7 @@ export function AdminUsersPage() {
     if (!deleteTarget) return;
     deleteUser.mutate(deleteTarget.id, {
       onSuccess: () => {
-        toast.push('Usuário removido.');
+        toast.push(t('Usuário removido.'));
         setDeleteTarget(null);
       },
       onError: (mutationError) => {
@@ -150,39 +151,39 @@ export function AdminUsersPage() {
         <AdminNav active="usuarios" />
         <div className="page-heading">
           <div>
-            <h1>Gestão de usuários</h1>
-            <p>Crie contas e defina quem pode administrar o editMytex.</p>
+            <h1>{t('Gestão de usuários')}</h1>
+            <p>{t('Crie contas e defina quem pode administrar o editMytex.')}</p>
           </div>
           <Button variant="primary" iconLeft={<Plus size={18} />} onClick={openCreate}>
-            Adicionar usuário
+            {t('Adicionar usuário')}
           </Button>
         </div>
 
         {isLoading ? (
-          <p className="empty-note">Carregando usuários…</p>
+          <p className="empty-note">{t('Carregando usuários…')}</p>
         ) : isError ? (
           <div className="empty-state">
-            <p>{errorMessage(error, 'Não foi possível carregar os usuários.')}</p>
+            <p>{errorMessage(error, t('Não foi possível carregar os usuários.'))}</p>
             <Button variant="outline" onClick={() => void refetch()}>
-              Tentar novamente
+              {t('Tentar novamente')}
             </Button>
           </div>
         ) : !users || users.length === 0 ? (
           <div className="empty-state">
             <Users size={28} aria-hidden="true" />
-            <p>Nenhum usuário cadastrado.</p>
+            <p>{t('Nenhum usuário cadastrado.')}</p>
           </div>
         ) : (
           <div className="users-card">
             <table className="users-table">
               <thead>
                 <tr>
-                  <th scope="col">Nome</th>
-                  <th scope="col">Usuário</th>
-                  <th scope="col">Papel</th>
-                  <th scope="col">Criado em</th>
+                  <th scope="col">{t('Nome')}</th>
+                  <th scope="col">{t('Usuário')}</th>
+                  <th scope="col">{t('Papel')}</th>
+                  <th scope="col">{t('Criado em')}</th>
                   <th scope="col">
-                    <span className="visually-hidden">Ações</span>
+                    <span className="visually-hidden">{t('Ações')}</span>
                   </th>
                 </tr>
               </thead>
@@ -194,7 +195,7 @@ export function AdminUsersPage() {
                       <td>
                         <span className="users-table__name">
                           {user.displayName}
-                          {self ? <span className="users-table__self"> (você)</span> : null}
+                          {self ? <span className="users-table__self"> {t('(você)')}</span> : null}
                         </span>
                       </td>
                       <td>
@@ -209,20 +210,20 @@ export function AdminUsersPage() {
                       <td>
                         <div className="users-table__actions">
                           <IconButton
-                            label={`Editar ${user.displayName}`}
+                            label={t('Editar {displayName}', { displayName: user.displayName })}
                             size="sm"
                             onClick={() => openEdit(user)}
                           >
                             <Pencil size={16} />
                           </IconButton>
                           <IconButton
-                            label={`Remover ${user.displayName}`}
+                            label={t('Remover {displayName}', { displayName: user.displayName })}
                             size="sm"
                             disabled={self}
                             title={
                               self
-                                ? 'Você não pode remover a própria conta.'
-                                : `Remover ${user.displayName}`
+                                ? t('Você não pode remover a própria conta.')
+                                : t('Remover {displayName}', { displayName: user.displayName })
                             }
                             onClick={() => setDeleteTarget(user)}
                           >
@@ -242,15 +243,15 @@ export function AdminUsersPage() {
       <Dialog
         open={dialogMode !== null}
         onClose={closeDialog}
-        title={dialogMode === 'create' ? 'Adicionar usuário' : 'Editar usuário'}
+        title={dialogMode === 'create' ? t('Adicionar usuário') : t('Editar usuário')}
         size="md"
         footer={
           <>
             <Button variant="ghost" onClick={closeDialog} disabled={saving}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button variant="primary" onClick={submit} loading={saving}>
-              {dialogMode === 'create' ? 'Criar usuário' : 'Salvar alterações'}
+              {dialogMode === 'create' ? t('Criar usuário') : t('Salvar alterações')}
             </Button>
           </>
         }
@@ -258,38 +259,38 @@ export function AdminUsersPage() {
         <div className="form-stack">
           {dialogMode === 'create' ? (
             <TextField
-              label="Nome de usuário"
+              label={t('Nome de usuário')}
               autoFocus
               autoComplete="off"
               value={form.username}
               onChange={(event) => setForm({ ...form, username: event.target.value })}
-              hint="Sem espaços. Será usado para entrar."
+              hint={t('Sem espaços. Será usado para entrar.')}
             />
           ) : null}
           <TextField
-            label="Nome de exibição"
+            label={t('Nome de exibição')}
             autoFocus={dialogMode === 'edit'}
             value={form.displayName}
             onChange={(event) => setForm({ ...form, displayName: event.target.value })}
           />
           <TextField
-            label={dialogMode === 'create' ? 'Senha' : 'Nova senha (opcional)'}
+            label={dialogMode === 'create' ? t('Senha') : t('Nova senha (opcional)')}
             type="password"
             autoComplete="new-password"
             value={form.password}
             onChange={(event) => setForm({ ...form, password: event.target.value })}
             hint={
               dialogMode === 'create'
-                ? 'Pelo menos 6 caracteres.'
-                : 'Deixe em branco para manter a senha atual.'
+                ? t('Pelo menos 6 caracteres.')
+                : t('Deixe em branco para manter a senha atual.')
             }
           />
           <Select
-            label="Papel"
+            label={t('Papel')}
             value={form.role}
             onChange={(event) => setForm({ ...form, role: event.target.value as UserRole })}
             options={ROLE_OPTIONS}
-            hint="Administradores podem gerenciar usuários."
+            hint={t('Administradores podem gerenciar usuários.')}
           />
           {formError ? (
             <p className="field__error" role="alert">
@@ -301,9 +302,9 @@ export function AdminUsersPage() {
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Remover usuário"
-        message={`A conta de “${deleteTarget?.displayName ?? ''}” será removida. Os projetos dessa pessoa também deixarão de ficar acessíveis.`}
-        confirmLabel="Remover usuário"
+        title={t('Remover usuário')}
+        message={t('A conta de “{0}” será removida. Os projetos dessa pessoa também deixarão de ficar acessíveis.', { 0: deleteTarget?.displayName ?? '' })}
+        confirmLabel={t('Remover usuário')}
         danger
         loading={deleteUser.isPending}
         onConfirm={handleDelete}

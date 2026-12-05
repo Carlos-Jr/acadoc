@@ -2,6 +2,7 @@ import type { Editor } from '@tiptap/core';
 import { useEditorMenu } from '../menus/editorMenuStore';
 import { FloatingMenu } from '../menus/FloatingMenu';
 import { anchorAt } from '../menus/anchor';
+import { t } from '@editmytex/shared';
 
 /** Ação rápida ao clicar em um trecho marcado como pendente. */
 export function PendingPopover({ editor }: { editor: Editor }) {
@@ -25,14 +26,14 @@ export function PendingPopover({ editor }: { editor: Editor }) {
     <FloatingMenu
       anchor={anchorAt(editor, popover.pos)}
       role="menu"
-      ariaLabel="Pendência"
+      ariaLabel={t('Pendência')}
       className="pending-popover"
       minWidth={200}
       scrollTarget={editor.view.dom}
       onClose={() => setPopover(null)}
     >
       <button type="button" className="pending-popover__button" onClick={complete}>
-        Concluir pendência
+        {t('Concluir pendência')}
       </button>
     </FloatingMenu>
   );

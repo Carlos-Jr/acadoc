@@ -33,7 +33,8 @@ Citations and cross-references update themselves. The PDF comes out of **Pandoc 
 The interface follows one rule: **everything reachable, little visible**. The screen belongs to
 the text, and every action is one `Ctrl+K` away.
 
-> The interface is in Brazilian Portuguese. Documents can be written in Portuguese or English.
+> The interface is available in English and Brazilian Portuguese (switch it in the user menu, on the
+> sign-in page or from the command palette). Documents can be written in Portuguese or English.
 
 ## Features
 
@@ -227,7 +228,26 @@ pnpm typecheck              # type-check every package
 pnpm test                   # unit and integration tests (Vitest)
 pnpm test:e2e               # end-to-end tests (Playwright)
 pnpm build                  # production build
+pnpm i18n check             # every interface text has an English translation
 ```
+
+### Translating the interface
+
+All interface texts live in one file per language:
+[`packages/shared/src/i18n/locales/en.json`](packages/shared/src/i18n/locales/en.json). The code
+calls `t('Gerar PDF')`, and the Portuguese text is the key. Variables are written as `{name}`:
+`t('Capítulo {0}', { 0: number })`.
+
+- `pnpm i18n sync` adds new texts found in the code to every catalog (empty) and removes the
+  ones no longer used.
+- `pnpm i18n check` lists the texts that still have no translation. A unit test fails if any is
+  missing.
+- A new language is a new `locales/<code>.json` file plus an entry in `UI_LOCALES` in
+  `packages/shared/src/i18n/index.ts`.
+
+The chosen language is kept in the browser and sent to the server in the `editmytex_lang` cookie,
+so error messages and the Assistant's replies follow it. The document language (used in the PDF)
+is a separate per-project setting.
 
 The compile pipeline, the conversion rules, simultaneous writing and the Assistant are described
 in [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md). The interface principles are in

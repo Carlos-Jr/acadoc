@@ -27,6 +27,7 @@ import { ChapterStructure } from './structure';
 import { FindReplace } from '../find/findReplace';
 import { CommentHighlights } from '../comments/commentHighlights';
 import { SlashCommands, CitationSuggestions } from '../menus/suggestions';
+import { t } from '@editmytex/shared';
 
 export interface EditorExtensionsOptions {
   placeholder?: string;
@@ -92,8 +93,8 @@ export function createEditorExtensions(options: EditorExtensionsOptions = {}): E
         options.placeholder ??
         (({ editor, node }) =>
           node.type.name === 'paragraph' && hasWritingHint(editor)
-            ? 'Escreva aqui…'
-            : 'Comece a escrever ou use / para inserir um elemento…'),
+            ? t('Escreva aqui…')
+            : t('Comece a escrever ou use / para inserir um elemento…')),
     }),
     AcademicTable.configure({ resizable: false }),
     TableRow,

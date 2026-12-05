@@ -5,6 +5,7 @@
  */
 import type { PresenceUser } from '@editmytex/shared';
 import { presenceInitials } from './avatar';
+import { t } from '@editmytex/shared';
 
 export interface PresenceAvatarsProps {
   others: PresenceUser[];
@@ -31,7 +32,7 @@ export function PresenceAvatars({
     <span
       className="presence-avatars"
       role="group"
-      aria-label={`Outras pessoas no projeto: ${others.map(describe).join('; ')}`}
+      aria-label={t('Outras pessoas no projeto: {0}', { 0: others.map(describe).join('; ') })}
     >
       {shown.map((user) => {
         const label = describe(user);
@@ -51,7 +52,7 @@ export function PresenceAvatars({
         <span
           className="presence-avatar presence-avatar--more"
           title={hidden.map(describe).join('; ')}
-          aria-label={`Mais ${hidden.length} ${hidden.length === 1 ? 'pessoa' : 'pessoas'}`}
+          aria-label={t('Mais {length} {0}', { length: hidden.length, 0: hidden.length === 1 ? t('pessoa') : t('pessoas') })}
         >
           +{hidden.length}
         </span>

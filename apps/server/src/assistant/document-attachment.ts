@@ -6,7 +6,7 @@
  * anexado à parte, quando pedido e quando a geração mais recente falhou.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import { sectionContent, type AssistantAttachmentScope, type Chapter } from '@editmytex/shared';
+import { t, sectionContent, type AssistantAttachmentScope, type Chapter } from '@editmytex/shared';
 
 import { findChapter, listChapters } from '../db/chapters.js';
 import { notFoundError } from '../http/errors.js';
@@ -123,7 +123,7 @@ export async function buildDocumentAttachment(
   }
 
   const chapter = findChapter(db, projectId, scope.chapterId);
-  if (!chapter) throw notFoundError('O capítulo anexado não foi encontrado.');
+  if (!chapter) throw notFoundError(t('O capítulo anexado não foi encontrado.'));
 
   if (scope.kind === 'chapter') {
     const { text } = chapterPlainText(chapter.content, Number.MAX_SAFE_INTEGER);
@@ -140,7 +140,7 @@ export async function buildDocumentAttachment(
   const found = sectionContent(chapter.content, scope.index, scope.title);
   if (!found) {
     throw notFoundError(
-      'A seção anexada não existe mais neste capítulo. Escolha de novo o que enviar ao Assistente.',
+      t('A seção anexada não existe mais neste capítulo. Escolha de novo o que enviar ao Assistente.'),
     );
   }
   const { text } = chapterPlainText(found.content, Number.MAX_SAFE_INTEGER);

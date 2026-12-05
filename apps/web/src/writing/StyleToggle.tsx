@@ -1,6 +1,7 @@
 import { SpellCheck } from 'lucide-react';
 import './writing.css';
 import { useStyleReview } from './styleReviewStore';
+import { t } from '@editmytex/shared';
 
 export interface StyleToggleProps {
   className?: string;
@@ -26,16 +27,16 @@ export function StyleToggle({ className, showLabel = true }: StyleToggleProps) {
         .filter(Boolean)
         .join(' ')}
       aria-pressed={enabled}
-      aria-label="Revisão de estilo"
+      aria-label={t('Revisão de estilo')}
       title={
         enabled
-          ? 'Desativar a revisão de estilo'
-          : 'Ativar a revisão de estilo (sublinha frases longas, repetições e vícios)'
+          ? t('Desativar a revisão de estilo')
+          : t('Ativar a revisão de estilo (sublinha frases longas, repetições e vícios)')
       }
       onClick={toggle}
     >
       <SpellCheck size={16} aria-hidden="true" />
-      {showLabel ? <span>Estilo</span> : null}
+      {showLabel ? <span>{t('Estilo')}</span> : null}
     </button>
   );
 }

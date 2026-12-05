@@ -14,13 +14,14 @@ import { validationError } from '../http/errors.js';
 import { parseInput } from '../http/validation.js';
 import type { PresenceRegistry } from '../presence/index.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 export const presenceHeartbeatSchema = z.object({
   sessionKey: z
     .string()
     .trim()
-    .min(1, 'O identificador da sessão é inválido.')
-    .max(200, 'O identificador da sessão é inválido.'),
+    .min(1, t('O identificador da sessão é inválido.'))
+    .max(200, t('O identificador da sessão é inválido.')),
   chapterId: z.string().max(200).nullable(),
   blockIndex: z.number().int().min(0).max(1_000_000).nullable(),
   typing: z.boolean(),
@@ -32,8 +33,8 @@ const leaveSchema = z.object({
   sessionKey: z
     .string()
     .trim()
-    .min(1, 'O identificador da sessão é inválido.')
-    .max(200, 'O identificador da sessão é inválido.'),
+    .min(1, t('O identificador da sessão é inválido.'))
+    .max(200, t('O identificador da sessão é inválido.')),
 });
 
 /**
@@ -44,17 +45,17 @@ const leaveSchema = z.object({
 function parseSessionKey(body: unknown): string {
   if (typeof body === 'string') {
     const trimmed = body.trim();
-    if (!trimmed) throw validationError('Informe a sessão que está saindo.');
+    if (!trimmed) throw validationError(t('Informe a sessão que está saindo.'));
     try {
-      return parseInput(leaveSchema, JSON.parse(trimmed), 'Dados da saída inválidos.').sessionKey;
+      return parseInput(leaveSchema, JSON.parse(trimmed), t('Dados da saída inválidos.')).sessionKey;
     } catch (error) {
       if (error instanceof SyntaxError) {
-        throw validationError('Dados da saída inválidos.');
+        throw validationError(t('Dados da saída inválidos.'));
       }
       throw error;
     }
   }
-  return parseInput(leaveSchema, body, 'Dados da saída inválidos.').sessionKey;
+  return parseInput(leaveSchema, body, t('Dados da saída inválidos.')).sessionKey;
 }
 
 /**
@@ -89,7 +90,7 @@ export function registerPresenceRoutes(
     const body = parseInput(
       presenceHeartbeatSchema,
       request.body,
-      'Dados de presença inválidos.',
+      t('Dados de presença inválidos.'),
     );
 
     return presence.heartbeat({
@@ -123,7 +124,7 @@ export function registerPresenceRoutes(
     const query = request.query as { sessionKey?: string };
 
     if (typeof query.sessionKey !== 'string' || query.sessionKey.trim() === '') {
-      throw validationError('Informe a sessão que está saindo.');
+      throw validationError(t('Informe a sessão que está saindo.'));
     }
 
     presence.leave(project.id, query.sessionKey.trim());

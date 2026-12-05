@@ -22,6 +22,7 @@ import { insertEquation } from './insert';
 import { InsertMenu, InsertShortcuts, shouldShowInsertShortcuts } from './InsertMenu';
 import { useEditorMenu } from './menus/editorMenuStore';
 import { Menu, MenuItem, Popover } from '../ui';
+import { t } from '@editmytex/shared';
 
 export interface ToolbarProps {
   editor: Editor;
@@ -172,18 +173,18 @@ export function Toolbar({ editor }: ToolbarProps) {
   };
 
   return (
-    <div className="toolbar" role="toolbar" aria-label="Formatação do texto" ref={toolbarRef}>
+    <div className="toolbar" role="toolbar" aria-label={t('Formatação do texto')} ref={toolbarRef}>
       <select
         className="toolbar__style"
-        aria-label="Estilo do parágrafo"
+        aria-label={t('Estilo do parágrafo')}
         value={state.style}
         onChange={(event) => applyStyle(event.target.value)}
       >
-        <option value="paragraph">Texto</option>
-        <option value="h1">Título 1</option>
-        <option value="h2">Título 2</option>
-        <option value="h3">Título 3</option>
-        <option value="quote">Citação</option>
+        <option value="paragraph">{t('Texto')}</option>
+        <option value="h1">{t('Título 1')}</option>
+        <option value="h2">{t('Título 2')}</option>
+        <option value="h3">{t('Título 3')}</option>
+        <option value="quote">{t('Citação')}</option>
       </select>
 
       <span className="toolbar__separator" aria-hidden="true" />
@@ -191,8 +192,8 @@ export function Toolbar({ editor }: ToolbarProps) {
       <button
         type="button"
         className={['toolbar__button', state.bold ? 'toolbar__button--active' : ''].join(' ')}
-        aria-label="Negrito"
-        title="Negrito (Ctrl+B)"
+        aria-label={t('Negrito')}
+        title={t('Negrito (Ctrl+B)')}
         aria-pressed={state.bold}
         onClick={() => editor.chain().focus().toggleBold().run()}
       >
@@ -201,8 +202,8 @@ export function Toolbar({ editor }: ToolbarProps) {
       <button
         type="button"
         className={['toolbar__button', state.italic ? 'toolbar__button--active' : ''].join(' ')}
-        aria-label="Itálico"
-        title="Itálico (Ctrl+I)"
+        aria-label={t('Itálico')}
+        title={t('Itálico (Ctrl+I)')}
         aria-pressed={state.italic}
         onClick={() => editor.chain().focus().toggleItalic().run()}
       >
@@ -211,8 +212,8 @@ export function Toolbar({ editor }: ToolbarProps) {
       <button
         type="button"
         className={['toolbar__button', state.underline ? 'toolbar__button--active' : ''].join(' ')}
-        aria-label="Sublinhado"
-        title="Sublinhado (Ctrl+U)"
+        aria-label={t('Sublinhado')}
+        title={t('Sublinhado (Ctrl+U)')}
         aria-pressed={state.underline}
         onClick={() => editor.chain().focus().toggleUnderline().run()}
       >
@@ -224,8 +225,8 @@ export function Toolbar({ editor }: ToolbarProps) {
       <button
         type="button"
         className={['toolbar__button', state.bulletList ? 'toolbar__button--active' : ''].join(' ')}
-        aria-label="Lista com marcadores"
-        title="Lista com marcadores (Ctrl+Shift+8)"
+        aria-label={t('Lista com marcadores')}
+        title={t('Lista com marcadores (Ctrl+Shift+8)')}
         aria-pressed={state.bulletList}
         onClick={() => editor.chain().focus().toggleBulletList().run()}
       >
@@ -234,8 +235,8 @@ export function Toolbar({ editor }: ToolbarProps) {
       <button
         type="button"
         className={['toolbar__button', state.orderedList ? 'toolbar__button--active' : ''].join(' ')}
-        aria-label="Lista numerada"
-        title="Lista numerada (Ctrl+Shift+7)"
+        aria-label={t('Lista numerada')}
+        title={t('Lista numerada (Ctrl+Shift+7)')}
         aria-pressed={state.orderedList}
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
       >
@@ -243,13 +244,13 @@ export function Toolbar({ editor }: ToolbarProps) {
       </button>
 
       <Popover
-        ariaLabel="Alinhamento"
+        ariaLabel={t('Alinhamento')}
         trigger={(props) => (
           <button
             type="button"
             className="toolbar__button toolbar__button--split"
-            aria-label="Alinhamento"
-            title="Alinhamento"
+            aria-label={t('Alinhamento')}
+            title={t('Alinhamento')}
             {...props}
           >
             {state.align === 'center' ? (
@@ -266,7 +267,7 @@ export function Toolbar({ editor }: ToolbarProps) {
         )}
       >
         {(close) => (
-          <Menu label="Alinhamento">
+          <Menu label={t('Alinhamento')}>
             <MenuItem
               icon={<AlignLeft size={16} />}
               checked={state.align === 'left'}
@@ -275,7 +276,7 @@ export function Toolbar({ editor }: ToolbarProps) {
                 close();
               }}
             >
-              Alinhar à esquerda
+              {t('Alinhar à esquerda')}
             </MenuItem>
             <MenuItem
               icon={<AlignCenter size={16} />}
@@ -285,7 +286,7 @@ export function Toolbar({ editor }: ToolbarProps) {
                 close();
               }}
             >
-              Centralizar
+              {t('Centralizar')}
             </MenuItem>
             <MenuItem
               icon={<AlignRight size={16} />}
@@ -295,7 +296,7 @@ export function Toolbar({ editor }: ToolbarProps) {
                 close();
               }}
             >
-              Alinhar à direita
+              {t('Alinhar à direita')}
             </MenuItem>
             <MenuItem
               icon={<AlignJustify size={16} />}
@@ -305,7 +306,7 @@ export function Toolbar({ editor }: ToolbarProps) {
                 close();
               }}
             >
-              Justificar
+              {t('Justificar')}
             </MenuItem>
           </Menu>
         )}
@@ -321,8 +322,8 @@ export function Toolbar({ editor }: ToolbarProps) {
       <button
         type="button"
         className="toolbar__button toolbar__button--quiet"
-        aria-label="Desfazer"
-        title="Desfazer (Ctrl+Z)"
+        aria-label={t('Desfazer')}
+        title={t('Desfazer (Ctrl+Z)')}
         disabled={!state.canUndo}
         onClick={() => editor.chain().focus().undo().run()}
       >
@@ -331,8 +332,8 @@ export function Toolbar({ editor }: ToolbarProps) {
       <button
         type="button"
         className="toolbar__button toolbar__button--quiet"
-        aria-label="Refazer"
-        title="Refazer (Ctrl+Shift+Z)"
+        aria-label={t('Refazer')}
+        title={t('Refazer (Ctrl+Shift+Z)')}
         disabled={!state.canRedo}
         onClick={() => editor.chain().focus().redo().run()}
       >
@@ -342,13 +343,13 @@ export function Toolbar({ editor }: ToolbarProps) {
       <button
         type="button"
         className="toolbar__search"
-        aria-label="Buscar comando (Ctrl+K)"
-        title="Buscar comando (Ctrl+K)"
+        aria-label={t('Buscar comando (Ctrl+K)')}
+        title={t('Buscar comando (Ctrl+K)')}
         onClick={openCommandPalette}
       >
         <Search size={15} aria-hidden="true" />
-        <span className="toolbar__search-label">Buscar comando…</span>
-        <kbd className="toolbar__search-key">Ctrl+K</kbd>
+        <span className="toolbar__search-label">{t('Buscar comando…')}</span>
+        <kbd className="toolbar__search-key">{t('Ctrl+K')}</kbd>
       </button>
 
       <EquationDialog

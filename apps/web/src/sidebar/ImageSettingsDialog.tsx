@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ImageAsset } from '@editmytex/shared';
 import { Button, Dialog, TextArea, TextField } from '../ui';
 import { ensureLabelPrefix } from '../lib/labels';
+import { t } from '@editmytex/shared';
 
 export interface ImageSettingsValue {
   filename: string;
@@ -41,7 +42,7 @@ export function ImageSettingsDialog({
 
   const submit = async () => {
     if (!filename.trim()) {
-      setError('Informe o nome do arquivo.');
+      setError(t('Informe o nome do arquivo.'));
       return;
     }
     setSaving(true);
@@ -54,7 +55,7 @@ export function ImageSettingsDialog({
       });
     } catch (submitError) {
       setError(
-        submitError instanceof Error ? submitError.message : 'Não foi possível salvar a imagem.',
+        submitError instanceof Error ? submitError.message : t('Não foi possível salvar a imagem.'),
       );
     } finally {
       setSaving(false);
@@ -65,39 +66,39 @@ export function ImageSettingsDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Editar imagem"
+      title={t('Editar imagem')}
       size="md"
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={saving}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button variant="primary" onClick={submit} loading={saving}>
-            Salvar imagem
+            {t('Salvar imagem')}
           </Button>
         </>
       }
     >
       <div className="form-stack">
         <TextField
-          label="Nome do arquivo"
+          label={t('Nome do arquivo')}
           autoFocus={focus === 'filename'}
           value={filename}
           onChange={(event) => setFilename(event.target.value)}
           error={error || undefined}
         />
         <TextField
-          label="Rótulo padrão"
+          label={t('Rótulo padrão')}
           placeholder="fig-arquitetura"
-          hint="Sugerido ao inserir a figura no texto."
+          hint={t('Sugerido ao inserir a figura no texto.')}
           autoFocus={focus === 'metadata'}
           value={label}
           onChange={(event) => setLabel(event.target.value)}
         />
         <TextArea
-          label="Legenda padrão"
+          label={t('Legenda padrão')}
           rows={2}
-          placeholder="Arquitetura geral do sistema."
+          placeholder={t('Arquitetura geral do sistema.')}
           value={caption}
           onChange={(event) => setCaption(event.target.value)}
         />

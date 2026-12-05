@@ -7,6 +7,7 @@ import { commitsApi } from '../history/api';
 import { extractChapterTitle } from './insert';
 import { contentSignature, hashString } from './contentSignature';
 import { registerPendingWork } from '../app/appVersion';
+import { t } from '@editmytex/shared';
 
 /**
  * - `saved`: nada pendente.
@@ -66,7 +67,7 @@ interface Baseline {
 export const AUTOSAVE_DEBOUNCE_MS = 3_000;
 /** Espera máxima com texto pendente, mesmo sem pausa na digitação. */
 export const AUTOSAVE_MAX_WAIT_MS = 30_000;
-const CONFLICT_LABEL = 'Versão local não salva (conflito)';
+const CONFLICT_LABEL = t('Versão local não salva (conflito)');
 
 function isConflict(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409;
@@ -219,7 +220,7 @@ export function useChapterAutosave({
           onLockedRef.current?.({
             localContent: latest,
             localTitle: extractChapterTitle(latest) || chapter.title,
-            message: errorMessage(error, 'Outra pessoa está editando este capítulo.'),
+            message: errorMessage(error, t('Outra pessoa está editando este capítulo.')),
           });
           return;
         }

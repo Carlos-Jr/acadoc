@@ -3,6 +3,7 @@ import type { Editor } from '@tiptap/core';
 import { useEditorState } from '@tiptap/react';
 import { ChevronDown, ChevronUp, Replace, ReplaceAll, X } from 'lucide-react';
 import { getFindState } from './find/findReplace';
+import { t } from '@editmytex/shared';
 
 export interface FindReplaceBarProps {
   editor: Editor;
@@ -42,15 +43,15 @@ export function FindReplaceBar({ editor, mode, onModeChange, onClose }: FindRepl
   const hasMatches = state.total > 0;
 
   return (
-    <div className="find-bar" role="search" aria-label="Localizar e substituir">
+    <div className="find-bar" role="search" aria-label={t('Localizar e substituir')}>
       <div className="find-bar__row">
         <label className="find-bar__field">
-          <span className="visually-hidden">Localizar</span>
+          <span className="visually-hidden">{t('Localizar')}</span>
           <input
             ref={inputRef}
             type="text"
-            placeholder="Localizar no capítulo"
-            aria-label="Localizar no capítulo"
+            placeholder={t('Localizar no capítulo')}
+            aria-label={t('Localizar no capítulo')}
             value={state.query}
             onChange={(event) =>
               editor.commands.setFindQuery({
@@ -72,8 +73,8 @@ export function FindReplaceBar({ editor, mode, onModeChange, onClose }: FindRepl
           <span className="find-bar__count" aria-live="polite">
             {state.query
               ? hasMatches
-                ? `${current} de ${state.total}`
-                : 'Nenhum resultado'
+                ? t('{current} de {total}', { current, total: state.total })
+                : t('Nenhum resultado')
               : ''}
           </span>
         </label>
@@ -81,8 +82,8 @@ export function FindReplaceBar({ editor, mode, onModeChange, onClose }: FindRepl
         <button
           type="button"
           className="find-bar__button"
-          aria-label="Ocorrência anterior"
-          title="Ocorrência anterior (Shift+Enter)"
+          aria-label={t('Ocorrência anterior')}
+          title={t('Ocorrência anterior (Shift+Enter)')}
           disabled={!hasMatches}
           onClick={() => editor.commands.findPrevious()}
         >
@@ -91,8 +92,8 @@ export function FindReplaceBar({ editor, mode, onModeChange, onClose }: FindRepl
         <button
           type="button"
           className="find-bar__button"
-          aria-label="Próxima ocorrência"
-          title="Próxima ocorrência (Enter)"
+          aria-label={t('Próxima ocorrência')}
+          title={t('Próxima ocorrência (Enter)')}
           disabled={!hasMatches}
           onClick={() => editor.commands.findNext()}
         >
@@ -107,9 +108,9 @@ export function FindReplaceBar({ editor, mode, onModeChange, onClose }: FindRepl
           ]
             .filter(Boolean)
             .join(' ')}
-          aria-label="Diferenciar maiúsculas de minúsculas"
+          aria-label={t('Diferenciar maiúsculas de minúsculas')}
           aria-pressed={state.caseSensitive}
-          title="Diferenciar maiúsculas de minúsculas"
+          title={t('Diferenciar maiúsculas de minúsculas')}
           onClick={() =>
             editor.commands.setFindQuery({
               query: state.query,
@@ -117,7 +118,7 @@ export function FindReplaceBar({ editor, mode, onModeChange, onClose }: FindRepl
             })
           }
         >
-          Aa
+          {t('Aa')}
         </button>
         <button
           type="button"
@@ -128,9 +129,9 @@ export function FindReplaceBar({ editor, mode, onModeChange, onClose }: FindRepl
           ]
             .filter(Boolean)
             .join(' ')}
-          aria-label="Mostrar substituição"
+          aria-label={t('Mostrar substituição')}
           aria-pressed={mode === 'replace'}
-          title="Substituir (Ctrl+H)"
+          title={t('Substituir (Ctrl+H)')}
           onClick={() => onModeChange(mode === 'replace' ? 'find' : 'replace')}
         >
           <Replace size={15} />
@@ -138,8 +139,8 @@ export function FindReplaceBar({ editor, mode, onModeChange, onClose }: FindRepl
         <button
           type="button"
           className="find-bar__button"
-          aria-label="Fechar localizar"
-          title="Fechar (Esc)"
+          aria-label={t('Fechar localizar')}
+          title={t('Fechar (Esc)')}
           onClick={onClose}
         >
           <X size={16} />
@@ -149,11 +150,11 @@ export function FindReplaceBar({ editor, mode, onModeChange, onClose }: FindRepl
       {mode === 'replace' ? (
         <div className="find-bar__row">
           <label className="find-bar__field">
-            <span className="visually-hidden">Substituir por</span>
+            <span className="visually-hidden">{t('Substituir por')}</span>
             <input
               type="text"
-              placeholder="Substituir por"
-              aria-label="Substituir por"
+              placeholder={t('Substituir por')}
+              aria-label={t('Substituir por')}
               value={replacement}
               onChange={(event) => setReplacement(event.target.value)}
               onKeyDown={(event) => {
@@ -170,22 +171,22 @@ export function FindReplaceBar({ editor, mode, onModeChange, onClose }: FindRepl
           <button
             type="button"
             className="find-bar__button find-bar__button--text"
-            aria-label="Substituir"
-            title="Substituir a ocorrência atual"
+            aria-label={t('Substituir')}
+            title={t('Substituir a ocorrência atual')}
             disabled={!hasMatches}
             onClick={() => editor.commands.replaceFindMatch(replacement)}
           >
-            <Replace size={15} /> Substituir
+            <Replace size={15} /> {t('Substituir')}
           </button>
           <button
             type="button"
             className="find-bar__button find-bar__button--text"
-            aria-label="Substituir tudo"
-            title="Substituir todas as ocorrências"
+            aria-label={t('Substituir tudo')}
+            title={t('Substituir todas as ocorrências')}
             disabled={!hasMatches}
             onClick={() => editor.commands.replaceAllFindMatches(replacement)}
           >
-            <ReplaceAll size={15} /> Tudo
+            <ReplaceAll size={15} /> {t('Tudo')}
           </button>
         </div>
       ) : null}

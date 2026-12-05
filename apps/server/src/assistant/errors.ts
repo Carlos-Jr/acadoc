@@ -1,5 +1,6 @@
 /** Erros do Assistente sempre carregam uma mensagem amigável em português. */
 
+import { t } from '@editmytex/shared';
 export type AssistantErrorKind =
   | 'api'
   | 'timeout'
@@ -34,34 +35,34 @@ export function assistantApiError(status: number): AssistantError {
   if (status === 401 || status === 403) {
     return new AssistantError(
       'api',
-      'A chave da API do Assistente é inválida. Avise o administrador.',
+      t('A chave da API do Assistente é inválida. Avise o administrador.'),
       { upstreamStatus: status },
     );
   }
   if (status === 402) {
     return new AssistantError(
       'api',
-      'A conta do Assistente está sem saldo. Avise o administrador.',
+      t('A conta do Assistente está sem saldo. Avise o administrador.'),
       { upstreamStatus: status },
     );
   }
   if (status === 429) {
     return new AssistantError(
       'api',
-      'Muitas solicitações ao Assistente. Aguarde alguns instantes e tente novamente.',
+      t('Muitas solicitações ao Assistente. Aguarde alguns instantes e tente novamente.'),
       { upstreamStatus: status },
     );
   }
   if (status >= 500) {
     return new AssistantError(
       'api',
-      'O Assistente está indisponível no momento. Tente novamente em instantes.',
+      t('O Assistente está indisponível no momento. Tente novamente em instantes.'),
       { upstreamStatus: status },
     );
   }
   return new AssistantError(
     'api',
-    'Não foi possível concluir a solicitação ao Assistente. Tente novamente.',
+    t('Não foi possível concluir a solicitação ao Assistente. Tente novamente.'),
     { upstreamStatus: status },
   );
 }
@@ -69,17 +70,17 @@ export function assistantApiError(status: number): AssistantError {
 export function assistantTimeoutError(): AssistantError {
   return new AssistantError(
     'timeout',
-    'O Assistente demorou demais para responder. Tente novamente.',
+    t('O Assistente demorou demais para responder. Tente novamente.'),
   );
 }
 
 export function assistantNetworkError(): AssistantError {
   return new AssistantError(
     'network',
-    'Não foi possível falar com o Assistente. Verifique a conexão e tente novamente.',
+    t('Não foi possível falar com o Assistente. Verifique a conexão e tente novamente.'),
   );
 }
 
 export function assistantAbortedError(): AssistantError {
-  return new AssistantError('aborted', 'Solicitação cancelada.');
+  return new AssistantError('aborted', t('Solicitação cancelada.'));
 }

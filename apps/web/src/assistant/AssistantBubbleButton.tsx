@@ -18,6 +18,7 @@ import { rangeAnchor, type AssistantAnchor } from './positioning';
 import { useAssistantStatus, useProjectAccess } from './status';
 import type { AssistantEventDetail } from './eventHost';
 import '../styles/assistant.css';
+import { t } from '@editmytex/shared';
 
 export interface AssistantBubbleButtonProps {
   editor: Editor;
@@ -37,13 +38,13 @@ export interface SelectionSession {
 }
 
 const KIND_NAMES: Record<string, string> = {
-  figure: 'Figura',
-  table: 'Tabela',
-  equation: 'Equação',
-  chapter: 'Capítulo',
-  section: 'Seção',
-  appendix: 'Apêndice',
-  annex: 'Anexo',
+  figure: t('Figura'),
+  table: t('Tabela'),
+  equation: t('Equação'),
+  chapter: t('Capítulo'),
+  section: t('Seção'),
+  appendix: t('Apêndice'),
+  annex: t('Anexo'),
 };
 
 function describeNode(node: PMNode): string | null {
@@ -61,13 +62,13 @@ function describeNode(node: PMNode): string | null {
       state.citationStyle,
       state.citationNumbers,
     );
-    return `citação ${display.text}`.trim();
+    return t('citação {text}', { text: display.text }).trim();
   }
 
   if (node.type.name === 'crossRef') {
     const target = typeof node.attrs.target === 'string' ? node.attrs.target : '';
     const item = state.numbering.byLabel.get(target);
-    if (item) return `referência à ${KIND_NAMES[item.kind] ?? 'elemento'} ${item.number}`;
+    if (item) return t('referência à {0} {number}', { 0: KIND_NAMES[item.kind] ?? 'elemento', number: item.number });
   }
 
   return null;
@@ -103,8 +104,8 @@ export function AssistantBubbleButton({ editor, projectId, chapterId }: Assistan
       <button
         type="button"
         className="assistant-bubble-button"
-        aria-label="Assistente"
-        title="Assistente"
+        aria-label={t('Assistente')}
+        title={t('Assistente')}
         onMouseDown={(event) => event.preventDefault()}
         onClick={openFromSelection}
       >

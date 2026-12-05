@@ -13,3 +13,4 @@ export * from './check/checkDocument.js';
 export * from './contentSignature.js';
 export * from './latex/latexToDoc.js';
 export * from './sections.js';
+export * from './i18n/index.js';

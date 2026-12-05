@@ -8,6 +8,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { Lightbulb } from 'lucide-react';
 import {
+  t,
   DEFAULT_FIGURE_SOURCE,
   formatCitation,
   type BibEntryInput,
@@ -101,7 +102,7 @@ function applyMark(element: ReactNode, mark: DocMark, key: number): ReactNode {
     }
     case 'pending':
       return (
-        <span key={key} className="history-pending" title="Trecho marcado como pendente de revisão">
+        <span key={key} className="history-pending" title={t('Trecho marcado como pendente de revisão')}>
           {element}
         </span>
       );
@@ -134,7 +135,7 @@ function citationNode(node: DocNode, context: RenderContext, key: number): React
       <span
         key={key}
         className="citation-chip citation-chip--warning"
-        title={`Sem referência para: ${missing.join(', ')}`}
+        title={t('Sem referência para: {0}', { 0: missing.join(', ') })}
       >
         {missing.join('; ')}
       </span>
@@ -272,11 +273,11 @@ function renderBlock(node: DocNode, context: RenderContext, key: number): ReactN
           {imageId ? (
             <img
               src={imagePreviewUrl(context.projectId, imageId)}
-              alt={caption || 'Figura do capítulo'}
+              alt={caption || t('Figura do capítulo')}
               style={{ width: `${Math.min(100, Math.max(10, width))}%` }}
             />
           ) : (
-            <div className="history-figure__missing">Figura sem imagem</div>
+            <div className="history-figure__missing">{t('Figura sem imagem')}</div>
           )}
           <figcaption>
             <span className="history-figure__caption">
@@ -379,7 +380,7 @@ export function ReadOnlyDocument({
     <article className="history-reader">
       {blocks}
       {context.footnotes.length > 0 ? (
-        <section className="history-reader__footnotes" aria-label="Notas de rodapé">
+        <section className="history-reader__footnotes" aria-label={t('Notas de rodapé')}>
           <ol>
             {context.footnotes.map((footnote) => (
               <li key={footnote.number}>{footnote.text}</li>

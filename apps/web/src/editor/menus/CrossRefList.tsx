@@ -14,6 +14,7 @@ import { Katex } from '../katex';
 import { useProjectData } from '../projectStore';
 import { normalizeTerm } from './slashCommands';
 import { useActiveOptionIntoView } from './useActiveOptionIntoView';
+import { t } from '@editmytex/shared';
 
 export interface CrossRefChoice {
   target: string;
@@ -87,7 +88,7 @@ function OptionDetail({ item }: { item: NumberedItem }) {
       ) : item.caption ? (
         <span className="selector__item-caption">{item.caption}</span>
       ) : (
-        <span className="selector__item-caption selector__item-caption--empty">Sem legenda</span>
+        <span className="selector__item-caption selector__item-caption--empty">{t('Sem legenda')}</span>
       )}
       <span className="selector__item-label">{item.label}</span>
     </span>
@@ -150,8 +151,8 @@ export function CrossRefList({
   return (
     <div className="selector selector--crossref">
       <div className="selector__header">
-        <span>{editing ? 'Editar referência' : 'Referência cruzada'}</span>
-        <div className="segmented segmented--sm" role="radiogroup" aria-label="Formato da referência">
+        <span>{editing ? t('Editar referência') : t('Referência cruzada')}</span>
+        <div className="segmented segmented--sm" role="radiogroup" aria-label={t('Formato da referência')}>
           <button
             type="button"
             role="radio"
@@ -159,7 +160,7 @@ export function CrossRefList({
             className={format === 'number' ? 'segmented__item--active' : undefined}
             onClick={() => setFormat('number')}
           >
-            Número
+            {t('Número')}
           </button>
           <button
             type="button"
@@ -168,7 +169,7 @@ export function CrossRefList({
             className={format === 'number-title' ? 'segmented__item--active' : undefined}
             onClick={() => setFormat('number-title')}
           >
-            Número e título
+            {t('Número e título')}
           </button>
         </div>
       </div>
@@ -178,8 +179,8 @@ export function CrossRefList({
         <input
           ref={inputRef}
           type="search"
-          aria-label="Buscar seção, figura, tabela ou equação"
-          placeholder="Buscar seção, figura, tabela ou equação"
+          aria-label={t('Buscar seção, figura, tabela ou equação')}
+          placeholder={t('Buscar seção, figura, tabela ou equação')}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -209,11 +210,11 @@ export function CrossRefList({
       {filtered.length === 0 ? (
         <p className="selector__empty">
           {options.length === 0
-            ? 'Nenhum elemento com rótulo no projeto ainda.'
-            : `Nenhum elemento encontrado para “${query}”.`}
+            ? t('Nenhum elemento com rótulo no projeto ainda.')
+            : t('Nenhum elemento encontrado para “{query}”.', { query })}
         </p>
       ) : (
-        <div className="selector__list" ref={listRef} role="listbox" aria-label="Alvos da referência">
+        <div className="selector__list" ref={listRef} role="listbox" aria-label={t('Alvos da referência')}>
           {filtered.map((option, index) => {
             const current = option.item.label === initialTarget;
             return (
@@ -263,24 +264,24 @@ export function CrossRefList({
       )}
 
       <div className="selector__preview" aria-live="polite">
-        <span className="selector__preview-label">Pré-visualização</span>
+        <span className="selector__preview-label">{t('Pré-visualização')}</span>
         {preview ? (
           <span className="cross-ref">
             {formattedReference(preview.item, format, terms)}
           </span>
         ) : (
-          <span className="selector__preview-empty">Nenhuma referência selecionada</span>
+          <span className="selector__preview-empty">{t('Nenhuma referência selecionada')}</span>
         )}
       </div>
 
       <div className="selector__hint">
-        <kbd>↑</kbd> <kbd>↓</kbd> navegar <span aria-hidden="true">·</span>
-        <kbd>Enter</kbd> inserir
+        <kbd>↑</kbd> <kbd>↓</kbd> {t('navegar')} <span aria-hidden="true">·</span>
+        <kbd>Enter</kbd> {t('inserir')}
         {onDelete ? (
           <>
             <span aria-hidden="true">·</span>
             <button type="button" className="selector__link-danger" onClick={onDelete}>
-              Remover referência
+              {t('Remover referência')}
             </button>
           </>
         ) : null}

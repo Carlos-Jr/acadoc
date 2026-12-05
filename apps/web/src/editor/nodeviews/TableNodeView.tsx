@@ -12,7 +12,7 @@ import {
   TableRowsSplit,
   Trash2,
 } from 'lucide-react';
-import { DOCUMENT_TERMS } from '@editmytex/shared';
+import { t, DOCUMENT_TERMS } from '@editmytex/shared';
 import { TableCaptionDialog, type TableCaptionValue } from '../../dialogs/TableCaptionDialog';
 import { IconButton, Menu, MenuItem, Popover } from '../../ui';
 import { AutoResizeTextArea } from '../components/AutoResizeTextArea';
@@ -97,15 +97,15 @@ export function TableNodeView({ node, updateAttributes, deleteNode, editor, getP
           {label || `${kindName} ${number ?? '—'}`}
         </span>
         <div className="table-node__actions">
-          <IconButton label="Editar tabela" size="sm" onClick={() => setDialogOpen(true)}>
+          <IconButton label={t('Editar tabela')} size="sm" onClick={() => setDialogOpen(true)}>
             <Pencil size={15} />
           </IconButton>
           {editor.isEditable ? (
             <Popover
               align="end"
-              ariaLabel="Opções da tabela"
+              ariaLabel={t('Opções da tabela')}
               trigger={(props) => (
-                <IconButton label="Opções da tabela" size="sm" {...props}>
+                <IconButton label={t('Opções da tabela')} size="sm" {...props}>
                   <MoreHorizontal size={17} />
                 </IconButton>
               )}
@@ -116,36 +116,36 @@ export function TableNodeView({ node, updateAttributes, deleteNode, editor, getP
                   fn();
                 };
                 return (
-                  <Menu label="Opções da tabela">
+                  <Menu label={t('Opções da tabela')}>
                     <MenuItem icon={<Pencil size={16} />} onSelect={act(() => setDialogOpen(true))}>
-                      Editar legenda e rótulo
+                      {t('Editar legenda e rótulo')}
                     </MenuItem>
                     <MenuItem icon={<Rows3 size={16} />} onSelect={act(() => runInTable((c) => c.addRowAfter()))}>
-                      Adicionar linha abaixo
+                      {t('Adicionar linha abaixo')}
                     </MenuItem>
                     <MenuItem icon={<Columns3 size={16} />} onSelect={act(() => runInTable((c) => c.addColumnAfter()))}>
-                      Adicionar coluna à direita
+                      {t('Adicionar coluna à direita')}
                     </MenuItem>
                     <MenuItem icon={<TableRowsSplit size={16} />} onSelect={act(() => runInTable((c) => c.deleteRow()))}>
-                      Remover linha
+                      {t('Remover linha')}
                     </MenuItem>
                     <MenuItem
                       icon={<TableColumnsSplit size={16} />}
                       onSelect={act(() => runInTable((c) => c.deleteColumn()))}
                     >
-                      Remover coluna
+                      {t('Remover coluna')}
                     </MenuItem>
                     <MenuItem onSelect={act(() => runInTable((c) => c.toggleHeaderRow()))}>
-                      Ligar/desligar linha de cabeçalho
+                      {t('Ligar/desligar linha de cabeçalho')}
                     </MenuItem>
                     <MenuItem
                       icon={isChart ? <Table2 size={16} /> : <LayoutList size={16} />}
                       onSelect={act(convert)}
                     >
-                      {isChart ? 'Converter em tabela' : 'Converter em quadro'}
+                      {isChart ? t('Converter em tabela') : t('Converter em quadro')}
                     </MenuItem>
                     <MenuItem icon={<Trash2 size={16} />} danger onSelect={act(() => deleteNode())}>
-                      {isChart ? 'Remover quadro' : 'Remover tabela'}
+                      {isChart ? t('Remover quadro') : t('Remover tabela')}
                     </MenuItem>
                   </Menu>
                 );
@@ -167,9 +167,9 @@ export function TableNodeView({ node, updateAttributes, deleteNode, editor, getP
         </span>
         <AutoResizeTextArea
           className="table-node__caption-input"
-          aria-label="Legenda da tabela"
+          aria-label={t('Legenda da tabela')}
           value={caption}
-          placeholder={language === 'en' ? 'Add a caption' : 'Adicione uma legenda'}
+          placeholder={language === 'en' ? t('Add a caption') : t('Adicione uma legenda')}
           onChange={(event) => updateAttributes({ caption: event.target.value })}
         />
       </div>
@@ -182,7 +182,7 @@ export function TableNodeView({ node, updateAttributes, deleteNode, editor, getP
         <span className="table-node__source-label">{terms.source}:</span>
         <input
           className="table-node__source-input"
-          aria-label={`${terms.source} da tabela`}
+          aria-label={t('{source} da tabela', { source: terms.source })}
           value={source}
           placeholder={terms.defaultSource}
           onChange={(event) => updateAttributes({ source: event.target.value })}

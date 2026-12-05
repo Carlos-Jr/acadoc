@@ -14,7 +14,7 @@ import type {
   IssueSeverity,
   Project,
 } from '@editmytex/shared';
-import { checkDocument } from '@editmytex/shared';
+import { t, checkDocument } from '@editmytex/shared';
 import { ApiError, bibApi, chaptersApi, imagesApi, projectsApi } from '../api/client';
 import { checkTextStyleForChapters, textIssueLocation } from './textChecks';
 
@@ -58,7 +58,7 @@ async function loadAcronyms(projectId: string): Promise<Acronym[]> {
     throw new ApiError(
       response.status,
       'error',
-      'Não foi possível carregar as siglas do projeto.',
+      t('Não foi possível carregar as siglas do projeto.'),
     );
   }
   const body = (await response.json()) as { acronyms?: Acronym[] };
@@ -118,20 +118,20 @@ export function openIssueSettings(tab: NonNullable<DocumentIssue['settingsTab']>
 }
 
 export const SEVERITY_LABEL: Record<IssueSeverity, string> = {
-  error: 'Erro',
-  warning: 'Aviso',
-  info: 'Sugestão',
+  error: t('Erro'),
+  warning: t('Aviso'),
+  info: t('Sugestão'),
 };
 
 /** Ordem de exibição das categorias dentro de cada capítulo. */
 export const CATEGORY_ORDER = [
-  'Configurações',
-  'Estrutura',
-  'Texto',
-  'Referências cruzadas',
-  'Figuras e tabelas',
-  'Referências',
-  'Siglas',
+  t('Configurações'),
+  t('Estrutura'),
+  t('Texto'),
+  t('Referências cruzadas'),
+  t('Figuras e tabelas'),
+  t('Referências'),
+  t('Siglas'),
 ];
 
 export function categoryFor(code: string): string {
@@ -140,20 +140,20 @@ export function categoryFor(code: string): string {
     case 'keywords_count':
     case 'missing_required_info':
     case 'no_bibliography_but_citations':
-      return 'Configurações';
+      return t('Configurações');
     case 'empty_chapter':
     case 'chapter_without_text_after_heading':
     case 'heading_skip':
     case 'very_long_paragraph':
     case 'pending_marker':
     case 'hints_remaining':
-      return 'Estrutura';
+      return t('Estrutura');
     case 'sentence_start_lowercase':
     case 'punctuation_without_space':
-      return 'Texto';
+      return t('Texto');
     case 'broken_crossref':
     case 'duplicate_label':
-      return 'Referências cruzadas';
+      return t('Referências cruzadas');
     case 'figure_without_image':
     case 'figure_without_caption':
     case 'figure_without_source':
@@ -162,17 +162,17 @@ export function categoryFor(code: string): string {
     case 'table_without_source':
     case 'table_not_referenced':
     case 'image_unused':
-      return 'Figuras e tabelas';
+      return t('Figuras e tabelas');
     case 'missing_bib_entry':
     case 'unused_bib_entry':
     case 'bib_missing_fields':
     case 'duplicate_bib_entry':
-      return 'Referências';
+      return t('Referências');
     case 'undefined_acronym':
     case 'acronym_unused':
-      return 'Siglas';
+      return t('Siglas');
     default:
-      return 'Outros';
+      return t('Outros');
   }
 }
 
@@ -215,7 +215,7 @@ export function groupIssues(
       continue;
     }
     groups.set(key, {
-      title: issue.chapterId ? chapterTitles.get(issue.chapterId) || 'Capítulo' : 'Documento',
+      title: issue.chapterId ? chapterTitles.get(issue.chapterId) || t('Capítulo') : t('Documento'),
       order: issue.chapterId ? (chapterOrder.get(issue.chapterId) ?? Number.MAX_SAFE_INTEGER) : -1,
       issues: [issue],
     });
@@ -242,16 +242,16 @@ export function groupIssues(
 
 /** Nome de cada sugestão para o título agregado ("28 imagens não usadas"). */
 const SUGGESTION_TITLES: Record<string, [singular: string, plural: string]> = {
-  image_unused: ['imagem não usada', 'imagens não usadas'],
-  unused_bib_entry: ['referência não citada', 'referências não citadas'],
-  acronym_unused: ['sigla não usada', 'siglas não usadas'],
-  hints_remaining: ['dica da estrutura guiada', 'dicas da estrutura guiada'],
-  figure_without_source: ['figura sem fonte', 'figuras sem fonte'],
-  table_without_source: ['tabela sem fonte', 'tabelas sem fonte'],
-  very_long_paragraph: ['parágrafo muito longo', 'parágrafos muito longos'],
-  chapter_without_text_after_heading: ['título sem texto', 'títulos sem texto'],
-  sentence_start_lowercase: ['frase com inicial minúscula', 'frases com inicial minúscula'],
-  punctuation_without_space: ['pontuação sem espaço', 'pontuações sem espaço'],
+  image_unused: [t('imagem não usada'), t('imagens não usadas')],
+  unused_bib_entry: [t('referência não citada'), t('referências não citadas')],
+  acronym_unused: [t('sigla não usada'), t('siglas não usadas')],
+  hints_remaining: [t('dica da estrutura guiada'), t('dicas da estrutura guiada')],
+  figure_without_source: [t('figura sem fonte'), t('figuras sem fonte')],
+  table_without_source: [t('tabela sem fonte'), t('tabelas sem fonte')],
+  very_long_paragraph: [t('parágrafo muito longo'), t('parágrafos muito longos')],
+  chapter_without_text_after_heading: [t('título sem texto'), t('títulos sem texto')],
+  sentence_start_lowercase: [t('frase com inicial minúscula'), t('frases com inicial minúscula')],
+  punctuation_without_space: [t('pontuação sem espaço'), t('pontuações sem espaço')],
 };
 
 export interface SuggestionGroup {

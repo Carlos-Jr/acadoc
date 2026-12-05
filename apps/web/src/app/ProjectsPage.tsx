@@ -50,13 +50,14 @@ import {
   type ProjectSort,
   type ProjectsTab,
 } from './projectFilters';
+import { t } from '@editmytex/shared';
 
 /** Nome curto do modelo, para o chip do cartão. */
 const TEMPLATE_SHORT_LABELS: Record<ProjectSummary['template'], string> = {
-  artigo: 'Artigo',
+  artigo: t('Artigo'),
   tcc: 'TCC',
-  dissertacao: 'Dissertação',
-  tese: 'Tese',
+  dissertacao: t('Dissertação'),
+  tese: t('Tese'),
 };
 
 function ProjectsIllustration() {
@@ -94,22 +95,22 @@ function ProjectCard({
       <Link
         className="project-card__overlay"
         to={`/projeto/${project.id}`}
-        aria-label={`Abrir ${project.title}`}
+        aria-label={t('Abrir {title}', { title: project.title })}
       />
       <div className="project-card__top">
         <span className="chip chip--template">{TEMPLATE_SHORT_LABELS[project.template]}</span>
         {hasActions ? (
           <Popover
             align="end"
-            ariaLabel={`Opções de ${project.title}`}
+            ariaLabel={t('Opções de {title}', { title: project.title })}
             trigger={(props) => (
-              <IconButton label={`Opções de ${project.title}`} size="sm" {...props}>
+              <IconButton label={t('Opções de {title}', { title: project.title })} size="sm" {...props}>
                 <MoreHorizontal size={18} />
               </IconButton>
             )}
           >
             {(close) => (
-              <Menu label={`Opções de ${project.title}`}>
+              <Menu label={t('Opções de {title}', { title: project.title })}>
                 {canEdit ? (
                   <MenuItem
                     icon={<Pencil size={16} />}
@@ -118,7 +119,7 @@ function ProjectCard({
                       onRename(project);
                     }}
                   >
-                    Renomear
+                    {t('Renomear')}
                   </MenuItem>
                 ) : null}
                 {canEdit ? (
@@ -129,7 +130,7 @@ function ProjectCard({
                       onDuplicate(project);
                     }}
                   >
-                    Duplicar projeto
+                    {t('Duplicar projeto')}
                   </MenuItem>
                 ) : null}
                 {isOwner ? (
@@ -141,7 +142,7 @@ function ProjectCard({
                       onDelete(project);
                     }}
                   >
-                    Excluir projeto
+                    {t('Excluir projeto')}
                   </MenuItem>
                 ) : null}
               </Menu>
@@ -151,18 +152,18 @@ function ProjectCard({
       </div>
       <div className="project-card__body">
         <h2 className="project-card__title">{project.title}</h2>
-        <p className="project-card__meta">Editado {formatRelativeDate(project.updatedAt)}</p>
+        <p className="project-card__meta">{t('Editado')} {formatRelativeDate(project.updatedAt)}</p>
         {shared ? (
           <p className="project-card__shared">
             <Users size={14} aria-hidden="true" />
-            <span>Compartilhado por {project.ownerName}</span>
+            <span>{t('Compartilhado por')} {project.ownerName}</span>
             <span className="project-card__role">{PROJECT_ROLE_LABELS[project.role]}</span>
           </p>
         ) : null}
       </div>
       <div className="project-card__footer">
         <span className="project-card__open">
-          Abrir
+          {t('Abrir')}
           <ArrowRight size={15} aria-hidden="true" />
         </span>
       </div>
@@ -224,14 +225,14 @@ export function ProjectsPage() {
   const handleRename = () => {
     if (!renameTarget) return;
     if (!renameTitle.trim()) {
-      setRenameError('Informe um nome para o projeto.');
+      setRenameError(t('Informe um nome para o projeto.'));
       return;
     }
     renameMutation.mutate(
       { title: renameTitle.trim() },
       {
         onSuccess: () => {
-          toast.push('Projeto renomeado.');
+          toast.push(t('Projeto renomeado.'));
           setRenameTarget(null);
         },
         onError: (mutationError) => setRenameError(errorMessage(mutationError)),
@@ -241,7 +242,7 @@ export function ProjectsPage() {
 
   const handleDuplicate = (project: ProjectSummary) => {
     duplicateProject.mutate(project.id, {
-      onSuccess: (copy) => toast.push(`Projeto duplicado: “${copy.title}”.`),
+      onSuccess: (copy) => toast.push(t('Projeto duplicado: “{title}”.', { title: copy.title })),
       onError: (mutationError) => toast.push(errorMessage(mutationError), 'error'),
     });
   };
@@ -250,7 +251,7 @@ export function ProjectsPage() {
     if (!deleteTarget) return;
     deleteProject.mutate(deleteTarget.id, {
       onSuccess: () => {
-        toast.push('Projeto excluído.');
+        toast.push(t('Projeto excluído.'));
         setDeleteTarget(null);
       },
       onError: (mutationError) => toast.push(errorMessage(mutationError), 'error'),
@@ -265,8 +266,8 @@ export function ProjectsPage() {
             <span className="empty-state__icon" aria-hidden="true">
               <Users size={26} />
             </span>
-            <h2>Nenhum projeto compartilhado com você</h2>
-            <p>Quando alguém compartilhar um documento com você, ele aparece aqui.</p>
+            <h2>{t('Nenhum projeto compartilhado com você')}</h2>
+            <p>{t('Quando alguém compartilhar um documento com você, ele aparece aqui.')}</p>
           </div>
         );
       }
@@ -275,14 +276,14 @@ export function ProjectsPage() {
           <span className="empty-state__icon" aria-hidden="true">
             <FileText size={26} />
           </span>
-          <h2>Nenhum documento seu ainda</h2>
-          <p>Crie um projeto — artigo, TCC, dissertação ou tese — e comece a escrever.</p>
+          <h2>{t('Nenhum documento seu ainda')}</h2>
+          <p>{t('Crie um projeto — artigo, TCC, dissertação ou tese — e comece a escrever.')}</p>
           <Button
             variant="primary"
             iconLeft={<Plus size={18} aria-hidden="true" />}
             onClick={() => setCreateOpen(true)}
           >
-            Criar projeto
+            {t('Criar projeto')}
           </Button>
         </div>
       );
@@ -292,14 +293,14 @@ export function ProjectsPage() {
         <span className="empty-state__icon" aria-hidden="true">
           <Search size={26} />
         </span>
-        <h2>Nenhum projeto encontrado</h2>
+        <h2>{t('Nenhum projeto encontrado')}</h2>
         <p>
           {activeTab === 'shared'
-            ? `Não há projetos compartilhados com “${query}”. Tente outro termo.`
-            : `Não há projetos com “${query}”. Tente outro termo.`}
+            ? t('Não há projetos compartilhados com “{query}”. Tente outro termo.', { query })
+            : t('Não há projetos com “{query}”. Tente outro termo.', { query })}
         </p>
         <Button variant="outline" onClick={() => setQuery('')}>
-          Limpar busca
+          {t('Limpar busca')}
         </Button>
       </div>
     );
@@ -311,7 +312,7 @@ export function ProjectsPage() {
       <main className="page-content">
         <div className="page-heading">
           <div>
-            <h1>Seus projetos</h1>
+            <h1>{t('Seus projetos')}</h1>
           </div>
           {activeTab === 'mine' ? (
             <Button
@@ -319,38 +320,37 @@ export function ProjectsPage() {
               iconLeft={<Plus size={18} aria-hidden="true" />}
               onClick={() => setCreateOpen(true)}
             >
-              Novo projeto
+              {t('Novo projeto')}
             </Button>
           ) : null}
         </div>
 
         {isLoading ? (
-          <div className="project-grid" aria-label="Carregando projetos">
+          <div className="project-grid" aria-label={t('Carregando projetos')}>
             {[1, 2, 3].map((item) => (
               <div key={item} className="project-card project-card--skeleton" aria-hidden="true" />
             ))}
           </div>
         ) : isError ? (
           <div className="empty-state">
-            <p>{errorMessage(error, 'Não foi possível carregar seus projetos.')}</p>
+            <p>{errorMessage(error, t('Não foi possível carregar seus projetos.'))}</p>
             <Button variant="outline" onClick={() => void refetch()}>
-              Tentar novamente
+              {t('Tentar novamente')}
             </Button>
           </div>
         ) : !hasProjects ? (
           <div className="empty-state empty-state--projects">
             <ProjectsIllustration />
-            <h2>Comece pelo seu primeiro projeto</h2>
+            <h2>{t('Comece pelo seu primeiro projeto')}</h2>
             <p>
-              Escolha um modelo — artigo, TCC, dissertação ou tese — e o editMytex prepara a estrutura
-              do documento para você escrever.
+              {t('Escolha um modelo — artigo, TCC, dissertação ou tese — e o editMytex prepara a estrutura do documento para você escrever.')}
             </p>
             <Button
               variant="primary"
               iconLeft={<Plus size={18} aria-hidden="true" />}
               onClick={() => setCreateOpen(true)}
             >
-              Criar meu primeiro projeto
+              {t('Criar meu primeiro projeto')}
             </Button>
           </div>
         ) : (
@@ -360,7 +360,7 @@ export function ProjectsPage() {
                 items={tabItems}
                 active={activeTab}
                 onChange={(id) => setTab(id as ProjectsTab)}
-                label="Documentos"
+                label={t('Documentos')}
                 idPrefix="projects"
               />
             </div>
@@ -372,14 +372,14 @@ export function ProjectsPage() {
             >
               <div className="projects-toolbar">
                 <TextField
-                  label="Buscar projetos"
+                  label={t('Buscar projetos')}
                   type="search"
-                  placeholder="Buscar pelo título"
+                  placeholder={t('Buscar pelo título')}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                 />
                 <Select
-                  label="Ordenar por"
+                  label={t('Ordenar por')}
                   value={sort}
                   options={PROJECT_SORT_OPTIONS}
                   onChange={(event) => setSort(event.target.value as ProjectSort)}
@@ -406,7 +406,7 @@ export function ProjectsPage() {
                       onClick={() => setCreateOpen(true)}
                     >
                       <Plus size={22} aria-hidden="true" />
-                      <span>Novo projeto</span>
+                      <span>{t('Novo projeto')}</span>
                     </button>
                   ) : null}
                 </div>
@@ -421,21 +421,21 @@ export function ProjectsPage() {
       <Dialog
         open={renameTarget !== null}
         onClose={() => setRenameTarget(null)}
-        title="Renomear projeto"
+        title={t('Renomear projeto')}
         size="sm"
         footer={
           <>
             <Button variant="ghost" onClick={() => setRenameTarget(null)}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button variant="primary" onClick={handleRename} loading={renameMutation.isPending}>
-              Salvar nome
+              {t('Salvar nome')}
             </Button>
           </>
         }
       >
         <TextField
-          label="Nome do projeto"
+          label={t('Nome do projeto')}
           autoFocus
           value={renameTitle}
           onChange={(event) => setRenameTitle(event.target.value)}
@@ -451,9 +451,9 @@ export function ProjectsPage() {
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Excluir projeto"
-        message={`O projeto “${deleteTarget?.title ?? ''}” e todos os seus documentos, imagens e referências serão excluídos. Esta ação não pode ser desfeita.`}
-        confirmLabel="Excluir projeto"
+        title={t('Excluir projeto')}
+        message={t('O projeto “{0}” e todos os seus documentos, imagens e referências serão excluídos. Esta ação não pode ser desfeita.', { 0: deleteTarget?.title ?? '' })}
+        confirmLabel={t('Excluir projeto')}
         danger
         loading={deleteProject.isPending}
         onConfirm={handleDelete}

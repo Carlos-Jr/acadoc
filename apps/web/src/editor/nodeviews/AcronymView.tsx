@@ -1,6 +1,6 @@
 import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewWrapper, useEditorState } from '@tiptap/react';
-import { acronymDefinedInContext } from '@editmytex/shared';
+import { t, acronymDefinedInContext } from '@editmytex/shared';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { findAcronym } from '../hooks/useAcronyms';
 import { isFirstAcronymOccurrence } from '../numbering';
@@ -49,7 +49,7 @@ export function AcronymView({ node, getPos, editor }: NodeViewProps) {
 
   const title = acronym
     ? `${acronym.long} (${acronym.key})`
-    : `Sigla não cadastrada: ${key || '—'}`;
+    : t('Sigla não cadastrada: {0}', { 0: key || '—' });
 
   return (
     <NodeViewWrapper as="span" className="acronym-node" contentEditable={false}>
@@ -70,7 +70,7 @@ export function AcronymView({ node, getPos, editor }: NodeViewProps) {
         role="text"
         aria-label={title}
       >
-        {key || 'sigla'}
+        {key || t('sigla')}
       </span>
       {expand ? (
         <span className="acronym-node__expansion" aria-hidden="true">

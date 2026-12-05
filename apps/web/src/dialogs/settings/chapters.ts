@@ -6,20 +6,21 @@
  * (arrastando os itens).
  */
 import type { ChapterKind, ChapterSummary } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 /** Ordem dos grupos no documento. */
 export const KIND_ORDER: ChapterKind[] = ['chapter', 'appendix', 'annex'];
 
 export const KIND_LABELS: Record<ChapterKind, string> = {
-  chapter: 'Capítulo',
-  appendix: 'Apêndice',
-  annex: 'Anexo',
+  chapter: t('Capítulo'),
+  appendix: t('Apêndice'),
+  annex: t('Anexo'),
 };
 
 export const KIND_GROUP_LABELS: Record<ChapterKind, string> = {
-  chapter: 'Capítulos',
-  appendix: 'Apêndices',
-  annex: 'Anexos',
+  chapter: t('Capítulos'),
+  appendix: t('Apêndices'),
+  annex: t('Anexos'),
 };
 
 export interface ChapterGroup {

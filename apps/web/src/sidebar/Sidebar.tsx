@@ -37,19 +37,20 @@ import {
   type WritingTab,
 } from './uiStore';
 import { NotesPanel, PhrasesPanel, StatsPanel } from './WritingPanels';
+import { t } from '@editmytex/shared';
 
 /**
  * Explicação curta de cada painel, mostrada em uma dica ao lado do título.
  * O que é óbvio pelo próprio conteúdo não ganha dica.
  */
 const PANEL_INFO: Partial<Record<PanelId, string>> = {
-  documents: 'Capítulos, apêndices e anexos do projeto, na ordem do PDF.',
-  structure: 'Títulos numerados dos capítulos incluídos no PDF.',
-  resources: 'Imagens, referências e siglas do projeto.',
-  comments: 'Comentários do capítulo aberto.',
-  review: 'Conferimos rótulos, citações, figuras e configurações antes de gerar o PDF.',
-  writing: 'Notas privadas, banco de frases e estatísticas de escrita.',
-  history: 'Pontos salvos enquanto você escreve; os pontos nomeados não são removidos automaticamente.',
+  documents: t('Capítulos, apêndices e anexos do projeto, na ordem do PDF.'),
+  structure: t('Títulos numerados dos capítulos incluídos no PDF.'),
+  resources: t('Imagens, referências e siglas do projeto.'),
+  comments: t('Comentários do capítulo aberto.'),
+  review: t('Conferimos rótulos, citações, figuras e configurações antes de gerar o PDF.'),
+  writing: t('Notas privadas, banco de frases e estatísticas de escrita.'),
+  history: t('Pontos salvos enquanto você escreve; os pontos nomeados não são removidos automaticamente.'),
 };
 
 export interface SidebarProps {
@@ -123,7 +124,7 @@ export function Sidebar({
   const showAssistant = assistantStatus.enabled && canWrite;
   const effectivePanel = activePanel === 'assistant' && !showAssistant ? null : activePanel;
   const visible = isPanelVisible({ activePanel: effectivePanel, collapsed });
-  const title = effectivePanel ? PANEL_TITLES[effectivePanel] : 'Painéis';
+  const title = effectivePanel ? PANEL_TITLES[effectivePanel] : t('Painéis');
 
   const resourceContent = (tab: ResourceTab) => {
     switch (tab) {
@@ -192,7 +193,7 @@ export function Sidebar({
               items={RESOURCE_TABS}
               active={resourceTab}
               onChange={(id) => setResourceTab(id as ResourceTab)}
-              label="Conteúdo do projeto"
+              label={t('Conteúdo do projeto')}
               idPrefix="resource"
             />
             {resourceContent(resourceTab)}
@@ -225,7 +226,7 @@ export function Sidebar({
               items={WRITING_TABS}
               active={writingTab}
               onChange={(id) => setWritingTab(id as WritingTab)}
-              label="Ferramentas de escrita"
+              label={t('Ferramentas de escrita')}
               idPrefix="writing"
             />
             {writingContent(writingTab)}

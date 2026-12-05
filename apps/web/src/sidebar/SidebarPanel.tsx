@@ -7,6 +7,7 @@ import {
   clampPanelWidth,
   useUiStore,
 } from './uiStore';
+import { t } from '@editmytex/shared';
 
 export interface SidebarPanelProps {
   title: string;
@@ -83,15 +84,15 @@ export function SidebarPanel({ title, info, children, fill = false }: SidebarPan
   return (
     <aside
       className="panel"
-      aria-label={`Painel: ${title}`}
+      aria-label={t('Painel: {title}', { title })}
       style={{ width, flexBasis: width }}
     >
       <header className="panel__header">
         <div className="panel__heading">
           <h2 className="panel__title">{title}</h2>
-          {info ? <InfoTip label={`Sobre ${title}`}>{info}</InfoTip> : null}
+          {info ? <InfoTip label={t('Sobre {title}', { title })}>{info}</InfoTip> : null}
         </div>
-        <IconButton label="Recolher painel" size="sm" onClick={closePanel}>
+        <IconButton label={t('Recolher painel')} size="sm" onClick={closePanel}>
           <ChevronsLeft size={17} />
         </IconButton>
       </header>
@@ -104,7 +105,7 @@ export function SidebarPanel({ title, info, children, fill = false }: SidebarPan
         className="panel__resizer"
         role="separator"
         aria-orientation="vertical"
-        aria-label="Redimensionar painel"
+        aria-label={t('Redimensionar painel')}
         aria-valuemin={PANEL_MIN_WIDTH}
         aria-valuemax={PANEL_MAX_WIDTH}
         aria-valuenow={Math.round(width)}

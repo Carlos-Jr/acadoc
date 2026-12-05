@@ -16,6 +16,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import {
+  t,
   DOCUMENT_TERMS,
   EMPTY_DOC,
   type ChapterKind,
@@ -31,9 +32,9 @@ import { ReadOnlyDocument } from './ReadOnlyDocument';
 import { formatSnapshotStamp } from './summary';
 
 const KIND_LABELS: Record<ChapterKind, string> = {
-  chapter: 'Capítulo',
-  appendix: 'Apêndice',
-  annex: 'Anexo',
+  chapter: t('Capítulo'),
+  appendix: t('Apêndice'),
+  annex: t('Anexo'),
 };
 
 export interface SnapshotViewProps {
@@ -129,7 +130,7 @@ export function SnapshotView({
   const newerId = index > 0 ? commits[index - 1]?.id : undefined;
 
   const selectedTitle =
-    chapters.find((chapter) => chapter.id === chapterId)?.title ?? 'Capítulo';
+    chapters.find((chapter) => chapter.id === chapterId)?.title ?? t('Capítulo');
 
   const handleRestoreChapter = async () => {
     if (!chapterId) return;
@@ -139,7 +140,7 @@ export function SnapshotView({
       // O ponto de segurança guarda o estado atual; nomeá-lo deixa o desfazer explícito.
       if (result.commit && result.commit.trigger === 'restore' && !result.commit.label) {
         try {
-          await commitsApi.rename(projectId, result.commit.id, 'Antes da restauração');
+          await commitsApi.rename(projectId, result.commit.id, t('Antes da restauração'));
         } catch {
           // Sem nome o ponto continua existindo; o aviso abaixo segue verdadeiro.
         }
@@ -147,11 +148,11 @@ export function SnapshotView({
       setConfirmOpen(false);
       await onRestored();
       push(
-        "Restaurado. Para desfazer, restaure o ponto 'Antes da restauração'.",
+        t('Restaurado. Para desfazer, restaure o ponto \'Antes da restauração\'.'),
         'success',
       );
     } catch (error) {
-      push(errorMessage(error, 'Não foi possível restaurar este ponto.'), 'error');
+      push(errorMessage(error, t('Não foi possível restaurar este ponto.')), 'error');
     } finally {
       setBusy(false);
     }
@@ -190,13 +191,13 @@ export function SnapshotView({
     <div
       className="history-view"
       role="region"
-      aria-label="Projeto no ponto selecionado"
+      aria-label={t('Projeto no ponto selecionado')}
     >
       <header className="history-view__bar">
         <span className="history-view__stamp">
           <Eye size={15} aria-hidden="true" />
           <span>
-            Visualizando {stamp || 'o ponto selecionado'} — somente leitura
+            {t('Visualizando')} {stamp || t('o ponto selecionado')} {t('— somente leitura')}
           </span>
         </span>
         {commit?.label ? (
@@ -206,42 +207,42 @@ export function SnapshotView({
           </span>
         ) : null}
 
-        <div className="history-view__nav" aria-label="Navegação entre pontos">
+        <div className="history-view__nav" aria-label={t('Navegação entre pontos')}>
           <Button
             variant="ghost"
             size="sm"
-            aria-label="Ponto anterior"
+            aria-label={t('Ponto anterior')}
             disabled={!olderId}
             onClick={() => olderId && onNavigate(olderId)}
             iconLeft={<ChevronLeft size={16} />}
           >
-            Anterior
+            {t('Anterior')}
           </Button>
           <span className="history-view__position">
-            {index >= 0 ? `${index + 1} de ${commits.length}` : ''}
+            {index >= 0 ? t('{0} de {length}', { 0: index + 1, length: commits.length }) : ''}
           </span>
           <Button
             variant="ghost"
             size="sm"
-            aria-label="Próximo ponto"
+            aria-label={t('Próximo ponto')}
             disabled={!newerId}
             onClick={() => newerId && onNavigate(newerId)}
             iconRight={<ChevronRight size={16} />}
           >
-            Próximo
+            {t('Próximo')}
           </Button>
         </div>
 
         <div className="history-view__bar-actions">
           <Button variant="primary" size="sm" onClick={onBack}>
-            Voltar ao presente
+            {t('Voltar ao presente')}
           </Button>
         </div>
       </header>
 
       <div className="history-view__actions">
         <Toggle
-          label="Mostrar diferenças com o atual"
+          label={t('Mostrar diferenças com o atual')}
           checked={showDiff}
           onChange={setShowDiff}
         />
@@ -254,25 +255,25 @@ export function SnapshotView({
               disabled={busy || !chapterId || !snapshot}
               onClick={() => setConfirmOpen(true)}
             >
-              Restaurar este capítulo
+              {t('Restaurar este capítulo')}
             </Button>
           ) : null}
         </div>
       </div>
 
       <div className="history-view__body">
-        <nav className="history-view__chapters" aria-label="Capítulos neste ponto">
+        <nav className="history-view__chapters" aria-label={t('Capítulos neste ponto')}>
           {snapshotQuery.isLoading ? (
-            <p className="history-view__state">Carregando ponto…</p>
+            <p className="history-view__state">{t('Carregando ponto…')}</p>
           ) : snapshotQuery.isError ? (
             <div className="history-view__state">
-              <p>Não foi possível abrir este ponto.</p>
+              <p>{t('Não foi possível abrir este ponto.')}</p>
               <Button variant="outline" size="sm" onClick={() => void snapshotQuery.refetch()}>
-                Tentar novamente
+                {t('Tentar novamente')}
               </Button>
             </div>
           ) : chapters.length === 0 ? (
-            <p className="history-view__state">Este ponto não tem capítulos.</p>
+            <p className="history-view__state">{t('Este ponto não tem capítulos.')}</p>
           ) : (
             <ul className="history-chapters">
               {chapters.map((chapter) => {
@@ -294,10 +295,10 @@ export function SnapshotView({
                       <span className="history-chapter__title">{chapter.title}</span>
                       <span className="history-chapter__meta">
                         {KIND_LABELS[chapter.kind]}
-                        {chapter.included ? '' : ' · fora do PDF'}
+                        {chapter.included ? '' : t(' · fora do PDF')}
                       </span>
                       {removed ? (
-                        <span className="history-chapter__badge">removido depois</span>
+                        <span className="history-chapter__badge">{t('removido depois')}</span>
                       ) : null}
                     </button>
                   </li>
@@ -308,7 +309,7 @@ export function SnapshotView({
 
           {showDiff && comparison.addedLater.length > 0 ? (
             <div className="history-added-later">
-              <h3>Criados depois deste ponto</h3>
+              <h3>{t('Criados depois deste ponto')}</h3>
               <ul>
                 {comparison.addedLater.map((chapter) => (
                   <li key={chapter.id}>{chapter.title}</li>
@@ -318,17 +319,17 @@ export function SnapshotView({
           ) : null}
         </nav>
 
-        <section className="history-view__content" aria-label="Conteúdo do capítulo neste ponto">
+        <section className="history-view__content" aria-label={t('Conteúdo do capítulo neste ponto')}>
           <div className="history-paper">
             {!chapterId ? (
-              <p className="history-view__state">Este ponto não tem capítulos.</p>
+              <p className="history-view__state">{t('Este ponto não tem capítulos.')}</p>
             ) : chapterQuery.isLoading ? (
-              <p className="history-view__state">Carregando capítulo…</p>
+              <p className="history-view__state">{t('Carregando capítulo…')}</p>
             ) : chapterQuery.isError || !snapshotChapter ? (
               <div className="history-view__state">
-                <p>Não foi possível carregar este capítulo.</p>
+                <p>{t('Não foi possível carregar este capítulo.')}</p>
                 <Button variant="outline" size="sm" onClick={() => void chapterQuery.refetch()}>
-                  Tentar novamente
+                  {t('Tentar novamente')}
                 </Button>
               </div>
             ) : (
@@ -343,13 +344,13 @@ export function SnapshotView({
                 {showDiff ? (
                   <div className="history-diff-wrap">
                     <div className="history-diff-legend" aria-hidden="true">
-                      <span className="history-diff__legend-removed">removido</span>
-                      <span className="history-diff__legend-added">adicionado</span>
+                      <span className="history-diff__legend-removed">{t('removido')}</span>
+                      <span className="history-diff__legend-added">{t('adicionado')}</span>
                     </div>
                     {currentChapterQuery.isLoading ? (
-                      <p className="history-view__state">Comparando com o atual…</p>
+                      <p className="history-view__state">{t('Comparando com o atual…')}</p>
                     ) : (
-                      <div className="history-diff" aria-label="Diferenças com o atual">
+                      <div className="history-diff" aria-label={t('Diferenças com o atual')}>
                         {diffSegments && diffSegments.length > 0 ? (
                           diffSegments.map((segment, segmentIndex) =>
                             segment.type === 'equal' ? (
@@ -367,16 +368,15 @@ export function SnapshotView({
                         ) : (
                           <p className="history-view__state">
                             {currentChapterQuery.data
-                              ? 'Sem diferenças neste capítulo.'
-                              : 'Este capítulo não existe mais no projeto atual.'}
+                              ? t('Sem diferenças neste capítulo.')
+                              : t('Este capítulo não existe mais no projeto atual.')}
                           </p>
                         )}
                       </div>
                     )}
                     {!currentChapterQuery.data && !currentChapterQuery.isLoading ? (
                       <p className="history-diff-note">
-                        Este capítulo foi removido do projeto atual; todo o texto aparece como
-                        removido.
+                        {t('Este capítulo foi removido do projeto atual; todo o texto aparece como removido.')}
                       </p>
                     ) : null}
                   </div>
@@ -399,9 +399,9 @@ export function SnapshotView({
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Restaurar este capítulo?"
-        message={`O conteúdo de "${selectedTitle}" volta para ${stamp}. O estado atual vira um ponto e pode ser recuperado depois.`}
-        confirmLabel="Restaurar capítulo"
+        title={t('Restaurar este capítulo?')}
+        message={t('O conteúdo de "{selectedTitle}" volta para {stamp}. O estado atual vira um ponto e pode ser recuperado depois.', { selectedTitle, stamp })}
+        confirmLabel={t('Restaurar capítulo')}
         loading={busy}
         onConfirm={() => void handleRestoreChapter()}
         onClose={closeConfirm}

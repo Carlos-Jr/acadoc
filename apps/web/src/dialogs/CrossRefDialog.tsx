@@ -11,6 +11,7 @@ import {
 } from '../editor/numbering';
 import type { ReferenceKind } from '../lib/labels';
 import { Katex } from '../editor/katex';
+import { t } from '@editmytex/shared';
 
 export interface CrossRefValue {
   target: string;
@@ -69,7 +70,7 @@ export function CrossRefDialog({
 
   const submit = () => {
     if (!target) {
-      setError('Escolha uma figura, tabela ou equação.');
+      setError(t('Escolha uma figura, tabela ou equação.'));
       return;
     }
     onSubmit({ target });
@@ -79,21 +80,21 @@ export function CrossRefDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={mode === 'insert' ? 'Inserir referência cruzada' : 'Editar referência cruzada'}
+      title={mode === 'insert' ? t('Inserir referência cruzada') : t('Editar referência cruzada')}
       size="md"
       footer={
         <div className="dialog__footer-row">
           {onDelete ? (
             <Button variant="danger" iconLeft={<Trash2 size={16} />} onClick={onDelete}>
-              Remover referência
+              {t('Remover referência')}
             </Button>
           ) : null}
           <div className="dialog__footer-actions">
             <Button variant="ghost" onClick={onClose}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button variant="primary" onClick={submit} disabled={!target}>
-              {mode === 'insert' ? 'Inserir referência' : 'Salvar referência'}
+              {mode === 'insert' ? t('Inserir referência') : t('Salvar referência')}
             </Button>
           </div>
         </div>
@@ -101,9 +102,9 @@ export function CrossRefDialog({
     >
       {targets.length === 0 ? (
         <div className="empty-note">
-          <p>Nenhuma figura, tabela ou equação com rótulo no projeto.</p>
+          <p>{t('Nenhuma figura, tabela ou equação com rótulo no projeto.')}</p>
           <p>
-            Adicione um rótulo ao elemento (por exemplo, “fig-arquitetura”) para poder citá-lo.
+            {t('Adicione um rótulo ao elemento (por exemplo, “fig-arquitetura”) para poder citá-lo.')}
           </p>
         </div>
       ) : (
@@ -156,18 +157,18 @@ export function CrossRefDialog({
 
       {missingInitial ? (
         <p className="field__error" role="alert">
-          O alvo “{missingInitial}” não existe mais no projeto.
+          {t('O alvo “')}{missingInitial}{t('” não existe mais no projeto.')}
         </p>
       ) : null}
 
       <div className="citation-preview" aria-live="polite">
-        <span className="citation-preview__label">Pré-visualização</span>
+        <span className="citation-preview__label">{t('Pré-visualização')}</span>
         {selected ? (
           <span className="cross-ref">{referenceText(selected)}</span>
         ) : missingInitial ? (
-          <span className="cross-ref cross-ref--broken">referência quebrada</span>
+          <span className="cross-ref cross-ref--broken">{t('referência quebrada')}</span>
         ) : (
-          <span className="citation-preview__empty">Nenhuma referência selecionada</span>
+          <span className="citation-preview__empty">{t('Nenhuma referência selecionada')}</span>
         )}
       </div>
 

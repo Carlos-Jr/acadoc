@@ -7,6 +7,7 @@
  * são persistidas em localStorage; qualquer falha de armazenamento é ignorada.
  */
 import { create } from 'zustand';
+import { t } from '@editmytex/shared';
 
 /**
  * Painéis do trilho (docs/UX-PRINCIPIOS.md, regra 4): cada item trata de um
@@ -44,14 +45,14 @@ export const PANEL_IDS: PanelId[] = [
 ];
 
 export const PANEL_TITLES: Record<PanelId, string> = {
-  documents: 'Documentos',
-  structure: 'Estrutura',
-  resources: 'Recursos',
-  comments: 'Comentários',
-  assistant: 'Assistente',
-  review: 'Verificar documento',
-  writing: 'Escrita',
-  history: 'Histórico do projeto',
+  documents: t('Documentos'),
+  structure: t('Estrutura'),
+  resources: t('Recursos'),
+  comments: t('Comentários'),
+  assistant: t('Assistente'),
+  review: t('Verificar documento'),
+  writing: t('Escrita'),
+  history: t('Histórico do projeto'),
 };
 
 export interface PanelTab<T extends string> {
@@ -60,15 +61,15 @@ export interface PanelTab<T extends string> {
 }
 
 export const RESOURCE_TABS: Array<PanelTab<ResourceTab>> = [
-  { id: 'images', label: 'Imagens' },
-  { id: 'bibliography', label: 'Referências' },
-  { id: 'acronyms', label: 'Siglas' },
+  { id: 'images', label: t('Imagens') },
+  { id: 'bibliography', label: t('Referências') },
+  { id: 'acronyms', label: t('Siglas') },
 ];
 
 export const WRITING_TABS: Array<PanelTab<WritingTab>> = [
-  { id: 'notes', label: 'Notas' },
-  { id: 'phrases', label: 'Frases' },
-  { id: 'stats', label: 'Estatísticas' },
+  { id: 'notes', label: t('Notas') },
+  { id: 'phrases', label: t('Frases') },
+  { id: 'stats', label: t('Estatísticas') },
 ];
 
 export const PANEL_MIN_WIDTH = 220;

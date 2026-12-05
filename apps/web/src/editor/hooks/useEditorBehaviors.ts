@@ -5,6 +5,7 @@ import { Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model';
 import { TextSelection, type Transaction } from '@tiptap/pm/state';
 import { ReplaceAroundStep, ReplaceStep } from '@tiptap/pm/transform';
 import {
+  t,
   latexToDoc,
   shouldConvertLatexClipboard,
   type DocNode,
@@ -262,12 +263,12 @@ export function useEditorBehaviors({
           if (!hasContent) return true;
 
           if (insertLatexDoc(view, converted.doc)) {
-            toast.push('LaTeX convertido para o editor.', 'info');
+            toast.push(t('LaTeX convertido para o editor.'), 'info');
             return true;
           }
 
           toast.push(
-            'Não foi possível converter o trecho colado; ele entrou como texto.',
+            t('Não foi possível converter o trecho colado; ele entrou como texto.'),
             'error',
           );
           return cleanPaste(view, text);

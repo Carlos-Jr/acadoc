@@ -4,7 +4,8 @@ import type { User } from '@editmytex/shared';
 
 import type { Config } from '../config.js';
 import { forbiddenError, unauthorizedError } from '../http/errors.js';
-import { SESSION_COOKIE, resolveSession } from './sessions.js';
+import { resolveSession, sessionTokenFrom } from './sessions.js';
+import { t } from '@editmytex/shared';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -24,7 +25,7 @@ export interface Guards {
 
 export function createGuards(db: DatabaseSync, _config: Config): Guards {
   const requireUser: Guard = async (request) => {
-    const token = request.cookies[SESSION_COOKIE];
+    const token = sessionTokenFrom(request.cookies);
     if (!token) throw unauthorizedError();
 
     const user = resolveSession(db, token);
@@ -37,7 +38,7 @@ export function createGuards(db: DatabaseSync, _config: Config): Guards {
   const requireAdmin: Guard = async (request, reply) => {
     await requireUser(request, reply);
     if (request.user?.role !== 'admin') {
-      throw forbiddenError('Esta ação é restrita a administradores.');
+      throw forbiddenError(t('Esta ação é restrita a administradores.'));
     }
   };
 

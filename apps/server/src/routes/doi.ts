@@ -8,6 +8,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import {
+  t,
   parseBibtex,
   type BibEntryInput,
   type BibEntryType,
@@ -322,11 +323,11 @@ async function fetchFromCrossref(
     requestInit('application/json'),
   );
   if (response.status === 404) return null;
-  if (!response.ok) throw new DoiLookupError('Crossref indisponível.');
+  if (!response.ok) throw new DoiLookupError(t('Crossref indisponível.'));
 
   const payload = (await response.json().catch(() => null)) as unknown;
   const message = isRecord(payload) ? payload.message : null;
-  if (!isRecord(message)) throw new DoiLookupError('Resposta do Crossref inválida.');
+  if (!isRecord(message)) throw new DoiLookupError(t('Resposta do Crossref inválida.'));
   return bibEntryFromCrossref(message, doi);
 }
 
@@ -336,14 +337,14 @@ async function fetchFromDoiOrg(doi: string, fetchImpl: FetchLike): Promise<DoiEn
     requestInit('application/x-bibtex'),
   );
   if (response.status === 404) return null;
-  if (!response.ok) throw new DoiLookupError('doi.org indisponível.');
+  if (!response.ok) throw new DoiLookupError(t('doi.org indisponível.'));
 
   const body = await response.text();
-  if (!body.trim()) throw new DoiLookupError('Resposta BibTeX vazia.');
+  if (!body.trim()) throw new DoiLookupError(t('Resposta BibTeX vazia.'));
 
   const parsed = parseBibtex(body);
   const entry = parsed.entries[0];
-  if (!entry) throw new DoiLookupError('BibTeX inválido.');
+  if (!entry) throw new DoiLookupError(t('BibTeX inválido.'));
 
   const fields: Record<string, string> = {};
   for (const [key, value] of Object.entries(entry.fields)) {
@@ -371,7 +372,7 @@ export async function lookupDoi(
   fetchImpl: FetchLike = fetch,
 ): Promise<DoiEntryDraft> {
   const doi = normalizeDoi(rawDoi);
-  if (!doi) throw validationError('Informe um DOI válido. Exemplo: 10.1038/nature14539.');
+  if (!doi) throw validationError(t('Informe um DOI válido. Exemplo: 10.1038/nature14539.'));
 
   let sawNotFound = false;
 
@@ -391,11 +392,11 @@ export async function lookupDoi(
     // Ambas as fontes falharam; a resposta abaixo diferencia 404 de 502.
   }
 
-  if (sawNotFound) throw notFoundError('DOI não encontrado. Confira o código informado.');
+  if (sawNotFound) throw notFoundError(t('DOI não encontrado. Confira o código informado.'));
   throw new HttpError(
     502,
     'lookup_failed',
-    'Não foi possível consultar o DOI agora. Tente novamente em instantes.',
+    t('Não foi possível consultar o DOI agora. Tente novamente em instantes.'),
   );
 }
 
@@ -435,7 +436,7 @@ export function registerDoiRoutes(app: FastifyInstance, deps: DoiRoutesDeps): vo
 
     const body = isRecord(request.body) ? request.body : {};
     const raw = typeof body.doi === 'string' ? body.doi : '';
-    if (!raw.trim()) throw validationError('Informe o DOI da referência.');
+    if (!raw.trim()) throw validationError(t('Informe o DOI da referência.'));
 
     const draft = await lookupDoi(raw);
     const key = uniqueBibKey(db, project.id, draft.suggestedKey);

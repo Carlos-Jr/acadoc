@@ -14,6 +14,7 @@ import { prepareChatDraft } from '../assistant/chat/store';
 import { useAssistantStatus } from '../assistant/status';
 import { useUiStore } from '../sidebar/uiStore';
 import { Button } from '../ui';
+import { t } from '@editmytex/shared';
 
 export interface CompileErrorPanelProps {
   projectId: string;
@@ -26,10 +27,10 @@ export interface CompileErrorPanelProps {
 
 /** Onde, em palavras: "Capítulo "X" › seção "Y"". */
 export function locationLabel(location: CompileErrorLocation): string {
-  if (location.area === 'front') return 'Informações do documento (capa, resumo ou pré-textuais)';
-  if (location.area === 'references') return 'Referências bibliográficas';
-  const chapter = location.chapter ? `Capítulo "${location.chapter}"` : 'Capítulo não identificado';
-  return location.section ? `${chapter} › seção "${location.section}"` : chapter;
+  if (location.area === 'front') return t('Informações do documento (capa, resumo ou pré-textuais)');
+  if (location.area === 'references') return t('Referências bibliográficas');
+  const chapter = location.chapter ? t('Capítulo "{chapter}"', { chapter: location.chapter }) : t('Capítulo não identificado');
+  return location.section ? t('{chapter} › seção "{section}"', { chapter, section: location.section }) : chapter;
 }
 
 /** Leva ao capítulo e procura o trecho no editor. */
@@ -46,16 +47,16 @@ export function showLocationInText(location: CompileErrorLocation): boolean {
 /** Texto do erro para colar em outro lugar (mensagem, local, trecho e erro do LaTeX). */
 export function compileErrorReport(job: CompileJob): string {
   const details = job.details;
-  const lines = [job.message ?? 'Não foi possível gerar o PDF.'];
+  const lines = [job.message ?? t('Não foi possível gerar o PDF.')];
   if (details?.location) {
-    lines.push('', `Local: ${locationLabel(details.location)}`);
-    if (details.location.excerpt) lines.push(`Trecho: ${details.location.excerpt}`);
+    lines.push('', t('Local: {0}', { 0: locationLabel(details.location) }));
+    if (details.location.excerpt) lines.push(t('Trecho: {excerpt}', { excerpt: details.location.excerpt }));
   }
   if (details?.character) {
     const { char, codePoint, name, invisible } = details.character;
-    lines.push(`Caractere: ${invisible ? '(invisível)' : char} ${codePoint}${name ? ` (${name})` : ''}`);
+    lines.push(t('Caractere: {0} {codePoint}{1}', { 0: invisible ? t('(invisível)') : char, codePoint, 1: name ? ` (${name})` : '' }));
   }
-  if (details?.latexError) lines.push('', 'Erro do LaTeX:', details.latexError);
+  if (details?.latexError) lines.push('', t('Erro do LaTeX:'), details.latexError);
   return lines.join('\n');
 }
 
@@ -117,7 +118,7 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
     try {
       setLog({ state: 'ready', text: await compileApi.log(projectId, job.id) });
     } catch (error) {
-      setLog({ state: 'error', text: errorMessage(error, 'Não foi possível carregar o registro.') });
+      setLog({ state: 'error', text: errorMessage(error, t('Não foi possível carregar o registro.')) });
     }
   };
 
@@ -139,8 +140,8 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
     prepareChatDraft(
       projectId,
       chapterId
-        ? 'A geração do PDF falhou. Veja o erro e o capítulo anexados, explique o que está errado e me ajude a corrigir: '
-        : 'A geração do PDF falhou. Veja o erro anexado, explique o que está errado e me ajude a corrigir: ',
+        ? t('A geração do PDF falhou. Veja o erro e o capítulo anexados, explique o que está errado e me ajude a corrigir: ')
+        : t('A geração do PDF falhou. Veja o erro anexado, explique o que está errado e me ajude a corrigir: '),
       {
         attach: chapterId ? { kind: 'chapter', chapterId } : null,
         attachCompileError: true,
@@ -153,7 +154,7 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
   return (
     <div className="compile-error">
       {location ? (
-        <section className="compile-error__where" aria-label="Onde está o erro">
+        <section className="compile-error__where" aria-label={t('Onde está o erro')}>
           <p className="compile-error__place">
             <MapPin size={15} aria-hidden="true" />
             {locationLabel(location)}
@@ -165,7 +166,7 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
           ) : null}
           {character ? (
             <p className="compile-error__character">
-              Caractere: {character.invisible ? 'invisível' : <code>{character.char}</code>}{' '}
+              {t('Caractere:')} {character.invisible ? t('invisível') : <code>{character.char}</code>}{' '}
               <code>{character.codePoint}</code>
               {character.name ? ` — ${character.name}` : ''}
             </p>
@@ -177,8 +178,8 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
         <details className="compile-error__occurrences">
           <summary>
             {others.length === 1
-              ? 'O mesmo caractere aparece em mais 1 lugar'
-              : `O mesmo caractere aparece em mais ${others.length} lugares`}
+              ? t('O mesmo caractere aparece em mais 1 lugar')
+              : t('O mesmo caractere aparece em mais {length} lugares', { length: others.length })}
           </summary>
           <ul>
             {others.map((item, index) => (
@@ -189,7 +190,7 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
                 </span>
                 {item.chapterId && canWrite ? (
                   <Button variant="ghost" size="sm" onClick={() => goTo(item)}>
-                    Mostrar
+                    {t('Mostrar')}
                   </Button>
                 ) : null}
               </li>
@@ -206,7 +207,7 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
             iconLeft={<MapPin size={14} aria-hidden="true" />}
             onClick={() => goTo(location)}
           >
-            Mostrar no texto
+            {t('Mostrar no texto')}
           </Button>
         ) : null}
         {details?.latexError ? (
@@ -217,7 +218,7 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
             iconLeft={<Terminal size={14} aria-hidden="true" />}
             onClick={() => setShowLatex((value) => !value)}
           >
-            {showLatex ? 'Ocultar erro do LaTeX' : 'Ver erro do LaTeX'}
+            {showLatex ? t('Ocultar erro do LaTeX') : t('Ver erro do LaTeX')}
           </Button>
         ) : null}
         {job.logAvailable ? (
@@ -229,7 +230,7 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
             onClick={() => void toggleLog()}
             disabled={log.state === 'loading'}
           >
-            {log.state === 'ready' ? 'Ocultar registro completo' : 'Registro completo'}
+            {log.state === 'ready' ? t('Ocultar registro completo') : t('Registro completo')}
           </Button>
         ) : null}
         <Button
@@ -238,7 +239,7 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
           iconLeft={copied === 'report' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
           onClick={() => void copy('report', compileErrorReport(job))}
         >
-          {copied === 'report' ? 'Copiado' : 'Copiar erro'}
+          {copied === 'report' ? t('Copiado') : t('Copiar erro')}
         </Button>
         {assistantEnabled && canWrite ? (
           <Button
@@ -247,18 +248,18 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
             iconLeft={<Sparkles size={14} aria-hidden="true" />}
             onClick={askAssistant}
           >
-            Pedir ajuda ao Assistente
+            {t('Pedir ajuda ao Assistente')}
           </Button>
         ) : null}
       </div>
 
       {showLatex && details?.latexError ? (
-        <pre className="compile-error__log" aria-label="Erro do LaTeX">
+        <pre className="compile-error__log" aria-label={t('Erro do LaTeX')}>
           {details.latexError}
         </pre>
       ) : null}
 
-      {log.state === 'loading' ? <p className="compile-error__hint">Carregando o registro…</p> : null}
+      {log.state === 'loading' ? <p className="compile-error__hint">{t('Carregando o registro…')}</p> : null}
       {log.state === 'error' ? (
         <p className="compile-error__hint" role="alert">
           {log.text}
@@ -267,17 +268,17 @@ export function CompileErrorPanel({ projectId, job, canWrite, onClose }: Compile
       {log.state === 'ready' ? (
         <div className="compile-error__full">
           <div className="compile-error__full-head">
-            <span>Registro completo da compilação</span>
+            <span>{t('Registro completo da compilação')}</span>
             <Button
               variant="ghost"
               size="sm"
               iconLeft={copied === 'log' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
               onClick={() => void copy('log', log.text)}
             >
-              {copied === 'log' ? 'Copiado' : 'Copiar'}
+              {copied === 'log' ? t('Copiado') : t('Copiar')}
             </Button>
           </div>
-          <pre className="compile-error__log compile-error__log--full" aria-label="Registro completo da compilação">
+          <pre className="compile-error__log compile-error__log--full" aria-label={t('Registro completo da compilação')}>
             {log.text}
           </pre>
         </div>

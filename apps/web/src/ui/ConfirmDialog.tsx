@@ -1,5 +1,6 @@
 import { Dialog } from './Dialog';
 import { Button } from './Button';
+import { t } from '@editmytex/shared';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -17,8 +18,8 @@ export function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = 'Confirmar',
-  cancelLabel = 'Cancelar',
+  confirmLabel = t('Confirmar'),
+  cancelLabel = t('Cancelar'),
   danger = false,
   loading = false,
   onConfirm,

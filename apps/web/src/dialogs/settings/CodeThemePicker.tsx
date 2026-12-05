@@ -8,6 +8,7 @@
 import type { CodeTheme } from '@editmytex/shared';
 import { CODE_THEME_OPTIONS, codeThemeClass, normalizeCodeTheme } from '../../lib/codeThemes';
 import './settings-extra.css';
+import { t } from '@editmytex/shared';
 
 interface PreviewToken {
   text: string;
@@ -28,7 +29,7 @@ const PREVIEW_LINES: PreviewToken[][] = [
     { text: 'return', className: 'hljs-keyword' },
     { text: ' ' },
     { text: 'sum', className: 'hljs-built_in' },
-    { text: '(v) / ' },
+    { text: t('(v) / ') },
     { text: '2', className: 'hljs-number' },
     { text: '  ' },
     { text: '# média', className: 'hljs-comment' },
@@ -67,7 +68,7 @@ export function CodeThemePicker({ value, onChange }: CodeThemePickerProps) {
   const current = normalizeCodeTheme(value);
 
   return (
-    <div className="code-theme-picker" role="radiogroup" aria-label="Tema dos blocos de código">
+    <div className="code-theme-picker" role="radiogroup" aria-label={t('Tema dos blocos de código')}>
       {CODE_THEME_OPTIONS.map((option) => {
         const checked = option.value === current;
         return (

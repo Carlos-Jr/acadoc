@@ -11,7 +11,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { DOCUMENT_TERMS } from '@editmytex/shared';
+import { t, DOCUMENT_TERMS } from '@editmytex/shared';
 import { errorMessage, imagePreviewUrl } from '../../api/client';
 import { useUploadImage } from '../../api/hooks';
 import { FigureDialog, type FigureValue } from '../../dialogs/FigureDialog';
@@ -75,7 +75,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
   // Largura em % da largura do texto (10–100), como o LaTeX recebe.
   const width = Math.min(100, Math.max(10, attrs.width));
   const source = projectId && attrs.imageId ? imagePreviewUrl(projectId, attrs.imageId) : '';
-  const alt = attrs.caption || 'Figura sem legenda';
+  const alt = attrs.caption || t('Figura sem legenda');
   const image = images.find((candidate) => candidate.id === attrs.imageId) ?? null;
   const showImage = Boolean(source) && !imageFailed;
 
@@ -95,7 +95,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
    */
   const uploadImage = async (file: File) => {
     if (!projectId) {
-      setUploadError('Não foi possível enviar a imagem.');
+      setUploadError(t('Não foi possível enviar a imagem.'));
       return;
     }
     if (!editor.isEditable) return;
@@ -112,7 +112,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
       updateAttributes(next);
       setImageFailed(false);
     } catch (error) {
-      setUploadError(errorMessage(error, 'Não foi possível enviar a imagem.'));
+      setUploadError(errorMessage(error, t('Não foi possível enviar a imagem.')));
     }
   };
 
@@ -181,23 +181,23 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
         <div className="figure-node__actions">
           {assistantEnabled ? (
             <IconButton
-              label="Sugerir legenda"
-              title="Sugerir legenda com o assistente"
+              label={t('Sugerir legenda')}
+              title={t('Sugerir legenda com o assistente')}
               size="sm"
               onClick={suggestCaption}
             >
               <Sparkles size={16} />
             </IconButton>
           ) : null}
-          <IconButton label="Editar figura" size="sm" onClick={() => setDialogOpen(true)}>
+          <IconButton label={t('Editar figura')} size="sm" onClick={() => setDialogOpen(true)}>
             <Pencil size={16} />
           </IconButton>
           <Popover
             align="end"
-            ariaLabel="Tamanho da figura"
+            ariaLabel={t('Tamanho da figura')}
             trigger={(props) => (
               <IconButton
-                label={`Tamanho da figura (${width}% da largura do texto)`}
+                label={t('Tamanho da figura ({width}% da largura do texto)', { width })}
                 size="sm"
                 {...props}
               >
@@ -206,9 +206,9 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
             )}
           >
             {() => (
-              <div className="figure-size" role="group" aria-label="Tamanho da figura">
+              <div className="figure-size" role="group" aria-label={t('Tamanho da figura')}>
                 <label className="figure-size__value" htmlFor={widthId}>
-                  {width}% da largura do texto
+                  {width}{t('% da largura do texto')}
                 </label>
                 <input
                   id={widthId}
@@ -218,7 +218,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
                   max={100}
                   step={5}
                   value={width}
-                  aria-label="Largura da figura"
+                  aria-label={t('Largura da figura')}
                   onChange={(event) => updateAttributes({ width: Number(event.target.value) })}
                 />
                 <div className="figure-size__scale" aria-hidden="true">
@@ -230,15 +230,15 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
           </Popover>
           <Popover
             align="end"
-            ariaLabel="Opções da figura"
+            ariaLabel={t('Opções da figura')}
             trigger={(props) => (
-              <IconButton label="Opções da figura" size="sm" {...props}>
+              <IconButton label={t('Opções da figura')} size="sm" {...props}>
                 <MoreHorizontal size={17} />
               </IconButton>
             )}
           >
             {(close) => (
-              <Menu label="Opções da figura">
+              <Menu label={t('Opções da figura')}>
                 <MenuItem
                   icon={<Pencil size={16} />}
                   onSelect={() => {
@@ -246,7 +246,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
                     setDialogOpen(true);
                   }}
                 >
-                  Editar legenda e rótulo
+                  {t('Editar legenda e rótulo')}
                 </MenuItem>
                 <MenuItem
                   icon={<Trash2 size={16} />}
@@ -256,7 +256,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
                     deleteNode();
                   }}
                 >
-                  Remover figura
+                  {t('Remover figura')}
                 </MenuItem>
               </Menu>
             )}
@@ -279,7 +279,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
               {attrs.imageId ? <ImageOff size={22} /> : <Upload size={22} />}
             </span>
             <p className="figure-node__pending-title">
-              {attrs.imageId ? 'Imagem não encontrada' : 'Esta figura ainda não tem imagem'}
+              {attrs.imageId ? t('Imagem não encontrada') : t('Esta figura ainda não tem imagem')}
             </p>
             {attrs.caption ? (
               <p className="figure-node__pending-hint">{attrs.caption}</p>
@@ -294,17 +294,17 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
                   onMouseDown={(event) => event.stopPropagation()}
                 >
                   <Upload size={14} aria-hidden="true" />
-                  {upload.isPending ? 'Enviando…' : 'Enviar imagem'}
+                  {upload.isPending ? t('Enviando…') : t('Enviar imagem')}
                 </button>
                 <span className="figure-node__pending-hint">
-                  Arraste o arquivo para esta área ou envie uma imagem do computador.
+                  {t('Arraste o arquivo para esta área ou envie uma imagem do computador.')}
                 </span>
                 <input
                   ref={fileRef}
                   type="file"
                   accept={UPLOAD_ACCEPT}
                   className="visually-hidden"
-                  aria-label="Arquivo da figura"
+                  aria-label={t('Arquivo da figura')}
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (file) void uploadImage(file);
@@ -331,7 +331,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
         </span>
         <AutoResizeTextArea
           className="figure-node__caption-input"
-          aria-label="Legenda da figura"
+          aria-label={t('Legenda da figura')}
           value={attrs.caption}
           placeholder={CAPTION_PLACEHOLDER[language]}
           onChange={(event) => updateAttributes({ caption: event.target.value })}
@@ -343,7 +343,7 @@ export function FigureView({ node, updateAttributes, deleteNode, getPos, editor 
         <span className="figure-node__source-label">{terms.source}:</span>
         <input
           className="figure-node__source-input"
-          aria-label={`${terms.source} da figura`}
+          aria-label={t('{source} da figura', { source: terms.source })}
           value={attrs.source}
           placeholder={terms.defaultSource}
           onChange={(event) => updateAttributes({ source: event.target.value })}

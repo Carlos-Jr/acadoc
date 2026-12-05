@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronDown, KeyRound, LogOut, Settings, Users } from 'lucide-react';
+import { ChevronDown, KeyRound, Languages, LogOut, Settings, Users } from 'lucide-react';
 import { useLogout } from '../api/hooks';
 import { initials } from '../lib/format';
 import { Menu, MenuItem, MenuSeparator, Popover, useToast } from '../ui';
 import { useAuth } from './AuthContext';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
+import { t, UI_LOCALE_NAMES } from '@editmytex/shared';
+import { otherUiLocale, setUiLocale } from '../i18n/locale';
 
 /** Eventos usados pelos comandos de conta (paleta e atalhos). */
 const PASSWORD_EVENT = 'editmytex:account-password';
@@ -24,7 +26,7 @@ export function UserMenu() {
       onSuccess: () => {
         navigate('/login', { replace: true });
       },
-      onError: () => toast.push('Não foi possível sair. Tente novamente.', 'error'),
+      onError: () => toast.push(t('Não foi possível sair. Tente novamente.'), 'error'),
     });
   };
 
@@ -52,9 +54,9 @@ export function UserMenu() {
     <>
       <Popover
         align="end"
-        ariaLabel="Menu do usuário"
+        ariaLabel={t('Menu do usuário')}
         trigger={(props) => (
-          <button type="button" className="user-menu__trigger" {...props} aria-label="Menu do usuário">
+          <button type="button" className="user-menu__trigger" {...props} aria-label={t('Menu do usuário')}>
             <span className="avatar" aria-hidden="true">
               {initials(user.displayName)}
             </span>
@@ -64,7 +66,7 @@ export function UserMenu() {
         )}
       >
         {(close) => (
-          <Menu label="Menu do usuário">
+          <Menu label={t('Menu do usuário')}>
             <div className="menu__caption">
               <strong>{user.displayName}</strong>
               <span>{user.username}</span>
@@ -77,7 +79,7 @@ export function UserMenu() {
                 setPasswordOpen(true);
               }}
             >
-              Trocar senha
+              {t('Trocar senha')}
             </MenuItem>
             {isAdmin ? (
               <MenuItem
@@ -87,7 +89,7 @@ export function UserMenu() {
                   navigate('/admin/usuarios');
                 }}
               >
-                Gestão de usuários
+                {t('Gestão de usuários')}
               </MenuItem>
             ) : null}
             {isAdmin ? (
@@ -98,12 +100,21 @@ export function UserMenu() {
                   navigate('/admin/configuracoes');
                 }}
               >
-                Configurações do sistema
+                {t('Configurações do sistema')}
               </MenuItem>
             ) : null}
+            <MenuItem
+              icon={<Languages size={16} />}
+              onSelect={() => {
+                close();
+                setUiLocale(otherUiLocale());
+              }}
+            >
+              {UI_LOCALE_NAMES[otherUiLocale()]}
+            </MenuItem>
             <MenuSeparator />
             <MenuItem icon={<LogOut size={16} />} danger onSelect={handleLogout}>
-              Sair
+              {t('Sair')}
             </MenuItem>
           </Menu>
         )}

@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import type { DocumentLanguage, TemplateId } from '@editmytex/shared';
-import { LANGUAGE_LABELS, TEMPLATE_LABELS } from '@editmytex/shared';
+import { t, LANGUAGE_LABELS, TEMPLATE_LABELS } from '@editmytex/shared';
 import { useNavigate } from 'react-router';
 import { errorMessage } from '../api/client';
 import { useCreateProject } from '../api/hooks';
 import { Button, Dialog, Select, TextField } from '../ui';
 
 const DESCRIPTIONS: Record<TemplateId, string> = {
-  artigo: 'Ideal para artigos e trabalhos curtos.',
-  tcc: 'Estrutura completa de TCC.',
-  dissertacao: 'Para dissertações de mestrado.',
-  tese: 'Para teses de doutorado.',
+  artigo: t('Ideal para artigos e trabalhos curtos.'),
+  tcc: t('Estrutura completa de TCC.'),
+  dissertacao: t('Para dissertações de mestrado.'),
+  tese: t('Para teses de doutorado.'),
 };
 
 export interface CreateProjectDialogProps {
@@ -38,7 +38,7 @@ export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps)
 
   const submit = () => {
     if (!title.trim()) {
-      setError('Dê um nome ao seu projeto.');
+      setError(t('Dê um nome ao seu projeto.'));
       return;
     }
     createProject.mutate(
@@ -57,23 +57,23 @@ export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps)
     <Dialog
       open={open}
       onClose={onClose}
-      title="Novo projeto"
+      title={t('Novo projeto')}
       size="lg"
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={createProject.isPending}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button variant="primary" onClick={submit} loading={createProject.isPending}>
-            Criar projeto
+            {t('Criar projeto')}
           </Button>
         </>
       }
     >
       <div className="form-stack">
         <TextField
-          label="Nome do projeto"
-          placeholder="Ex.: Aprendizado profundo na educação"
+          label={t('Nome do projeto')}
+          placeholder={t('Ex.: Aprendizado profundo na educação')}
           autoFocus
           value={title}
           onChange={(event) => {
@@ -90,8 +90,8 @@ export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps)
         />
 
         <fieldset className="template-fieldset">
-          <legend className="field__label">Modelo</legend>
-          <div className="template-grid" role="radiogroup" aria-label="Modelo do documento">
+          <legend className="field__label">{t('Modelo')}</legend>
+          <div className="template-grid" role="radiogroup" aria-label={t('Modelo do documento')}>
             {(Object.keys(TEMPLATE_LABELS) as TemplateId[]).map((id) => {
               const selected = template === id;
               return (
@@ -114,8 +114,8 @@ export function CreateProjectDialog({ open, onClose }: CreateProjectDialogProps)
         </fieldset>
 
         <Select
-          label="Idioma do documento"
-          hint="Define o idioma dos títulos, do resumo principal e dos rótulos gerados no PDF. A interface do editMytex continua em português."
+          label={t('Idioma do documento')}
+          hint={t('Define o idioma dos títulos, do resumo principal e dos rótulos gerados no PDF. Não muda o idioma da interface do editMytex.')}
           value={language}
           options={(Object.keys(LANGUAGE_LABELS) as DocumentLanguage[]).map((id) => ({
             value: id,

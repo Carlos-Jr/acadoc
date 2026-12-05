@@ -14,6 +14,7 @@ import type { Editor } from '@tiptap/core';
 import { exitSuggestion } from '@tiptap/suggestion';
 import { slashSuggestionKey } from './suggestionKeys';
 import { useActiveOptionIntoView } from './useActiveOptionIntoView';
+import { t } from '@editmytex/shared';
 
 export interface SlashMenuHandle {
   onKeyDown: (event: KeyboardEvent) => boolean;
@@ -120,19 +121,19 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
     <FloatingMenu
       anchor={anchor}
       className="slash-menu"
-      ariaLabel="Inserir elemento"
+      ariaLabel={t('Inserir elemento')}
       role="listbox"
       minWidth={340}
       scrollTarget={editor.view.dom}
       onClose={() => exitSuggestion(editor.view, slashSuggestionKey)}
     >
       <div className="slash-menu__header">
-        <span>Inserir</span>
+        <span>{t('Inserir')}</span>
         {query ? <span className="slash-menu__query">/{query}</span> : null}
       </div>
 
       {items.length === 0 ? (
-        <p className="slash-menu__empty">Nenhum comando encontrado.</p>
+        <p className="slash-menu__empty">{t('Nenhum comando encontrado.')}</p>
       ) : (
         <div className="slash-menu__list" ref={listRef}>
           {groups.map((group) => (

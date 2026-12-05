@@ -17,6 +17,7 @@ import {
   tokenKey,
   type FlatToken,
 } from './tokens';
+import { t } from '@editmytex/shared';
 
 export const MARKER_OPEN = '⟦';
 export const MARKER_CLOSE = '⟧';
@@ -79,10 +80,10 @@ export interface SerializeOptions {
 }
 
 const REFERENCE_NAMES: Record<string, string> = {
-  fig: 'Figura',
-  tab: 'Tabela',
-  eq: 'Equação',
-  sec: 'Seção',
+  fig: t('Figura'),
+  tab: t('Tabela'),
+  eq: t('Equação'),
+  sec: t('Seção'),
 };
 
 function truncate(value: string, max = 40): string {
@@ -101,29 +102,29 @@ export function defaultPlaceholderDescription(node: PMNode): string {
     case 'citation': {
       const keys = Array.isArray(node.attrs.keys) ? (node.attrs.keys as string[]) : [];
       const locator = readString(node.attrs, 'locator');
-      const list = keys.length > 0 ? keys.join('; ') : 'sem chave';
-      return `citação (${list}${locator ? `, ${locator}` : ''})`;
+      const list = keys.length > 0 ? keys.join('; ') : t('sem chave');
+      return t('citação ({list}{0})', { list, 0: locator ? `, ${locator}` : '' });
     }
     case 'crossRef': {
       const target = readString(node.attrs, 'target');
       const prefix = target.split('-')[0] ?? '';
       const name = REFERENCE_NAMES[prefix] ?? 'elemento';
-      return `referência à ${name} ${target}`.trim();
+      return t('referência à {name} {target}', { name, target }).trim();
     }
     case 'mathInline': {
       const latex = readString(node.attrs, 'latex');
-      return latex ? `fórmula (${latex})` : 'fórmula';
+      return latex ? t('fórmula ({latex})', { latex }) : t('fórmula');
     }
     case 'acronym': {
       const key = readString(node.attrs, 'key');
-      return key ? `sigla ${key}` : 'sigla';
+      return key ? t('sigla {key}', { key }) : t('sigla');
     }
     case 'footnote': {
       const text = readString(node.attrs, 'text');
-      return text ? `nota de rodapé (${truncate(text)})` : 'nota de rodapé';
+      return text ? t('nota de rodapé ({0})', { 0: truncate(text) }) : t('nota de rodapé');
     }
     case 'hardBreak':
-      return 'quebra de linha';
+      return t('quebra de linha');
     default:
       return node.type.name;
   }

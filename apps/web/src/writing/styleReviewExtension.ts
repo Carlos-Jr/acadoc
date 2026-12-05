@@ -2,7 +2,7 @@ import { Extension } from '@tiptap/core';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { analyzeStyle, type DocumentLanguage, type StyleFinding } from '@editmytex/shared';
+import { t, analyzeStyle, type DocumentLanguage, type StyleFinding } from '@editmytex/shared';
 import { useStyleReviewStore } from './styleReviewStore';
 
 /**
@@ -33,7 +33,7 @@ function emptyState(): StyleReviewState {
 }
 
 function tipFor(finding: StyleFinding): string {
-  return finding.suggestion ? `${finding.message} Sugestão: ${finding.suggestion}` : finding.message;
+  return finding.suggestion ? t('{message} Sugestão: {suggestion}', { message: finding.message, suggestion: finding.suggestion }) : finding.message;
 }
 
 /**

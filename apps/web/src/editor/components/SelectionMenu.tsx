@@ -9,6 +9,7 @@ import { computeAnchor } from '../comments/anchors';
 import { useCreateComment } from '../hooks/useComments';
 import { anchorAt, documentRect } from '../menus/anchor';
 import { FloatingMenu } from '../menus/FloatingMenu';
+import { t } from '@editmytex/shared';
 
 export interface SelectionMenuProps {
   editor: Editor;
@@ -130,14 +131,14 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
       },
       {
         onSuccess: () => {
-          toast.push('Comentário adicionado.');
+          toast.push(t('Comentário adicionado.'));
           setComposer(null);
           setBody('');
           // Fecha o menu de seleção: o destaque do comentário já aparece no texto.
           editor.commands.setTextSelection(editor.state.selection.to);
         },
         onError: (error) =>
-          toast.push(errorMessage(error, 'Não foi possível adicionar o comentário.'), 'error'),
+          toast.push(errorMessage(error, t('Não foi possível adicionar o comentário.')), 'error'),
       },
     );
   };
@@ -151,7 +152,7 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
   const applyLink = () => {
     const href = normalizeLinkHref(linkValue);
     if (!href) {
-      toast.push('Digite um endereço válido, como exemplo.com ou https://exemplo.com.', 'error');
+      toast.push(t('Digite um endereço válido, como exemplo.com ou https://exemplo.com.'), 'error');
       return;
     }
     editor.chain().focus().extendMarkRange('link').setLink({ href }).run();
@@ -169,18 +170,18 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
         anchor={anchorAt(editor, composer.from, composer.to)}
         placement="top-start"
         role="dialog"
-        ariaLabel="Novo comentário"
+        ariaLabel={t('Novo comentário')}
         className="comment-composer"
         minWidth={320}
         scrollTarget={editor.view.dom}
         onClose={() => setComposer(null)}
       >
         <div className="comment-composer__header">
-          <span>Comentar trecho</span>
+          <span>{t('Comentar trecho')}</span>
           <button
             type="button"
             className="comment-composer__close"
-            aria-label="Fechar comentário"
+            aria-label={t('Fechar comentário')}
             onClick={() => setComposer(null)}
           >
             <X size={15} />
@@ -189,8 +190,8 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
         <blockquote className="comment-composer__quote">{composer.quote}</blockquote>
         <textarea
           className="comment-composer__text"
-          aria-label="Texto do comentário"
-          placeholder="O que precisa ser revisado neste trecho?"
+          aria-label={t('Texto do comentário')}
+          placeholder={t('O que precisa ser revisado neste trecho?')}
           rows={3}
           autoFocus
           value={body}
@@ -201,7 +202,7 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
         />
         <div className="comment-composer__actions">
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => setComposer(null)}>
-            Cancelar
+            {t('Cancelar')}
           </button>
           <button
             type="button"
@@ -209,7 +210,7 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
             disabled={!body.trim() || createComment.isPending}
             onClick={submit}
           >
-            Comentar
+            {t('Comentar')}
           </button>
         </div>
       </FloatingMenu>
@@ -224,7 +225,7 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
       anchor={liveAnchor}
       placement="top-start"
       role="menu"
-      ariaLabel="Ações do trecho"
+      ariaLabel={t('Ações do trecho')}
       className={linkOpen ? 'selection-menu selection-menu--form' : 'selection-menu'}
       minWidth={0}
       scrollTarget={editor.view.dom}
@@ -241,7 +242,7 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
           <Link2 size={14} aria-hidden="true" />
           <input
             className="selection-menu__link-input"
-            aria-label="Endereço do link"
+            aria-label={t('Endereço do link')}
             placeholder="exemplo.com"
             autoFocus
             value={linkValue}
@@ -254,7 +255,7 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
             }}
           />
           <button type="submit" className="selection-menu__button">
-            Aplicar
+            {t('Aplicar')}
           </button>
           {selection.link ? (
             <button
@@ -262,13 +263,13 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
               className="selection-menu__button selection-menu__button--quiet"
               onClick={removeLink}
             >
-              Remover
+              {t('Remover')}
             </button>
           ) : null}
           <button
             type="button"
             className="selection-menu__icon"
-            aria-label="Fechar campo de link"
+            aria-label={t('Fechar campo de link')}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => setLinkOpen(false)}
           >
@@ -282,9 +283,9 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
               <button
                 type="button"
                 className="selection-menu__icon"
-                aria-label="Negrito"
+                aria-label={t('Negrito')}
                 aria-pressed={selection.bold}
-                title="Negrito (Ctrl+B)"
+                title={t('Negrito (Ctrl+B)')}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => editor.chain().focus().toggleBold().run()}
               >
@@ -293,9 +294,9 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
               <button
                 type="button"
                 className="selection-menu__icon"
-                aria-label="Itálico"
+                aria-label={t('Itálico')}
                 aria-pressed={selection.italic}
-                title="Itálico (Ctrl+I)"
+                title={t('Itálico (Ctrl+I)')}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => editor.chain().focus().toggleItalic().run()}
               >
@@ -304,9 +305,9 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
               <button
                 type="button"
                 className="selection-menu__icon"
-                aria-label="Link"
+                aria-label={t('Link')}
                 aria-pressed={selection.link}
-                title="Link"
+                title={t('Link')}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={openLink}
               >
@@ -318,12 +319,12 @@ export function SelectionMenu({ editor, projectId, chapterId }: SelectionMenuPro
           <button
             type="button"
             className="selection-menu__button"
-            aria-label="Comentar"
+            aria-label={t('Comentar')}
             onMouseDown={(event) => event.preventDefault()}
             onClick={openComposer}
           >
             <MessageSquarePlus size={15} aria-hidden="true" />
-            Comentar
+            {t('Comentar')}
           </button>
           {AssistantBubbleButton ? (
             <span className="selection-menu__assistant">

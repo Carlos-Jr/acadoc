@@ -29,6 +29,7 @@ import { requestInsert } from './events';
 import { filterImages, type ImageSort } from './panelFilters';
 import { PanelSearch, PanelSelect } from './PanelControls';
 import { ImageSettingsDialog, type ImageSettingsValue } from './ImageSettingsDialog';
+import { t } from '@editmytex/shared';
 
 export interface ImagesPanelProps {
   projectId: string;
@@ -49,13 +50,13 @@ interface UploadTask {
 const GRID_THRESHOLD = 6;
 
 const SORT_OPTIONS: Array<{ value: ImageSort; label: string }> = [
-  { value: 'name', label: 'Nome' },
-  { value: 'date', label: 'Data' },
+  { value: 'name', label: t('Nome') },
+  { value: 'date', label: t('Data') },
 ];
 
 function usageLabel(count: number): string | null {
   if (count <= 0) return null;
-  return `usada ${count}×`;
+  return t('usada {count}×', { count });
 }
 
 /** Painel de imagens: busca, grade/lista, ordenação, uso e envio com progresso. */
@@ -103,7 +104,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
           });
           setUploads((current) => current.filter((item) => item.id !== task.id));
         } catch (error) {
-          const message = errorMessage(error, `Não foi possível enviar “${file.name}”.`);
+          const message = errorMessage(error, t('Não foi possível enviar “{name}”.', { name: file.name }));
           setUploads((current) =>
             current.map((item) => (item.id === task.id ? { ...item, error: message } : item)),
           );
@@ -118,7 +119,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
   const saveSettings = async (value: ImageSettingsValue) => {
     if (!settingsImage) return;
     await updateImage.mutateAsync({ imageId: settingsImage.id, body: value });
-    toast.push('Imagem atualizada.');
+    toast.push(t('Imagem atualizada.'));
     setSettingsImage(null);
   };
 
@@ -139,7 +140,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
   };
 
   const renderActions = (image: ImageAsset) => {
-    const optionsLabel = `Opções da imagem ${image.filename}`;
+    const optionsLabel = t('Opções da imagem {filename}', { filename: image.filename });
     return (
       <Popover
         align="end"
@@ -159,7 +160,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                 insert(image);
               }}
             >
-              Inserir figura
+              {t('Inserir figura')}
             </MenuItem>
             {canWrite ? (
               <MenuItem
@@ -169,7 +170,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                   openSettings(image, 'filename');
                 }}
               >
-                Renomear imagem
+                {t('Renomear imagem')}
               </MenuItem>
             ) : null}
             {canWrite ? (
@@ -180,7 +181,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                   openSettings(image, 'metadata');
                 }}
               >
-                Editar rótulo e legenda padrão
+                {t('Editar rótulo e legenda padrão')}
               </MenuItem>
             ) : null}
             {canWrite ? (
@@ -192,7 +193,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                   setDeleteTarget(image);
                 }}
               >
-                Excluir imagem
+                {t('Excluir imagem')}
               </MenuItem>
             ) : null}
           </Menu>
@@ -204,10 +205,10 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
   return (
     <>
       <div className="panel-toolbar">
-        <PanelSearch label="Buscar imagens" value={query} onChange={setQuery} />
+        <PanelSearch label={t('Buscar imagens')} value={query} onChange={setQuery} />
         {canWrite ? (
           <IconButton
-            label="Enviar imagem"
+            label={t('Enviar imagem')}
             size="sm"
             variant="outline"
             onClick={() => fileRef.current?.click()}
@@ -218,10 +219,10 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
       </div>
 
       <div className="panel-toolbar panel-toolbar--compact">
-        <PanelSelect label="Ordenar imagens" options={SORT_OPTIONS} value={sort} onChange={setSort} />
-        <div className="panel-view-toggle" role="group" aria-label="Modo de exibição">
+        <PanelSelect label={t('Ordenar imagens')} options={SORT_OPTIONS} value={sort} onChange={setSort} />
+        <div className="panel-view-toggle" role="group" aria-label={t('Modo de exibição')}>
           <IconButton
-            label="Exibir em lista"
+            label={t('Exibir em lista')}
             size="sm"
             variant={mode === 'list' ? 'soft' : 'ghost'}
             aria-pressed={mode === 'list'}
@@ -230,7 +231,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
             <List size={16} />
           </IconButton>
           <IconButton
-            label="Exibir em grade"
+            label={t('Exibir em grade')}
             size="sm"
             variant={mode === 'grid' ? 'soft' : 'ghost'}
             aria-pressed={mode === 'grid'}
@@ -247,7 +248,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
         accept="image/png,image/jpeg,image/svg+xml,application/pdf"
         multiple
         className="visually-hidden"
-        aria-label="Arquivos de imagem"
+        aria-label={t('Arquivos de imagem')}
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
           if (files.length > 0) void uploadFiles(files);
@@ -256,7 +257,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
       />
 
       {uploads.length > 0 ? (
-        <ul className="upload-list" aria-label="Enviando imagens">
+        <ul className="upload-list" aria-label={t('Enviando imagens')}>
           {uploads.map((task) => (
             <li key={task.id} className="upload-item">
               <span className="upload-item__name">
@@ -269,7 +270,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                 <span
                   className="upload-item__progress"
                   role="progressbar"
-                  aria-label={`Enviando ${task.name}`}
+                  aria-label={t('Enviando {name}', { name: task.name })}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(task.progress * 100)}
@@ -307,20 +308,20 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
         }}
       >
         {loading && images.length === 0 ? (
-          <PanelLoading label="Carregando imagens…" />
+          <PanelLoading label={t('Carregando imagens…')} />
         ) : images.length === 0 ? (
           canWrite ? (
             <button type="button" className="sidebar-dropzone" onClick={() => fileRef.current?.click()}>
               <Upload size={20} aria-hidden="true" />
-              <span>Envie ou arraste imagens aqui</span>
+              <span>{t('Envie ou arraste imagens aqui')}</span>
             </button>
           ) : (
-            <p className="panel-empty">Nenhuma imagem no projeto.</p>
+            <p className="panel-empty">{t('Nenhuma imagem no projeto.')}</p>
           )
         ) : visible.length === 0 ? (
-          <p className="panel-empty">Nenhuma imagem encontrada.</p>
+          <p className="panel-empty">{t('Nenhuma imagem encontrada.')}</p>
         ) : mode === 'grid' ? (
-          <ul className="image-grid" aria-label="Imagens do projeto">
+          <ul className="image-grid" aria-label={t('Imagens do projeto')}>
             {visible.map((image) => {
               const count = usage.get(image.id) ?? 0;
               const label = usageLabel(count);
@@ -329,7 +330,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                   <button
                     type="button"
                     className="image-card__button"
-                    aria-label={`Inserir figura ${image.filename}`}
+                    aria-label={t('Inserir figura {filename}', { filename: image.filename })}
                     title={image.defaultCaption || image.filename}
                     draggable
                     onDragStart={(event) => {
@@ -358,7 +359,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
             })}
           </ul>
         ) : (
-          <ul className="panel-list" aria-label="Imagens do projeto">
+          <ul className="panel-list" aria-label={t('Imagens do projeto')}>
             {visible.map((image) => {
               const count = usage.get(image.id) ?? 0;
               const label = usageLabel(count);
@@ -367,7 +368,7 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
                   <button
                     type="button"
                     className="panel-item__main"
-                    aria-label={`Inserir figura ${image.filename}`}
+                    aria-label={t('Inserir figura {filename}', { filename: image.filename })}
                     title={image.defaultCaption || image.filename}
                     draggable
                     onDragStart={(event) => {
@@ -408,16 +409,16 @@ export function ImagesPanel({ projectId, images, usage, canWrite }: ImagesPanelP
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Excluir imagem"
-        message={`A imagem “${deleteTarget?.filename ?? ''}” será excluída do projeto. As figuras que já usam a imagem ficarão sem arquivo.`}
-        confirmLabel="Excluir imagem"
+        title={t('Excluir imagem')}
+        message={t('A imagem “{0}” será excluída do projeto. As figuras que já usam a imagem ficarão sem arquivo.', { 0: deleteTarget?.filename ?? '' })}
+        confirmLabel={t('Excluir imagem')}
         danger
         loading={deleteImage.isPending}
         onConfirm={() => {
           if (!deleteTarget) return;
           deleteImage.mutate(deleteTarget.id, {
             onSuccess: () => {
-              toast.push('Imagem excluída.');
+              toast.push(t('Imagem excluída.'));
               setDeleteTarget(null);
             },
             onError: (error) => toast.push(errorMessage(error), 'error'),

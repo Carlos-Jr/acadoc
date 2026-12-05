@@ -10,6 +10,7 @@ import type {
   AssistantServerToolName,
   AssistantToolName,
 } from '@editmytex/shared';
+import { t } from '@editmytex/shared';
 
 export const SERVER_TOOL_NAMES = [
   'buscar_referencias',
@@ -42,32 +43,32 @@ export function isClientToolName(value: string): value is AssistantClientToolNam
 
 /** Rótulo do cartão enquanto a ferramenta roda (antes do resumo final). */
 export const TOOL_RUNNING_LABEL: Record<AssistantToolName, string> = {
-  buscar_referencias: 'Buscando referências…',
-  listar_referencias: 'Consultando a bibliografia…',
-  adicionar_referencia: 'Adicionando referência…',
-  listar_siglas: 'Consultando as siglas…',
-  adicionar_sigla: 'Adicionando sigla…',
-  listar_capitulos: 'Listando os capítulos…',
-  ler_capitulo: 'Lendo o capítulo…',
-  ver_erro_compilacao: 'Consultando o erro da geração do PDF…',
-  inserir_citacao: 'Inserindo citação…',
-  marcar_sigla: 'Marcando a sigla no capítulo…',
-  propor_texto: 'Preparando uma proposta de texto…',
-  verificar_documento: 'Verificando o documento…',
+  buscar_referencias: t('Buscando referências…'),
+  listar_referencias: t('Consultando a bibliografia…'),
+  adicionar_referencia: t('Adicionando referência…'),
+  listar_siglas: t('Consultando as siglas…'),
+  adicionar_sigla: t('Adicionando sigla…'),
+  listar_capitulos: t('Listando os capítulos…'),
+  ler_capitulo: t('Lendo o capítulo…'),
+  ver_erro_compilacao: t('Consultando o erro da geração do PDF…'),
+  inserir_citacao: t('Inserindo citação…'),
+  marcar_sigla: t('Marcando a sigla no capítulo…'),
+  propor_texto: t('Preparando uma proposta de texto…'),
+  verificar_documento: t('Verificando o documento…'),
 };
 
 /** Nome curto da ferramenta, usado como título do cartão. */
 export const TOOL_LABEL: Record<AssistantToolName, string> = {
-  buscar_referencias: 'Buscar referências',
-  listar_referencias: 'Listar referências',
-  adicionar_referencia: 'Adicionar referência',
-  listar_siglas: 'Listar siglas',
-  adicionar_sigla: 'Adicionar sigla',
-  listar_capitulos: 'Listar capítulos',
-  ler_capitulo: 'Ler capítulo',
-  ver_erro_compilacao: 'Erro do PDF',
-  inserir_citacao: 'Inserir citação',
-  marcar_sigla: 'Marcar sigla',
-  propor_texto: 'Proposta de texto',
-  verificar_documento: 'Verificar documento',
+  buscar_referencias: t('Buscar referências'),
+  listar_referencias: t('Listar referências'),
+  adicionar_referencia: t('Adicionar referência'),
+  listar_siglas: t('Listar siglas'),
+  adicionar_sigla: t('Adicionar sigla'),
+  listar_capitulos: t('Listar capítulos'),
+  ler_capitulo: t('Ler capítulo'),
+  ver_erro_compilacao: t('Erro do PDF'),
+  inserir_citacao: t('Inserir citação'),
+  marcar_sigla: t('Marcar sigla'),
+  propor_texto: t('Proposta de texto'),
+  verificar_documento: t('Verificar documento'),
 };

@@ -5,6 +5,7 @@ import {
   rangeState,
   type AbstractLimits,
 } from './validation';
+import { t } from '@editmytex/shared';
 
 export interface AbstractFieldProps {
   label: string;
@@ -39,9 +40,9 @@ export function AbstractField({
       />
       <p className={`abstract-counter abstract-counter--${state}`} aria-live="polite">
         <span className="abstract-counter__value">{abstractCounterText(words, limits)}</span>
-        {state === 'below' ? <span> · abaixo do recomendado</span> : null}
-        {state === 'within' ? <span> · dentro do recomendado</span> : null}
-        {state === 'above' ? <span> · acima do recomendado</span> : null}
+        {state === 'below' ? <span> {t('· abaixo do recomendado')}</span> : null}
+        {state === 'within' ? <span> {t('· dentro do recomendado')}</span> : null}
+        {state === 'above' ? <span> {t('· acima do recomendado')}</span> : null}
       </p>
     </div>
   );

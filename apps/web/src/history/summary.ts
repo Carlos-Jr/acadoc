@@ -2,30 +2,31 @@
  * Textos e agrupamentos do histórico do projeto (linha do tempo).
  */
 import type { CommitChapterChange, CommitTrigger, ProjectCommit } from '@editmytex/shared';
+import { intlLocale, t } from '@editmytex/shared';
 
 export const TRIGGER_LABELS: Record<CommitTrigger, string> = {
-  idle: 'Pausa na escrita',
-  switch: 'Troca de capítulo',
-  leave: 'Saída da página',
-  compile: 'Antes de gerar o PDF',
-  manual: 'Ponto manual',
-  restore: 'Restauração',
-  auto: 'Salvamento automático',
+  idle: t('Pausa na escrita'),
+  switch: t('Troca de capítulo'),
+  leave: t('Saída da página'),
+  compile: t('Antes de gerar o PDF'),
+  manual: t('Ponto manual'),
+  restore: t('Restauração'),
+  auto: t('Salvamento automático'),
 };
 
-const timeFormatter = new Intl.DateTimeFormat('pt-BR', {
+const timeFormatter = new Intl.DateTimeFormat(intlLocale(), {
   hour: '2-digit',
   minute: '2-digit',
   hour12: false,
 });
 
-const dayFormatter = new Intl.DateTimeFormat('pt-BR', {
+const dayFormatter = new Intl.DateTimeFormat(intlLocale(), {
   day: '2-digit',
   month: 'long',
   year: 'numeric',
 });
 
-const shortDateFormatter = new Intl.DateTimeFormat('pt-BR', {
+const shortDateFormatter = new Intl.DateTimeFormat(intlLocale(), {
   day: '2-digit',
   month: '2-digit',
 });
@@ -44,7 +45,7 @@ export function formatCommitTime(iso: string): string {
 export function formatSnapshotStamp(iso: string): string {
   const date = toDate(iso);
   if (!date) return '';
-  return `${shortDateFormatter.format(date)} às ${timeFormatter.format(date)}`;
+  return t('{0} às {1}', { 0: shortDateFormatter.format(date), 1: timeFormatter.format(date) });
 }
 
 function dayKey(date: Date): string {
@@ -55,9 +56,9 @@ function dayKey(date: Date): string {
 
 function dayLabel(date: Date, now: Date): string {
   const key = dayKey(date);
-  if (key === dayKey(now)) return 'Hoje';
+  if (key === dayKey(now)) return t('Hoje');
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  if (key === dayKey(yesterday)) return 'Ontem';
+  if (key === dayKey(yesterday)) return t('Ontem');
   return dayFormatter.format(date);
 }
 
@@ -97,7 +98,7 @@ export function signedWords(value: number): string {
 export function chapterChangeText(change: CommitChapterChange): string {
   switch (change.change) {
     case 'added':
-      return `${change.title} (novo)`;
+      return t('{title} (novo)', { title: change.title });
     case 'removed':
       return `${change.title} (removido)`;
     case 'renamed':
@@ -116,19 +117,19 @@ const MAX_SUMMARY_PARTS = 4;
 /** Resumo legível de um ponto: "Introdução +120 · Metodologia −30". */
 export function commitSummary(commit: ProjectCommit): string {
   const parts = commit.changes.map(chapterChangeText);
-  if (commit.settingsChanged) parts.push('Configurações alteradas');
-  if (commit.bibChanged) parts.push('Bibliografia alterada');
+  if (commit.settingsChanged) parts.push(t('Configurações alteradas'));
+  if (commit.bibChanged) parts.push(t('Bibliografia alterada'));
 
   if (parts.length === 0) {
-    if (commit.trigger === 'restore') return 'Estado anterior à restauração';
-    if (commit.trigger === 'compile') return 'Antes de gerar o PDF';
-    return 'Sem alterações de texto';
+    if (commit.trigger === 'restore') return t('Estado anterior à restauração');
+    if (commit.trigger === 'compile') return t('Antes de gerar o PDF');
+    return t('Sem alterações de texto');
   }
 
   if (parts.length <= MAX_SUMMARY_PARTS) return parts.join(' · ');
   const shown = parts.slice(0, MAX_SUMMARY_PARTS - 1).join(' · ');
   const remaining = parts.length - (MAX_SUMMARY_PARTS - 1);
-  return `${shown} · e mais ${remaining} ${remaining === 1 ? 'alteração' : 'alterações'}`;
+  return t('{shown} · e mais {remaining} {0}', { shown, remaining, 0: remaining === 1 ? t('alteração') : t('alterações') });
 }
 
 /** Só mostra o autor quando o projeto tem mais de um colaborador no histórico. */
@@ -137,6 +138,6 @@ export function hasCollaborators(commits: ProjectCommit[]): boolean {
 }
 
 export function formatTotalWords(words: number): string {
-  const label = words === 1 ? 'palavra' : 'palavras';
-  return `${words.toLocaleString('pt-BR')} ${label}`;
+  const label = words === 1 ? t('palavra') : t('palavras');
+  return `${words.toLocaleString(intlLocale())} ${label}`;
 }

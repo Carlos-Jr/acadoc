@@ -30,6 +30,7 @@ import {
   groupCommitsByDay,
   hasCollaborators,
 } from './summary';
+import { t } from '@editmytex/shared';
 
 const TRIGGER_ICONS: Record<CommitTrigger, typeof Clock3> = {
   idle: Clock3,
@@ -97,7 +98,7 @@ export function HistoryPanel() {
   if (!timelineOpen) return null;
 
   return (
-    <div className="history-panel" role="group" aria-label="Histórico do projeto">
+    <div className="history-panel" role="group" aria-label={t('Histórico do projeto')}>
       <div className="history-panel__toolbar">
         {canEdit ? (
           <Button
@@ -107,7 +108,7 @@ export function HistoryPanel() {
             onClick={() => setSaveOpen(true)}
             disabled={saving}
           >
-            Salvar ponto agora
+            {t('Salvar ponto agora')}
           </Button>
         ) : null}
         <label className="history-filter">
@@ -116,7 +117,7 @@ export function HistoryPanel() {
             checked={onlyNamed}
             onChange={(event) => setOnlyNamed(event.target.checked)}
           />
-          <span>Somente nomeados</span>
+          <span>{t('Somente nomeados')}</span>
           {onlyNamed ? <span className="history-filter__count">{namedCount}</span> : null}
         </label>
       </div>
@@ -127,13 +128,13 @@ export function HistoryPanel() {
         {commitsLoading ? (
           <div className="history-panel__state" role="status">
             <Spinner size="sm" />
-            <span>Carregando histórico…</span>
+            <span>{t('Carregando histórico…')}</span>
           </div>
         ) : commitsError ? (
           <div className="history-panel__state">
-            <p>Não foi possível carregar o histórico.</p>
+            <p>{t('Não foi possível carregar o histórico.')}</p>
             <Button variant="outline" size="sm" onClick={reloadCommits}>
-              Tentar novamente
+              {t('Tentar novamente')}
             </Button>
           </div>
         ) : visible.length === 0 ? (
@@ -141,8 +142,8 @@ export function HistoryPanel() {
             <Bookmark size={22} aria-hidden="true" />
             <p>
               {onlyNamed
-                ? 'Nenhum ponto nomeado ainda. Ao salvar, dê um nome para encontrá-lo aqui.'
-                : 'Nenhum ponto ainda. Eles são criados automaticamente enquanto você escreve.'}
+                ? t('Nenhum ponto nomeado ainda. Ao salvar, dê um nome para encontrá-lo aqui.')
+                : t('Nenhum ponto ainda. Eles são criados automaticamente enquanto você escreve.')}
             </p>
           </div>
         ) : (
@@ -162,7 +163,7 @@ export function HistoryPanel() {
                           .join(' ')}
                         onClick={() => selectCommit(commit.id)}
                         aria-current={selected || undefined}
-                        aria-label={`Ver projeto em ${formatCommitTime(commit.createdAt)}: ${commitSummary(commit)}`}
+                        aria-label={t('Ver projeto em {0}: {1}', { 0: formatCommitTime(commit.createdAt), 1: commitSummary(commit) })}
                       >
                         <span className="history-item__time">
                           {formatCommitTime(commit.createdAt)}
@@ -200,7 +201,7 @@ export function HistoryPanel() {
         {hasNextPage && !commitsLoading ? (
           <div className="history-panel__more" ref={sentinelRef}>
             <Button variant="ghost" size="sm" loading={loadingMore} onClick={loadMore}>
-              Carregar pontos anteriores
+              {t('Carregar pontos anteriores')}
             </Button>
           </div>
         ) : null}
@@ -209,23 +210,23 @@ export function HistoryPanel() {
       <Dialog
         open={saveOpen}
         onClose={closeSaveDialog}
-        title="Salvar ponto agora"
-        info="Pontos nomeados nunca são removidos automaticamente."
+        title={t('Salvar ponto agora')}
+        info={t('Pontos nomeados nunca são removidos automaticamente.')}
         size="sm"
         footer={
           <>
             <Button variant="ghost" onClick={closeSaveDialog}>
-              Cancelar
+              {t('Cancelar')}
             </Button>
             <Button variant="primary" onClick={submitSave} loading={saving}>
-              Salvar ponto
+              {t('Salvar ponto')}
             </Button>
           </>
         }
       >
         <TextField
-          label="Nome do ponto (opcional)"
-          placeholder="Versão enviada ao orientador"
+          label={t('Nome do ponto (opcional)')}
+          placeholder={t('Versão enviada ao orientador')}
           value={label}
           onChange={(event) => setLabel(event.target.value)}
           onKeyDown={(event) => {

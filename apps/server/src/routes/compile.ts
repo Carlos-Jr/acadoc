@@ -28,6 +28,7 @@ import { compileProject } from '../compiler/index.js';
 import { readCompileLog } from '../compiler/log.js';
 import type { CompileInput, CompilerConfig } from '../compiler/types.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 const GENERIC_COMPILE_ERROR =
   'Não foi possível gerar o PDF. Revise o documento e tente novamente.';
@@ -41,13 +42,13 @@ const GENERIC_COMPILE_ERROR =
 export function readCompileMode(body: unknown): CompileMode {
   if (body === undefined || body === null) return 'full';
   if (typeof body !== 'object' || Array.isArray(body)) {
-    throw validationError('Corpo de compilação inválido. Envie { "mode": "full" } ou { "mode": "draft" }.');
+    throw validationError(t('Corpo de compilação inválido. Envie { "mode": "full" } ou { "mode": "draft" }.'));
   }
 
   const raw = (body as { mode?: unknown }).mode;
   if (raw === undefined || raw === null) return 'full';
   if (!isCompileMode(raw)) {
-    throw validationError('Modo de compilação inválido. Use "full" (PDF completo) ou "draft" (PDF rápido).');
+    throw validationError(t('Modo de compilação inválido. Use "full" (PDF completo) ou "draft" (PDF rápido).'));
   }
   return raw;
 }
@@ -82,7 +83,7 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
       if (!project) {
         updateCompileJob(db, jobId, {
           status: 'error',
-          message: 'Projeto não encontrado.',
+          message: t('Projeto não encontrado.'),
           finishedAt: new Date().toISOString(),
         });
         return;
@@ -175,7 +176,7 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
     const { project } = loadProjectForUser(db, id, user);
 
     const job = findCompileJob(db, project.id, jobId);
-    if (!job) throw notFoundError('Compilação não encontrada.');
+    if (!job) throw notFoundError(t('Compilação não encontrada.'));
     return { job: toCompileJob(job) };
   });
 
@@ -187,11 +188,11 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
     const { project } = loadProjectForUser(db, id, user);
 
     const job = findCompileJob(db, project.id, jobId);
-    if (!job) throw notFoundError('Compilação não encontrada.');
+    if (!job) throw notFoundError(t('Compilação não encontrada.'));
     const log = job.logPath
       ? await readCompileLog(job.logPath, { templatesDir: config.templatesDir })
       : null;
-    if (log === null) throw notFoundError('O registro desta compilação não está disponível.');
+    if (log === null) throw notFoundError(t('O registro desta compilação não está disponível.'));
 
     reply
       .header('Content-Type', 'text/plain; charset=utf-8')
@@ -205,12 +206,12 @@ export function registerCompileRoutes(app: FastifyInstance, deps: CompileRoutesD
     const { project } = loadProjectForUser(db, id, user);
 
     const job = findCompileJob(db, project.id, jobId);
-    if (!job) throw notFoundError('Compilação não encontrada.');
+    if (!job) throw notFoundError(t('Compilação não encontrada.'));
     if (job.status !== 'success') {
-      throw new HttpError(409, 'not_ready', 'O PDF ainda não está pronto.');
+      throw new HttpError(409, 'not_ready', t('O PDF ainda não está pronto.'));
     }
     if (!job.pdfPath || !existsSync(job.pdfPath)) {
-      throw notFoundError('Arquivo PDF não encontrado.');
+      throw notFoundError(t('Arquivo PDF não encontrado.'));
     }
 
     const query = request.query as { download?: string };

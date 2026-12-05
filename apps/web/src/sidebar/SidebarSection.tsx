@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { InfoTip } from '../ui';
+import { t } from '@editmytex/shared';
 
 export interface SidebarSectionProps {
   title: string;
@@ -41,7 +42,7 @@ export function SidebarSection({
             </span>
             {title}
           </h2>
-          {info ? <InfoTip label={`Sobre ${title}`}>{info}</InfoTip> : null}
+          {info ? <InfoTip label={t('Sobre {title}', { title })}>{info}</InfoTip> : null}
         </div>
         {action ? <div className="sidebar-section__actions">{action}</div> : null}
       </header>

@@ -2,6 +2,7 @@ import type { ChapterKind, ChapterSummary } from '@editmytex/shared';
 import { GripVertical } from 'lucide-react';
 import { Select, Toggle } from '../../ui';
 import { KIND_LABELS, KIND_ORDER, type ChapterGroup } from './chapters';
+import { t } from '@editmytex/shared';
 
 export const KIND_OPTIONS = KIND_ORDER.map((kind) => ({ value: kind, label: KIND_LABELS[kind] }));
 
@@ -36,7 +37,7 @@ export function FilesPanel({
   onDropOn,
 }: FilesPanelProps) {
   if (total === 0) {
-    return <p className="empty-note">Nenhum documento no projeto.</p>;
+    return <p className="empty-note">{t('Nenhum documento no projeto.')}</p>;
   }
 
   return (
@@ -49,7 +50,7 @@ export function FilesPanel({
               {group.label}
               <span className="settings-group__count">{group.chapters.length}</span>
             </h3>
-            <ul className="settings-files" aria-label={`${group.label} do documento`}>
+            <ul className="settings-files" aria-label={t('{label} do documento', { label: group.label })}>
               {group.chapters.map((chapter) => (
                 <li
                   key={chapter.id}
@@ -75,8 +76,8 @@ export function FilesPanel({
                   <GripVertical size={16} className="settings-files__grip" aria-hidden="true" />
                   <span className="settings-files__name">{chapter.title}</span>
                   <Select
-                    label="Tipo"
-                    aria-label={`Tipo de ${chapter.title}`}
+                    label={t('Tipo')}
+                    aria-label={t('Tipo de {title}', { title: chapter.title })}
                     className="settings-files__kind"
                     value={kinds[chapter.id] ?? chapter.kind}
                     options={KIND_OPTIONS}
@@ -85,7 +86,7 @@ export function FilesPanel({
                     }
                   />
                   <Toggle
-                    label="Incluir no PDF"
+                    label={t('Incluir no PDF')}
                     checked={included[chapter.id] ?? chapter.included}
                     onChange={(value) => onToggleIncluded(chapter.id, value)}
                   />

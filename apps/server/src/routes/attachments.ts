@@ -24,6 +24,7 @@ import {
   removeAttachmentPdf,
 } from '../storage/attachments.js';
 import { currentUser, loadProjectForUser } from './helpers.js';
+import { t } from '@editmytex/shared';
 
 function isFileTooLarge(error: unknown): boolean {
   return (
@@ -34,7 +35,7 @@ function isFileTooLarge(error: unknown): boolean {
 }
 
 function tooLargeError(): HttpError {
-  return new HttpError(413, 'file_too_large', 'O arquivo excede o limite de 50 MB.');
+  return new HttpError(413, 'file_too_large', t('O arquivo excede o limite de 50 MB.'));
 }
 
 /** Nome exibido no anexo: sempre com extensão .pdf. */
@@ -64,7 +65,7 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: AttachmentR
     const { project } = loadProjectForUser(db, id, user, 'editor');
 
     const entry = findBibEntry(db, project.id, bid);
-    if (!entry) throw notFoundError('Referência não encontrada.');
+    if (!entry) throw notFoundError(t('Referência não encontrada.'));
 
     let upload;
     try {
@@ -77,7 +78,7 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: AttachmentR
     }
 
     if (!upload || upload.fieldname !== 'file') {
-      throw validationError('Envie um arquivo PDF no campo "file".');
+      throw validationError(t('Envie um arquivo PDF no campo "file".'));
     }
 
     let buffer: Buffer;
@@ -88,10 +89,10 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: AttachmentR
       throw error;
     }
 
-    if (buffer.length === 0) throw validationError('O arquivo enviado está vazio.');
+    if (buffer.length === 0) throw validationError(t('O arquivo enviado está vazio.'));
     if (buffer.length > MAX_ATTACHMENT_BYTES) throw tooLargeError();
     if (!isPdfBuffer(buffer)) {
-      throw new HttpError(400, 'invalid_file_type', 'Envie um arquivo PDF válido.');
+      throw new HttpError(400, 'invalid_file_type', t('Envie um arquivo PDF válido.'));
     }
 
     const attachment = {
@@ -117,13 +118,13 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: AttachmentR
     const { project } = loadProjectForUser(db, id, user, 'reviewer');
 
     const entry = findBibEntry(db, project.id, bid);
-    if (!entry) throw notFoundError('Referência não encontrada.');
+    if (!entry) throw notFoundError(t('Referência não encontrada.'));
 
     const attachment = entry.attachment;
-    if (!attachment) throw notFoundError('Esta referência não tem arquivo PDF anexado.');
+    if (!attachment) throw notFoundError(t('Esta referência não tem arquivo PDF anexado.'));
 
     const buffer = await readAttachmentPdf(attachmentFilePath(config, project.id, entry.id));
-    if (!buffer) throw notFoundError('O arquivo anexado não foi encontrado.');
+    if (!buffer) throw notFoundError(t('O arquivo anexado não foi encontrado.'));
 
     reply
       .header('Content-Type', 'application/pdf')
@@ -145,7 +146,7 @@ export function registerAttachmentRoutes(app: FastifyInstance, deps: AttachmentR
     const { project } = loadProjectForUser(db, id, user, 'editor');
 
     const entry = findBibEntry(db, project.id, bid);
-    if (!entry) throw notFoundError('Referência não encontrada.');
+    if (!entry) throw notFoundError(t('Referência não encontrada.'));
 
     await deleteBibAttachment(db, config, project.id, entry.id);
     return { entry: findBibEntry(db, project.id, entry.id) ?? { ...entry, attachment: null } };

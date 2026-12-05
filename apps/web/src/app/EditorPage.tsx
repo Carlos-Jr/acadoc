@@ -46,6 +46,7 @@ import { CommandContextProvider } from '../commands/registry';
 import { AppHeader } from './AppHeader';
 import { EditorCommandBridge } from './EditorCommandBridge';
 import { LoadingScreen } from './LoadingScreen';
+import { t } from '@editmytex/shared';
 
 /** Ação fixa do atalho de recolher/expandir o painel (Ctrl+\). */
 function isTogglePanelShortcut(event: KeyboardEvent): boolean {
@@ -353,7 +354,7 @@ export function EditorPage() {
   if (!projectId) return <LoadingScreen />;
 
   if (projectQuery.isLoading || chaptersQuery.isLoading) {
-    return <LoadingScreen label="Abrindo o projeto…" />;
+    return <LoadingScreen label={t('Abrindo o projeto…')} />;
   }
 
   if (projectQuery.isError) {
@@ -362,21 +363,21 @@ export function EditorPage() {
     return (
       <div className="empty-state empty-state--page">
         <FileText size={30} aria-hidden="true" />
-        <h1>{notFound ? 'Projeto não encontrado' : 'Não foi possível abrir o projeto'}</h1>
+        <h1>{notFound ? t('Projeto não encontrado') : t('Não foi possível abrir o projeto')}</h1>
         <p>
           {notFound
-            ? 'Ele pode ter sido excluído ou pertence a outra conta.'
-            : 'Tente novamente em instantes.'}
+            ? t('Ele pode ter sido excluído ou pertence a outra conta.')
+            : t('Tente novamente em instantes.')}
         </p>
         <Button variant="primary" onClick={() => window.location.assign('/')}>
-          Voltar aos projetos
+          {t('Voltar aos projetos')}
         </Button>
       </div>
     );
   }
 
   const project = projectQuery.data;
-  if (!project) return <LoadingScreen label="Abrindo o projeto…" />;
+  if (!project) return <LoadingScreen label={t('Abrindo o projeto…')} />;
 
   const canWrite = project.role !== 'reviewer';
   const canModerate = project.role === 'owner';
@@ -427,18 +428,18 @@ export function EditorPage() {
             {chapters.length === 0 ? (
               <div className="editor-empty">
                 <FileText size={28} aria-hidden="true" />
-                <h2>Nenhum documento ainda</h2>
-                <p>Use o botão + no painel Documentos para criar o primeiro capítulo.</p>
+                <h2>{t('Nenhum documento ainda')}</h2>
+                <p>{t('Use o botão + no painel Documentos para criar o primeiro capítulo.')}</p>
               </div>
             ) : !activeChapterId || chapterQuery.isLoading ? (
               <div className="editor-loading">
-                <span className="spinner" role="status" aria-label="Carregando documento" />
+                <span className="spinner" role="status" aria-label={t('Carregando documento')} />
               </div>
             ) : chapterQuery.isError || !chapterQuery.data ? (
               <div className="editor-empty">
-                <p>Não foi possível carregar este documento.</p>
+                <p>{t('Não foi possível carregar este documento.')}</p>
                 <Button variant="outline" onClick={() => void chapterQuery.refetch()}>
-                  Tentar novamente
+                  {t('Tentar novamente')}
                 </Button>
               </div>
             ) : (

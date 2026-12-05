@@ -3,7 +3,7 @@ import type {
   FooterPosition,
   FooterSettings,
 } from '@editmytex/shared';
-import { FOOTER_POSITION_LABELS, FOOTER_POSITIONS } from '@editmytex/shared';
+import { t, FOOTER_POSITION_LABELS, FOOTER_POSITIONS } from '@editmytex/shared';
 import { Info } from 'lucide-react';
 import { InfoTip, Select, Toggle } from '../../ui';
 // Estilos compartilhados das abas de configurações (inclusive a faixa de pré-visualização).
@@ -19,23 +19,23 @@ export interface FooterPanelProps {
 type FooterKey = keyof FooterSettings;
 
 /** Rótulo de exemplo do nome do capítulo na pré-visualização. */
-export const FOOTER_SECTION_EXAMPLE = '1 Introdução';
+export const FOOTER_SECTION_EXAMPLE = t('1 Introdução');
 
 const FOOTER_ROWS: Array<{ key: FooterKey; label: string; description: string }> = [
   {
     key: 'pageNumber',
-    label: 'Número da página',
-    description: 'Imprime o número no rodapé; no cabeçalho ele deixa de aparecer.',
+    label: t('Número da página'),
+    description: t('Imprime o número no rodapé; no cabeçalho ele deixa de aparecer.'),
   },
   {
     key: 'documentTitle',
-    label: 'Título do documento',
-    description: 'Repete o título do trabalho em todas as páginas textuais.',
+    label: t('Título do documento'),
+    description: t('Repete o título do trabalho em todas as páginas textuais.'),
   },
   {
     key: 'sectionName',
-    label: 'Nome do capítulo',
-    description: 'Mostra o capítulo aberto em cada página, por exemplo "1 Introdução".',
+    label: t('Nome do capítulo'),
+    description: t('Mostra o capítulo aberto em cada página, por exemplo "1 Introdução".'),
   },
 ];
 
@@ -88,7 +88,7 @@ export function FooterPanel({ draft, projectTitle, onChange }: FooterPanelProps)
       {supported ? null : (
         <div className="settings-suggestion" role="status">
           <Info size={17} aria-hidden="true" />
-          <p>Este leiaute segue o padrão da publicação e não permite configurar o rodapé.</p>
+          <p>{t('Este leiaute segue o padrão da publicação e não permite configurar o rodapé.')}</p>
         </div>
       )}
 
@@ -105,7 +105,7 @@ export function FooterPanel({ draft, projectTitle, onChange }: FooterPanelProps)
                 onChange={(enabled) => updateItem(row.key, { enabled })}
               />
               <Select
-                label={`Posição de "${row.label}"`}
+                label={t('Posição de "{label}"', { label: row.label })}
                 value={item.position}
                 disabled={!supported || !item.enabled}
                 onChange={(event) =>
@@ -124,9 +124,9 @@ export function FooterPanel({ draft, projectTitle, onChange }: FooterPanelProps)
       {supported ? (
         <div className="footer-preview-block">
           <span className="footer-preview-block__heading">
-            <span className="footer-preview-block__title">Pré-visualização</span>
-            <InfoTip label="Sobre a pré-visualização do rodapé">
-              Itens na mesma posição aparecem juntos, separados por “ · ”.
+            <span className="footer-preview-block__title">{t('Pré-visualização')}</span>
+            <InfoTip label={t('Sobre a pré-visualização do rodapé')}>
+              {t('Itens na mesma posição aparecem juntos, separados por “ · ”.')}
             </InfoTip>
           </span>
           <div className="footer-preview" data-testid="footer-preview">

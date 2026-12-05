@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Clock3, History } from 'lucide-react';
 import { formatRelativeDate } from '../lib/format';
 import { useHistory } from './context';
+import { t } from '@editmytex/shared';
 
 const REFRESH_MS = 30_000;
 
@@ -24,7 +25,7 @@ export function HistoryStatus() {
     return (
       <div className="history-status" role="status">
         <span className="history-status__dot history-status__dot--saving" aria-hidden="true" />
-        <span className="history-status__text">Salvando ponto…</span>
+        <span className="history-status__text">{t('Salvando ponto…')}</span>
       </div>
     );
   }
@@ -35,10 +36,10 @@ export function HistoryStatus() {
         type="button"
         className="history-status history-status--warning"
         onClick={openTimeline}
-        aria-label="Histórico do projeto: não foi possível salvar o ponto"
+        aria-label={t('Histórico do projeto: não foi possível salvar o ponto')}
       >
         <span className="history-status__dot history-status__dot--warning" aria-hidden="true" />
-        <span className="history-status__text">Não foi possível salvar o ponto</span>
+        <span className="history-status__text">{t('Não foi possível salvar o ponto')}</span>
       </button>
     );
   }
@@ -49,10 +50,10 @@ export function HistoryStatus() {
         type="button"
         className="history-status"
         onClick={openTimeline}
-        aria-label="Histórico do projeto"
+        aria-label={t('Histórico do projeto')}
       >
         <History size={14} aria-hidden="true" />
-        <span className="history-status__text">Histórico do projeto</span>
+        <span className="history-status__text">{t('Histórico do projeto')}</span>
       </button>
     );
   }
@@ -63,11 +64,11 @@ export function HistoryStatus() {
       type="button"
       className="history-status"
       onClick={openTimeline}
-      aria-label={`Histórico do projeto: ponto salvo ${relative}`}
-      title="Ver histórico do projeto (Ctrl+Alt+H)"
+      aria-label={t('Histórico do projeto: ponto salvo {relative}', { relative })}
+      title={t('Ver histórico do projeto (Ctrl+Alt+H)')}
     >
       <Clock3 size={14} aria-hidden="true" />
-      <span className="history-status__text">Ponto salvo {relative}</span>
+      <span className="history-status__text">{t('Ponto salvo')} {relative}</span>
       {lastCommit.label ? <span className="history-status__label">{lastCommit.label}</span> : null}
     </button>
   );

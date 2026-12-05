@@ -5,11 +5,11 @@
  * utilitários de interface: as opções do seletor (com "Texto simples" para o
  * bloco sem realce) e a validação de um id vindo do documento.
  */
-import { CODE_LANGUAGES, type CodeLanguageId } from '@editmytex/shared';
+import { t, CODE_LANGUAGES, type CodeLanguageId } from '@editmytex/shared';
 
 /** Valor do seletor para o bloco sem realce (atributo `language` nulo). */
 export const PLAIN_TEXT_LANGUAGE = '';
-export const PLAIN_TEXT_LABEL = 'Texto simples';
+export const PLAIN_TEXT_LABEL = t('Texto simples');
 
 /** Opções do seletor de linguagem: "Texto simples" primeiro. */
 export const CODE_LANGUAGE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [

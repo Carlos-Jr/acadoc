@@ -4,6 +4,7 @@ import { ImageOff, Search, Upload } from 'lucide-react';
 import { imagePreviewUrl } from '../../api/client';
 import { normalizeTerm } from './slashCommands';
 import { useActiveOptionIntoView } from './useActiveOptionIntoView';
+import { t } from '@editmytex/shared';
 
 export interface ImagePickerProps {
   projectId: string;
@@ -52,7 +53,7 @@ export function ImagePicker({
   return (
     <div className="selector">
       <div className="selector__header">
-        <span>Figura</span>
+        <span>{t('Figura')}</span>
         <button
           type="button"
           className="selector__action"
@@ -60,14 +61,14 @@ export function ImagePicker({
           disabled={uploading}
         >
           <Upload size={14} aria-hidden="true" />
-          {uploading ? 'Enviando…' : 'Enviar imagem'}
+          {uploading ? t('Enviando…') : t('Enviar imagem')}
         </button>
         <input
           ref={fileRef}
           type="file"
           accept="image/png,image/jpeg,image/svg+xml,application/pdf"
           className="visually-hidden"
-          aria-label="Arquivo de imagem"
+          aria-label={t('Arquivo de imagem')}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) onUpload(file);
@@ -81,8 +82,8 @@ export function ImagePicker({
         <input
           ref={inputRef}
           type="search"
-          aria-label="Buscar imagem do projeto"
-          placeholder="Buscar imagem do projeto"
+          aria-label={t('Buscar imagem do projeto')}
+          placeholder={t('Buscar imagem do projeto')}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -112,11 +113,11 @@ export function ImagePicker({
       {filtered.length === 0 ? (
         <p className="selector__empty">
           {images.length === 0
-            ? 'Nenhuma imagem no projeto. Envie uma imagem do computador.'
-            : `Nenhuma imagem encontrada para “${query}”.`}
+            ? t('Nenhuma imagem no projeto. Envie uma imagem do computador.')
+            : t('Nenhuma imagem encontrada para “{query}”.', { query })}
         </p>
       ) : (
-        <div className="selector__list selector__list--images" ref={listRef} role="listbox" aria-label="Imagens do projeto">
+        <div className="selector__list selector__list--images" ref={listRef} role="listbox" aria-label={t('Imagens do projeto')}>
           {filtered.map((image, index) => (
             <button
               key={image.id}
@@ -144,13 +145,12 @@ export function ImagePicker({
 
       {images.length === 0 ? (
         <p className="selector__empty selector__empty--icon">
-          <ImageOff size={16} aria-hidden="true" /> Arraste uma imagem para dentro do texto para
-          adicioná-la.
+          <ImageOff size={16} aria-hidden="true" /> {t('Arraste uma imagem para dentro do texto para adicioná-la.')}
         </p>
       ) : null}
 
       <div className="selector__hint">
-        <kbd>Enter</kbd> inserir <span aria-hidden="true">·</span> <kbd>Esc</kbd> fechar
+        <kbd>Enter</kbd> {t('inserir')} <span aria-hidden="true">·</span> <kbd>{t('Esc')}</kbd> {t('fechar')}
       </div>
     </div>
   );
